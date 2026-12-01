@@ -25,6 +25,11 @@
       "groupName": "non-production-dependencies"
     },
     {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["mysql"],
+      "allowedVersions": "/^8\\.4\\.\\d+$/"
+    },
+    {
       "matchPackageNames": ["django"],
       "allowedVersions": "^5.2"
     },
