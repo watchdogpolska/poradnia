@@ -68,7 +68,7 @@ x-django-service: &django-service
 
 services:
   db:
-    image: mysql:8.4.13
+    image: mysql:26.10.0
     security_opt:
       - seccomp:unconfined
     command: >-
