@@ -21,3 +21,6 @@ telefoniczną, ustną i szkoleniową.
 Aplikacja została wykorzystana z wykorzystaniem frameworka Django w języku Python.
 
 Opis uruchomienia i wdrożenia aplikacji zostało przeniesione do pliku ``docs/getting_up.rst``.
+
+Instrukcja uruchomienia i sprawdzenia widoku mobilnego na Windows jest w
+``docs/mobile_dev.rst``.

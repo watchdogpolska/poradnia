@@ -48,7 +48,10 @@ INTERNAL_IPS = ("127.0.0.1", "10.0.2.2", MY_INTERNAL_IP)
 
 DEBUG_TOOLBAR_CONFIG = {
     "DISABLE_PANELS": ["debug_toolbar.panels.redirects.RedirectsPanel"],
-    "SHOW_TOOLBAR_CALLBACK": lambda x: not TESTING,
+    # Keep the development toolbar and its assets off the standalone mobile UI.
+    "SHOW_TOOLBAR_CALLBACK": lambda request: not TESTING
+    and not request.path_info.startswith("/mobile/")
+    and not getattr(request, "mobile_account_page", False),
     "SHOW_TEMPLATE_CONTEXT": True,
     "SHOW_COLLAPSED": True,
 }
