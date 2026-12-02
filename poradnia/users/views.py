@@ -11,7 +11,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import HttpResponseRedirect
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
@@ -88,6 +88,7 @@ class AccountActivationView(FormView):
 
     template_name = "users/account_activate.html"
     form_class = SetPasswordForm
+    success_url = reverse_lazy("cases:list")
 
     def dispatch(self, request, *args, **kwargs):
         rate_limited_response = ratelimit.consume_or_429(
@@ -140,7 +141,7 @@ class AccountActivationView(FormView):
         messages.success(
             self.request, _("Your account is now active and your password is set.")
         )
-        return HttpResponseRedirect(reverse("cases:list"))
+        return HttpResponseRedirect(self.get_success_url())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -165,6 +166,8 @@ class AccountActivationResendView(FormView):
 
     template_name = "users/account_activation_resend.html"
     form_class = AccountActivationResendForm
+    success_url = reverse_lazy("account_login")
+    mobile_activation = False
 
     def dispatch(self, request, *args, **kwargs):
         rate_limited_response = ratelimit.consume_or_429(
@@ -184,7 +187,10 @@ class AccountActivationResendView(FormView):
                 key=str(user.pk),
             )
             if allowed:
-                User.objects.send_activation_email(user)
+                if self.mobile_activation:
+                    User.objects.send_activation_email(user, mobile_activation=True)
+                else:
+                    User.objects.send_activation_email(user)
         messages.success(
             self.request,
             _(
@@ -192,7 +198,7 @@ class AccountActivationResendView(FormView):
                 "wysłaliśmy na powiązany adres e-mail nowy link aktywacyjny."
             ),
         )
-        return HttpResponseRedirect(reverse("account_login"))
+        return HttpResponseRedirect(self.get_success_url())
 
 
 class UserUpdateView(LoginRequiredMixin, UpdateView):

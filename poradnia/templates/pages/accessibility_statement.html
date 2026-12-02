@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends document_layout|default:"base.html" %}
 {% load tinycontent_tags poradnia_tags %}
 {% block title %}Deklaracja dostępności - {{ block.super }}{% endblock %}
 {% block content %}
@@ -17,7 +17,7 @@
     wyłączeń wymienionych poniżej.
 </p>
 <p>
-    Serwis udostępnia dodatkowo <strong>Tryb dostępności (WCAG)</strong> - alternatywną wersję
+    {% if document_layout %}W wersji komputerowej serwis{% else %}Serwis{% endif %} udostępnia dodatkowo <strong>Tryb dostępności (WCAG)</strong> - alternatywną wersję
     tej samej strony, przygotowaną w pełnym zakresie pod kątem wytycznych WCAG 2.1 na poziomie
     A i AA. Tryb dostępności zapewnia te same informacje, treści i funkcje co widok standardowy
     i jest na bieżąco utrzymywany wraz z rozwojem serwisu - żadna nowa funkcja nie jest
@@ -26,13 +26,28 @@
     serwisu w sposób w pełni zgodny z wytycznymi WCAG.
 </p>
 
+{% if document_layout %}
+<h3>Dostępność wersji mobilnej</h3>
+<p>
+    Mobilna Poradnia ma osobny układ. Przycisk <strong>Kontrast</strong> w stopce zwiększa
+    kontrast tekstu, tła i obramowań. Wybór jest zapamiętywany w przeglądarce.
+    W stopce możesz też wybrać <strong>Wariant klasyczny</strong>.
+</p>
+<p>
+    Zdjęcia można wyświetlić bezpośrednio na stronie. Dokumenty PDF otwierają się w czytniku
+    urządzenia lub można je pobrać. Eksport sprawy w formacie Markdown można otworzyć jako
+    zwykły tekst lub pobrać.
+</p>
+<p>Wyniki audytu opisane poniżej dotyczą widoków objętych tym audytem. Osobny układ mobilny nie był objęty tą oceną.</p>
+
+{% endif %}
 <h3>Niezgodności i wyłączenia widoku standardowego</h3>
 <p>
     Poniższa lista zawiera podstawowe niezgodności i wyłączenia, które dotyczą 
     <strong>widoku standardowego</strong> (poza Trybem dostępności) i powstała na podstawie
     automatycznego (axe-core, html-validate) audytu dostępności serwisu:
 </p>
-<div class="table-responsive">
+<div class="table-responsive"{% if document_layout %} role="region" aria-label="Lista niezgodności z WCAG" tabindex="0"{% endif %}>
 <table class="table table-condensed">
     <caption class="visually-hidden">Lista niezgodności z WCAG 2.1 w widoku standardowym</caption>
     <thead>
@@ -107,7 +122,7 @@
     serwisu - nie jest to niezależna certyfikacja ani potwierdzenie zgodności w każdym
     możliwym przypadku użycia.
 </p>
-<div class="table-responsive">
+<div class="table-responsive"{% if document_layout %} role="region" aria-label="Status zgodności z WCAG" tabindex="0"{% endif %}>
 <table class="table table-condensed">
     <caption class="visually-hidden">Status zgodności z WCAG 2.1 i WCAG 2.2 w Trybie dostępności</caption>
     <thead>
