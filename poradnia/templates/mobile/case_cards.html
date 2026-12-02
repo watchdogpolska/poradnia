@@ -1,0 +1,42 @@
+{% load humanize i18n %}
+<ul class="client-case-list">
+    {% for object in object_list %}
+        <li class="client-case-item">
+            <a class="client-case-link" href="{% url 'mobile:case' pk=object.pk %}">
+                <div class="client-case-card-heading">
+                    <span class="client-case-badges">
+                        {% include "mobile/case_status.html" %}
+                        {% if object.has_attachments %}
+                            <span class="client-case-attachments" title="Sprawa ma załączniki">{% include "mobile/paperclip.svg" %}<span class="mobile-sr-only">Sprawa ma załączniki</span></span>
+                        {% endif %}
+                    </span>
+                    {% if object.status != object.STATUS.free %}
+                        <span class="client-case-deadline">Termin: {% if object.deadline and request.user.is_staff or object.deadline.public %}<time datetime="{{ object.deadline.time|date:'Y-m-d' }}">{{ object.deadline.time|date:"d.m.Y" }}</time>{% else %}Nie wyznaczono{% endif %}</span>
+                    {% endif %}
+                    <h2 class="client-case-title">{{ object.name|default:_("No title") }}</h2>
+                </div>
+                {% if request.user.is_staff %}
+                    <span class="client-case-meta">{{ object.client }}</span>
+                {% endif %}
+                {% if object.status != object.STATUS.free or object.last_send %}
+                <div class="client-case-details{% if object.status != object.STATUS.free %} client-case-details-bordered{% endif %}">
+                    {% if object.status != object.STATUS.free %}
+                        {% regroup object.caseuserobjectpermission_set.all|dictsort:"user_id" by user as team %}
+                        {% if team %}
+                            <span>Zespół: {% for member in team %}{{ member.grouper.get_nicename }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                        {% endif %}
+                    {% endif %}
+                    <span class="client-case-response">
+                        {% if object.last_send %}
+                            {% trans 'Last response' %}
+                            <time datetime="{{ object.last_send|date:'c' }}">{{ object.last_send|naturaltime }}</time>
+                        {% else %}
+                            Czeka na odpowiedź
+                        {% endif %}
+                    </span>
+                </div>
+                {% endif %}
+            </a>
+        </li>
+    {% endfor %}
+</ul>

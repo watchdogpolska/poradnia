@@ -1,0 +1,208 @@
+.mobile-google-button {
+  display: flex;
+  width: 100%;
+  min-height: var(--mobile-button-height);
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #747775;
+  border-radius: 100px;
+  background: #fff;
+  color: #1f1f1f;
+  font:
+    500 0.875rem/1.4 "Google Sans",
+    Arial,
+    sans-serif;
+  text-decoration: none;
+}
+.mobile-google-button:hover {
+  background: #f7f8f8;
+  color: #1f1f1f;
+}
+.mobile-google-button:disabled {
+  background: #f7f8f8;
+  color: #594f52;
+}
+.mobile-google-note {
+  margin: 0.4rem 0 0;
+  color: var(--landing-muted);
+  font-size: 0.875rem;
+}
+.mobile-google-mark {
+  position: relative;
+  display: block;
+  flex: 0 0 20px;
+  height: 20px;
+  overflow: hidden;
+  background: #fff;
+}
+/* The supplied Google artwork includes padding around the mark. */
+.mobile-google-mark img {
+  position: absolute;
+  inset: -10px auto auto -10px;
+  max-width: none;
+}
+.mobile-account-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.9rem 0;
+  color: var(--landing-muted);
+  font-size: 0.875rem;
+}
+.mobile-account-divider::before,
+.mobile-account-divider::after {
+  flex: 1;
+  border-top: 1px solid var(--landing-line);
+  content: "";
+}
+.mobile-signup-prompt {
+  margin: 1rem 0 0;
+}
+.mobile-signup-prompt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--landing-red);
+  font-weight: 700;
+}
+
+.mobile-intake-heading .mobile-new-case-intro {
+  max-width: none;
+}
+
+.mobile-intake-card :is(.form-control, .form-select) {
+  min-height: 48px;
+  font-size: max(1rem, 16px);
+}
+.mobile-intake-card .form-control[type="file"] {
+  min-height: calc(var(--mobile-button-height) + 2px);
+  padding: 0;
+  line-height: 1.5;
+}
+.mobile-intake-card .form-control[type="file"]::file-selector-button {
+  min-height: var(--mobile-button-height);
+  margin: 0 0.65rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-inline-end: 1px solid #817478;
+  border-radius: 0;
+  background: #f7e8e4;
+  color: var(--landing-ink);
+  font: inherit;
+}
+.mobile-intake-card .form-control[type="file"]:hover::file-selector-button {
+  background: #eed8d3;
+}
+.mobile-intake-card textarea.form-control {
+  min-height: 9rem;
+  resize: vertical;
+}
+/* Tighten the editor toolbar while keeping its buttons easy to tap. */
+[data-focus-reply] .tox .tox-toolbar__group {
+  padding-inline: 0.125rem;
+}
+[data-focus-reply] .tox .tox-tbtn {
+  min-height: var(--mobile-button-height);
+  width: 32px;
+  margin-inline: 0;
+}
+.mobile-intake-card :is(.form-control, .form-check-input):focus-visible {
+  outline-offset: 2px;
+}
+.mobile-intake-card .form-text {
+  color: var(--landing-muted);
+}
+.mobile-intake-card .form-check {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.mobile-intake-card input[type="submit"] {
+  width: 100%;
+  min-height: var(--mobile-button-height);
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--landing-red);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.mobile-intake-card input[type="submit"]:hover,
+.mobile-intake-card input[type="submit"]:active {
+  background: #801225;
+}
+/* The native file input also works without the preview module. */
+.mobile-file-picker {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1.15rem;
+  padding: 0.75rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.75rem;
+  background: var(--landing-paper);
+}
+.mobile-file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.mobile-file-list:empty {
+  display: none;
+}
+.mobile-file-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.15rem;
+}
+.mobile-file-clear,
+.mobile-file-remove {
+  min-height: var(--mobile-button-height);
+  padding-inline: 0.6rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.5rem;
+  background: var(--landing-surface);
+  color: var(--landing-red);
+}
+.mobile-file-clear {
+  justify-self: start;
+  margin-block-start: 0.35rem;
+}
+
+.mobile-avatar-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-block-start: 0.5rem;
+  color: var(--landing-muted);
+  overflow-wrap: anywhere;
+}
+.mobile-avatar-clear {
+  min-height: var(--mobile-button-height);
+  padding-inline: 0.75rem;
+  border: 1px solid var(--landing-red);
+  border-radius: 0.5rem;
+  background: var(--landing-surface);
+  color: var(--landing-red);
+  cursor: pointer;
+}
+.mobile-avatar-clear:hover {
+  background: var(--landing-red);
+  color: #fff;
+}
+.mobile-profile-avatar {
+  float: inline-end;
+  margin-inline-start: 0.75rem;
+  border-radius: 50%;
+}
+.mobile-profile-logout {
+  min-height: var(--mobile-button-height);
+  border: 0;
+  padding-inline: 0;
+  background: none;
+  text-decoration: underline;
+}

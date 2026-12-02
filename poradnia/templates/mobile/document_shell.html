@@ -1,0 +1,12 @@
+{% extends "mobile/shell.html" %}
+{% load staticfiles %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/documents.css' %}">{% endblock %}
+{% block main_content %}
+    <article class="landing-frame mobile-intake-page mobile-document">
+        <a class="mobile-intake-back" href="{% url 'mobile:home' %}">← Wróć do Poradni</a>
+        <div class="mobile-intake-card">
+            {% block content %}{% endblock %}
+        </div>
+    </article>
+{% endblock %}

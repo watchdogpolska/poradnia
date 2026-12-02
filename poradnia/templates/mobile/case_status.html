@@ -1,0 +1,7 @@
+{% if object.status == object.STATUS.free %}
+    <span class="client-case-status" data-status="unassigned">Nieprzydzielona</span>
+{% elif object.status == object.STATUS.assigned or object.status == object.STATUS.moderated %}
+    <span class="client-case-status" data-status="in-progress">W toku</span>
+{% else %}
+    <span class="client-case-status" data-status="closed">{{ object.status_display|capfirst }}</span>
+{% endif %}

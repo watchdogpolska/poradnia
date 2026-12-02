@@ -1,0 +1,59 @@
+{% extends "mobile/shell.html" %}
+{% load crispy_forms_tags querystring_tags staticfiles wcag_tags %}
+
+{% block title %}Moje sprawy – Poradnia{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/cases.css' %}?v=12">{% endblock %}
+{% block mobile_scripts %}<script type="module" src="{% static 'mobile/case-filters.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <header class="mobile-intake-heading mobile-case-heading">
+        <h1>Moje sprawy</h1>
+        <a class="landing-primary" href="{% url 'mobile:new_case' %}">Zgłoś sprawę</a>
+    </header>
+    <div data-case-results>
+    <div class="mobile-case-tools">
+      <details class="mobile-case-filters" data-case-filters>
+        <summary>Filtry</summary>
+        <form method="get">
+            {% form_error_summary filter.form %}
+            <div class="mb-3">
+                <label class="form-label" for="mobile-case-status">Status spraw</label>
+                <select class="form-select" id="mobile-case-status" name="status">
+                    <option value="open"{% if active_case_status == 'open' %} selected{% endif %}>Otwarte ({{ case_status_counts.open }})</option>
+                    <option value="unassigned"{% if active_case_status == 'unassigned' %} selected{% endif %}>Nieprzydzielone ({{ case_status_counts.unassigned }})</option>
+                    <option value="in_progress"{% if active_case_status == 'in_progress' %} selected{% endif %}>W toku ({{ case_status_counts.in_progress }})</option>
+                    <option value="2"{% if active_case_status == '2' %} selected{% endif %}>Zamknięte ({{ case_status_counts.closed }})</option>
+                    <option value="all"{% if active_case_status == 'all' %} selected{% endif %}>Wszystkie ({{ case_status_counts.open|add:case_status_counts.closed }})</option>
+                </select>
+            </div>
+            <input type="hidden" name="o" value="{{ filter.data.o }}">
+            {% for field in filter.form %}{% if field.name != "status" and field.name != "o" %}{{ field|as_crispy_field }}{% endif %}{% endfor %}
+            <div class="mobile-case-filter-actions">
+                <button type="submit" class="landing-primary">Pokaż sprawy</button>
+                <a class="mobile-intake-back" data-clear-filters href="{% url 'mobile:cases' %}?o={{ filter.data.o }}">Wyczyść</a>
+            </div>
+        </form>
+      </details>
+      {% if filter.data.o == "created_on" %}
+          <a class="mobile-case-sort" href="?{% query_update o='-last_send' page=1 %}" aria-label="Sortowanie: najstarsze. Przełącz na ostatnią odpowiedź">
+              Najstarsze <span aria-hidden="true">↑</span>
+          </a>
+      {% elif filter.data.o == "-last_send" %}
+          <a class="mobile-case-sort" href="?{% query_update o='-created_on' page=1 %}" aria-label="Sortowanie: ostatnia odpowiedź. Przełącz na najnowsze">
+              Ostatnia odpowiedź <span aria-hidden="true">↓</span>
+          </a>
+      {% else %}
+          <a class="mobile-case-sort" href="?{% query_update o='created_on' page=1 %}" aria-label="Sortowanie: najnowsze. Przełącz na najstarsze">
+              Najnowsze <span aria-hidden="true">↓</span>
+          </a>
+      {% endif %}
+    </div>
+    {% if object_list %}
+        {% include "mobile/case_cards.html" %}
+        <div class="mobile-case-pagination">{% include "_pagination.html" %}</div>
+    {% else %}
+        <p>Nie ma spraw w tym widoku. Możesz zmienić status lub wyczyścić filtry.</p>
+    {% endif %}
+    </div>
+</div>
+{% endblock %}
