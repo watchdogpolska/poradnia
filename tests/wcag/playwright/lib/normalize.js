@@ -49,10 +49,23 @@ const RULES = [
     // {% current_month_url %} in cases/_sidebar.html (every staff page) and
     // the events calendar/table links render /wydarzenia/YYYY-MM, which the
     // ISO-ish rule above doesn't cover (it needs a day). Runs after it, so
-    // full dates are already [DATETIME] by now.
-    label: "Year-month (YYYY-MM, e.g. /wydarzenia/2026-10 calendar links)",
-    re: /(?<![\d-])\d{4}-\d{2}(?![\d-])/g,
+    // full dates are already [DATETIME] by now. The calendar URL pattern
+    // renders the month unpadded (/wydarzenia/2027-1), so this has to
+    // accept one or two digits. An earlier \d{2} only covered October to
+    // December and missed /wydarzenia/2027-1 in a live capture.
+    label:
+      "Year-month (YYYY-M[M], e.g. /wydarzenia/2026-10, /wydarzenia/2027-1)",
+    re: /(?<![\d-])\d{4}-\d{1,2}(?![\d-])/g,
     replacement: "[MONTH]",
+  },
+  {
+    // events/calendar_list.html groups months by year: `<li>{{ year }}`
+    // followed by a nested <ul>. The bare year is otherwise unmasked and
+    // would break the baseline every 1 January. The nested-<ul> lookahead
+    // keeps the match limited to that heading.
+    label: "Events calendar year heading (`<li>2026` + nested <ul>)",
+    re: /(<li>)\d{4}(?=\s*<ul>)/g,
+    replacement: "$1[YEAR]",
   },
   {
     // Django admin date_hierarchy query params on changelists; seed rows
