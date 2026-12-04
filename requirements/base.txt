@@ -39,7 +39,7 @@ django-autocomplete-light==5.0.0
 django-tinymce==5.0.0
 
 # django-tinycontent is not supported anymore so watchdog maintained fork is used
-git+https://github.com/watchdogpolska/django-tinycontent.git@v2.1.0
+git+https://github.com/watchdogpolska/django-tinycontent.git@v2.2.1
 icalendar==7.3.2
 html2text==2025.4.15
 
