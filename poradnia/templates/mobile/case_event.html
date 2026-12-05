@@ -1,0 +1,5 @@
+<article class="mobile-case-event" id="event-{{ event.pk }}">
+    <h2>{% if event.deadline %}Termin{% else %}Wydarzenie{% endif %}</h2>
+    <time datetime="{{ event.time|date:'c' }}">{{ event.time|date:"j E Y, H:i" }}</time>
+    {% if event.text %}<p>{{ event.text|linebreaksbr }}</p>{% endif %}
+</article>

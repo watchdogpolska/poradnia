@@ -1,0 +1,33 @@
+services:
+  db:
+    ports: !reset []
+    volumes:
+      - local_mysql:/var/lib/mysql
+
+  rabbitmq:
+    ports: !reset []
+    volumes:
+      - local_rabbitmq:/var/lib/rabbitmq
+
+  gulp:
+    ports: !reset []
+    volumes:
+      - local_node_modules:/app/node_modules
+    command: ["bash", "-c", "npm ci && npx gulp build"]
+
+  maildump:
+    ports: !override
+      - "127.0.0.1:1080:1080"
+
+  web:
+    ports: !override
+      - "0.0.0.0:8000:8000"
+    environment:
+      TURNSTILE_ENABLE: "False"
+      MFA_ENFORCE_ENABLED: "False"
+      SIMILAR_CASES_INDEX_ENABLED: "False"
+
+volumes:
+  local_mysql:
+  local_rabbitmq:
+  local_node_modules:

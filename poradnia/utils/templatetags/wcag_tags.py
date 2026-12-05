@@ -6,11 +6,8 @@ register = template.Library()
 @register.inclusion_tag("wcag/_form_error_summary.html", takes_context=True)
 def form_error_summary(context, form):
     """
-    WCAG-mode-only error summary for a bound form: a list of every field
-    error (linked to its field) plus any non-field errors, rendered above
-    the form. No-ops (renders nothing) outside WCAG mode or when the form
-    has no errors - see logs/wcag/plan/plan.md M1 (crispy error-rendering
-    gap) and audit/findings.csv F007/F012.
+    Show linked field errors and non-field errors above a bound form.
+    Forms can opt in outside WCAG mode through show_error_summary.
 
     Deliberately not a crispy template-pack override: crispy_bootstrap5's
     own templates hardcode "bootstrap5/..." paths in several places (e.g.
@@ -24,4 +21,9 @@ def form_error_summary(context, form):
     rendering a bound field with an error and inspecting the HTML output -
     so there was nothing left to fix there.)
     """
-    return {"form": form, "ui_mode": context.get("ui_mode")}
+    return {
+        "form": form,
+        "show_error_summary": (
+            context.get("ui_mode") == "wcag" or context.get("show_error_summary")
+        ),
+    }

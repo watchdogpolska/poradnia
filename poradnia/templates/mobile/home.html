@@ -1,0 +1,76 @@
+{% extends "mobile/shell.html" %}
+{% load poradnia_tags staticfiles tinycontent_tags %}
+
+{% block title %}Poradnia prawa do informacji{% endblock %}
+{% block brand_current %} aria-current="page"{% endblock %}
+{% block extra_css %}
+    <meta name="description" content="Poradnia Sieci Obywatelskiej Watchdog Polska pomaga w dostępie do informacji publicznej i korzystaniu z praw obywatelskich.">
+    <link rel="stylesheet" href="{% static 'mobile/home.css' %}">
+    <link rel="stylesheet" href="{% static 'mobile/donation.css' %}">
+{% endblock %}
+{% block after_footer %}
+    {% show_donate_popup as tax_campaign %}
+    {% show_alternative_donate_popup as donation_campaign %}
+    {% if tax_campaign or donation_campaign %}
+        {% include "mobile/donation.html" %}
+        <script type="module" src="{% static 'mobile/donation.js' %}"></script>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="landing-frame">
+        <section class="landing-intro" aria-label="Pomoc prawna">
+            {% tinycontent 'home:start' %}
+                <h1>Pomagamy Ci skutecznie korzystać z Twoich praw</h1>
+                <h2>Jak udzielamy pomocy prawnej?</h2>
+                <p>Udzielamy ponad 2000 konsultacji prawnych rocznie. Stworzyliśmy Poradnię, żeby sprawniej Ci pomagać.</p>
+                <p>Specjalizujemy się w dostępie do informacji publicznej i wpływaniu na decyzje władz. Udzielamy porad na podstawie doświadczenia i wiedzy zespołu.</p>
+            {% endtinycontent %}
+            <div class="landing-home-actions">
+                <a class="landing-primary" href="{% url 'mobile:new_case' %}">
+                    Zgłoś sprawę <span aria-hidden="true">→</span>
+                </a>
+                <a class="landing-primary landing-home-secondary" href="{% url 'mobile:cases' %}">Moje sprawy</a>
+            </div>
+            {% if not request.user.is_authenticated %}
+                <p class="landing-note">Zgłoszenie możesz wysłać bez logowania.</p>
+                <p class="landing-case-links"><a href="{% url 'mobile:account_login' %}">Zaloguj się</a> lub <a href="{% url 'mobile:signup' %}">załóż konto</a>.</p>
+            {% endif %}
+        </section>
+
+        <div class="landing-topics">
+            {% tinycontent 'home:end' %}
+                <div class="freatures">
+                    <div class="freatures__freature">
+                        <div class="freature__icon" aria-hidden="true"><i class="fa-binoculars"></i></div>
+                        <h3 class="freature__title">Sprawdzamy</h3>
+                        <p class="freature__description">Sprawdzamy, jak w praktyce działają przepisy o dostępie do informacji publicznej, składaniu skarg i wniosków oraz kontroli w samorządzie.</p>
+                    </div>
+                    <div class="freatures__freature">
+                        <div class="freature__icon" aria-hidden="true"><i class="fa-book"></i></div>
+                        <h3 class="freature__title">Uczymy</h3>
+                        <p class="freature__description">Przeprowadziliśmy kilkaset spotkań i szkoleń o tym, jak korzystać z prawa i skutecznie wpływać na działania władz.</p>
+                    </div>
+                    <div class="freatures__freature">
+                        <div class="freature__icon" aria-hidden="true"><i class="fa-building-columns"></i></div>
+                        <h3 class="freature__title">Chodzimy do sądu</h3>
+                        <p class="freature__description">Gdy instytucje nie stosują prawa, dochodzimy go w sądzie. Przeprowadziliśmy kilkaset spraw sądowych i wiele z nich wygraliśmy.</p>
+                    </div>
+                </div>
+                <h2>Kim jesteśmy?</h2>
+                <p>Sieć Obywatelska Watchdog Polska to niezależna, apolityczna i niedochodowa organizacja pożytku publicznego. Stoimy na straży prawa do informacji.</p>
+                <p>Pomagamy obywatelkom i obywatelom dowiedzieć się, jak działają instytucje publiczne, i wpływać na ich decyzje oraz sposób wydawania środków publicznych.</p>
+                <div class="support-notice">
+                    <p><a href="http://siecobywatelska.pl/wlacz-sie-5min/#wspieraj_siec" class="support-button">Wesprzyj nas finansowo</a></p>
+                    <p>lub <a href="http://siecobywatelska.pl/wlacz-sie-5min/#scroll">włącz się w nasze działania</a>.</p>
+                </div>
+            {% endtinycontent %}
+        </div>
+
+        <section class="landing-next" aria-labelledby="landing-next-title">
+            <h2 id="landing-next-title">Co po wysłaniu?</h2>
+            <p>Sprawdź e-mail. Dowiesz się z niego, jak wrócić do sprawy i odczytać odpowiedź.</p>
+            <a href="{% url 'mobile:terms' %}">Regulamin poradnictwa</a>
+        </section>
+    </div>
+{% endblock %}

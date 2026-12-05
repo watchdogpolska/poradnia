@@ -1,0 +1,32 @@
+{% extends "mobile/shell.html" %}
+{% block title %}Podgląd załącznika – Poradnia{% endblock %}
+{% block desktop_version_url %}{{ attachment.letter.case.get_absolute_url }}{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <a class="mobile-intake-back" href="{% url 'mobile:case' pk=attachment.letter.case_id %}#letter-{{ attachment.letter_id }}">← Wróć do sprawy</a>
+    <header class="mobile-intake-heading"><h1>{{ attachment.filename }}</h1></header>
+    <div class="mobile-intake-card">
+        {% url 'mobile:attachment_preview_file' pk=attachment.pk as preview_url %}
+        {% if preview_type == "image" %}
+            <img class="mobile-attachment-image" src="{{ preview_url }}" alt="{{ attachment.filename }}">
+        {% elif not preview_type %}
+            <p>Podgląd tego formatu jest niedostępny. Możesz pobrać plik.</p>
+        {% endif %}
+        <div class="mobile-attachment-actions">
+            {% if preview_type == "application" %}
+                <a class="mobile-intake-back" href="{{ preview_url }}">Otwórz PDF</a>
+            {% elif preview_type == "text" %}
+                <a class="mobile-intake-back" href="{{ preview_url }}">Otwórz Markdown</a>
+            {% endif %}
+            <a class="mobile-intake-back" href="{{ attachment.get_absolute_url }}">Pobierz załącznik</a>
+        </div>
+        {% if attachment.text_content %}
+            <details>
+                <summary>Tekst załącznika</summary>
+                <p>{{ attachment.text_content_warning }}</p>
+                <pre class="mobile-extracted-text">{{ attachment.text_content }}</pre>
+            </details>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

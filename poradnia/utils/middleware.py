@@ -1,6 +1,60 @@
 from __future__ import annotations
 
+from django.middleware.gzip import GZipMiddleware
+
 from .ui_mode import UI_MODE_COOKIE_NAME, _ui_mode_var, resolve_ui_mode
+
+
+def is_account_settings_view(name):
+    return name.startswith("mfa_") or name in {
+        "account_email",
+        "account_change_password",
+        "account_reset_password",
+        "account_reset_password_done",
+        "account_reset_password_from_key",
+        "account_reset_password_from_key_done",
+        "account_set_password",
+        "account_reauthenticate",
+        "account_request_reauthentication_code",
+        "account_confirm_reauthentication_code",
+    }
+
+
+class MobileAccountLayoutMiddleware:
+    """Keep the layout choice through allauth's own POSTs and redirects."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view, args, kwargs):
+        name = request.resolver_match.view_name
+        if name == "mobile:account_login":
+            if not request.session.get("mobile_account_layout"):
+                request.session["mobile_account_layout"] = True
+        elif is_account_settings_view(name) or name == "account_login":
+            layout = request.GET.get("widok")
+            if layout == "mobile":
+                request.session["mobile_account_layout"] = True
+            elif layout == "desktop":
+                request.session.pop("mobile_account_layout", None)
+            request.mobile_account_page = request.session.get(
+                "mobile_account_layout", False
+            )
+
+
+class MobileHtmlCompressionMiddleware(GZipMiddleware):
+    """Compress mobile HTML without changing its cache policy."""
+
+    def process_response(self, request, response):
+        mobile = request.path_info.startswith("/mobile/") or getattr(
+            request, "mobile_account_page", False
+        )
+        if mobile and response.get("Content-Type", "").startswith("text/html"):
+            return super().process_response(request, response)
+        return response
 
 
 class UiModeMiddleware:

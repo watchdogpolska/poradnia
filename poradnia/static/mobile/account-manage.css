@@ -1,0 +1,79 @@
+/* Allauth's own 2FA templates output native controls and section elements. */
+.mobile-account-management {
+  overflow-wrap: anywhere;
+}
+.mobile-account-management h1 {
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  line-height: 1.2;
+  margin-block-end: 0.85rem;
+}
+.mobile-account-management h2 {
+  font-size: 1.15rem;
+}
+.mobile-account-management section + section,
+.mobile-account-management .add_email {
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--landing-line);
+}
+.mobile-account-management .email-address-entry {
+  margin-block-end: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.6rem;
+}
+.mobile-account-management .email-address-status {
+  margin: 0.2rem 0 0;
+  color: var(--landing-muted);
+  font-size: 0.825rem;
+}
+.mobile-account-management .buttonHolder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block-start: 0.55rem;
+}
+.mobile-account-management :is(button, input[type="submit"]) {
+  width: auto;
+  min-height: var(--mobile-button-height);
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--landing-red);
+  border-radius: 0.55rem;
+  background: var(--landing-surface);
+  color: var(--landing-red);
+  font-weight: 700;
+}
+.mobile-account-management
+  :is(.btn-primary, [name="action_add"], button[type="submit"]:only-of-type) {
+  background: var(--landing-red);
+  color: #fff;
+}
+.mobile-account-management
+  :is(
+    input:not(
+      [type="hidden"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="submit"]
+    ),
+    select,
+    textarea
+  ) {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #817478;
+  border-radius: 0.65rem;
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+  font-size: max(1rem, 16px);
+}
+.mobile-account-management img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.mobile-account-management label {
+  overflow-wrap: anywhere;
+}

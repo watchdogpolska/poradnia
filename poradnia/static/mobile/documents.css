@@ -1,0 +1,41 @@
+.mobile-document {
+  overflow-wrap: anywhere;
+}
+.mobile-document h1 {
+  font-size: clamp(1.5rem, 6vw, 2.15rem);
+  line-height: 1.15;
+}
+.mobile-document h2 {
+  font-size: clamp(1.15rem, 4vw, 1.4rem);
+}
+.mobile-document h3 {
+  font-size: 1.05rem;
+}
+.mobile-document img {
+  max-width: 100%;
+  height: auto;
+}
+.mobile-document :is(ul, ol) {
+  padding-inline-start: 1.4rem;
+}
+/* Keep wide declaration tables scrollable independently of the page. */
+.mobile-document .table-responsive {
+  overflow-x: auto;
+  margin-block-end: 1rem;
+}
+.mobile-document .table-responsive:focus-visible {
+  outline: 3px solid #134f83;
+}
+.mobile-document table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mobile-document .table-responsive table {
+  min-width: 29rem;
+}
+.mobile-document :is(th, td) {
+  padding: 0.55rem;
+  border: 1px solid var(--landing-line);
+  text-align: start;
+  vertical-align: top;
+}

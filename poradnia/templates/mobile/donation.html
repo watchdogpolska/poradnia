@@ -1,0 +1,26 @@
+{% load tinycontent_tags %}
+{% if tax_campaign %}
+    <dialog class="mobile-donation" aria-labelledby="donation-title" data-donation data-dismiss-cookie="popupShown" data-donated-cookie="alreadyDonated">
+{% else %}
+    <dialog class="mobile-donation" aria-labelledby="donation-title" data-donation data-dismiss-cookie="altPopupShown" data-donated-cookie="altAlreadyDonated">
+{% endif %}
+    <h2 id="donation-title">Wesprzyj działanie Poradni</h2>
+    {% if tax_campaign %}
+        {% tinycontent 'donate_popup:message' %}
+            <p>Przekaż 1,5% podatku na działanie Poradni Watchdoga.</p>
+            <p>Numer KRS <strong>0000181348</strong></p>
+            <a class="landing-primary" href="https://siecobywatelska.pl/1-5-procent/">Jak przekazać 1,5%</a>
+        {% endtinycontent %}
+    {% else %}
+        {% tinycontent 'donate_popup_alternative:message' %}
+            <p>Dobrowolna darowizna pomaga nam udzielać porad i chronić prawo do informacji.</p>
+            <a class="landing-primary" href="https://siecobywatelska.pl/wspieraj">Przekaż darowiznę</a>
+        {% endtinycontent %}
+    {% endif %}
+    <form method="dialog" class="mobile-donation-actions">
+        {% if tax_campaign %}
+            <label><input type="checkbox" data-already-donated> Już przekazałem/am</label>
+        {% endif %}
+        <button type="submit" class="mobile-donation-close" autofocus>Zamknij</button>
+    </form>
+</dialog>

@@ -31,11 +31,11 @@
             <a class="btn btn-info" href="{% url 'users:profile' %}">
                 {% trans 'Profile' %}
             </a>
-            <a class="btn btn-info" href="{% url 'account_change_password' %}">
+            <a class="btn btn-info" href="{% url 'account_change_password' %}?widok=desktop">
                 <i class="fas fa-key"></i>
                 {% trans 'Password change' %}
             </a>
-            <a class="btn btn-info" href="{% url 'mfa_index' %}">
+            <a class="btn btn-info" href="{% url 'mfa_index' %}?widok=desktop">
                 <i class="fas fa-shield-alt"></i>
                 {% trans 'Two-Factor Authentication' %}
             </a>

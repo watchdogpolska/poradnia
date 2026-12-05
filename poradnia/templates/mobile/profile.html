@@ -1,0 +1,58 @@
+{% extends "mobile/form_shell.html" %}
+{% load crispy_forms_tags wcag_tags %}
+
+{% block title %}Mój profil – Poradnia{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <header class="mobile-intake-heading">
+        {% if request.user.picture %}
+            <img class="mobile-profile-avatar" src="{% url 'mobile:profile_avatar' user_pk=request.user.pk %}" width="64" height="64" alt="">
+        {% endif %}
+        <h1>Mój profil</h1>
+        <p>{{ request.user.email }}</p>
+    </header>
+    <section class="mobile-intake-card" data-mobile-intake aria-labelledby="profile-details">
+        <h2 id="profile-details">Dane profilu</h2>
+        {% if avatar_filename %}
+            <form method="post" id="remove-avatar">
+                {% csrf_token %}
+            </form>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% with show_error_summary=True %}{% form_error_summary form %}{% endwith %}
+            {% for field in form %}
+                {% if field.name == "picture" %}
+                    <div class="mb-3">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {{ field.errors }}
+                        {% if avatar_filename %}
+                            <div class="mobile-avatar-current">
+                                <span>Aktualny plik: {{ avatar_filename }}</span>
+                                <button class="mobile-avatar-clear" type="submit" form="remove-avatar" name="action" value="remove-avatar">Usuń awatar</button>
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    {{ field|as_crispy_field }}
+                {% endif %}
+            {% endfor %}
+            <button type="submit" class="landing-primary">Zapisz dane</button>
+        </form>
+    </section>
+    <section class="landing-next" aria-labelledby="profile-security">
+        <h2 id="profile-security">Konto i bezpieczeństwo</h2>
+        <ul class="list-unstyled mb-0">
+            <li><a href="{% url 'account_email' %}?widok=mobile">Zarządzaj adresem e-mail</a></li>
+            <li><a href="{% url 'account_change_password' %}?widok=mobile">Zmień hasło</a></li>
+            <li><a href="{% url 'mfa_index' %}?widok=mobile">Uwierzytelnianie wieloskładnikowe</a></li>
+        </ul>
+        <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'mobile:home' %}">
+            <button class="landing-account mobile-profile-logout" type="submit">Wyloguj się</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

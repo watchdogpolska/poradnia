@@ -1,0 +1,13 @@
+{% extends "mobile/shell.html" %}
+
+{% block title %}{{ page_title }} – Poradnia{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <section class="landing-intro" aria-labelledby="mobile-notice-title">
+        <h1 id="mobile-notice-title">{{ page_title }}</h1>
+        <p class="landing-lead">{{ page_intro }}</p>
+        <a class="landing-primary" href="{% url 'mobile:account_login' %}">Przejdź do logowania</a>
+        <a class="mobile-intake-back" href="{% url 'mobile:home' %}">← Wróć do Poradni</a>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% load crispy_forms_tags wcag_tags %}
+<form method="post" enctype="multipart/form-data" data-form-save="{{ request.path }}">
+    {% form_error_summary form %}
+    {% crispy form %}
+    {% if formset %}
+        {% crispy formset %}
+    {% elif attachments_form and not attachments_form_embedded %}
+        {% include "mobile/attachments.html" %}
+    {% endif %}
+</form>
