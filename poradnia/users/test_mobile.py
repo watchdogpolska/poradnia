@@ -1,15 +1,37 @@
 import re
+from io import BytesIO
+from unittest.mock import patch
 
+import yaml
 from allauth.account.models import EmailAddress
 from django.core import mail
 from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+from factory.django import FileField
+from guardian.shortcuts import assign_perm
+from PIL import Image
 
 from poradnia.cases.factories import CaseFactory
 from poradnia.cases.models import Case
-from poradnia.letters.factories import AttachmentFactory
+from poradnia.events.factories import EventFactory
+from poradnia.judgements.factories import CourtCaseFactory, CourtFactory
+from poradnia.judgements.models import CourtCase
+from poradnia.letters.factories import AttachmentFactory, LetterFactory
+from poradnia.letters.models import Letter
 from poradnia.users.factories import UserFactory
+from poradnia.users.models import User
+
+turnstile_ok = patch("turnstile.fields.TurnstileField.validate", return_value=True)
+
+
+def jpeg_bytes():
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), "navy").save(buffer, format="JPEG")
+    return buffer.getvalue()
 
 
 class MobileAccountTests(TestCase):
@@ -188,3 +210,426 @@ class MobileCaseListStatusTests(TestCase):
         self.assertContains(response, f'href="{preview}"')
         self.assertContains(response, attachment.filename)
         self.assertNotContains(response, "Podgląd:")
+
+
+class MobilePublicPagesTests(TestCase):
+    def test_anonymous_pages_use_mobile_templates(self):
+        pages = {
+            "mobile:home": "mobile/home.html",
+            "mobile:terms": "mobile/document_shell.html",
+            "mobile:privacy": "mobile/document_shell.html",
+            "mobile:accessibility_statement": "mobile/document_shell.html",
+            "mobile:account_login": "mobile/account.html",
+            "mobile:signup": "mobile/account.html",
+            "mobile:account_reset_password": "mobile/account.html",
+            "mobile:submitted": "mobile/notice.html",
+            "mobile:new_case": "mobile/new_case.html",
+        }
+        for name, template in pages.items():
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name))
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, template)
+
+    def test_home_offers_case_intake_and_donation(self):
+        response = self.client.get(reverse("mobile:home"))
+        self.assertTemplateUsed(response, "mobile/donation.html")
+        self.assertContains(response, f'href="{reverse("mobile:new_case")}"')
+        self.assertContains(response, f'href="{reverse("home")}"')
+
+    def test_desktop_footer_links_to_mobile_counterpart(self):
+        response = self.client.get(reverse("terms"))
+        self.assertContains(response, f'href="{reverse("mobile:terms")}"')
+
+    def test_private_pages_redirect_to_mobile_login(self):
+        login = reverse("mobile:account_login")
+        for url in (reverse("mobile:cases"), reverse("mobile:profile")):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertRedirects(
+                    response, f"{login}?next={url}", fetch_redirect_response=False
+                )
+
+
+@override_settings(TURNSTILE_ENABLE=False)
+class MobileSignupTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_signup_confirmation_link_stays_in_mobile_layout(self):
+        response = self.client.post(
+            reverse("mobile:signup"),
+            {
+                "first_name": "Jan",
+                "last_name": "Kowalski",
+                "username": "jan-mobile",
+                "email": "jan-mobile@example.com",
+                "password1": "a-Very-Str0ng-Pass",
+                "password2": "a-Very-Str0ng-Pass",
+                "giodo": "on",
+            },
+        )
+        self.assertRedirects(
+            response, reverse("mobile:signup_sent"), fetch_redirect_response=False
+        )
+        link = re.search(
+            r"https?://[^/\s]+(/mobile/rejestracja/potwierdz/[^\s]+/)",
+            mail.outbox[0].body,
+        )
+        self.assertIsNotNone(link)
+        response = self.client.get(link[1])
+        self.assertTemplateUsed(response, "mobile/account.html")
+        response = self.client.post(link[1])
+        self.assertRedirects(
+            response, reverse("mobile:account_login"), fetch_redirect_response=False
+        )
+        self.assertTrue(
+            EmailAddress.objects.get(email="jan-mobile@example.com").verified
+        )
+
+
+class MobileActivationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.register_by_email(
+            email="mobile-activation@example.com", notify=False
+        )
+
+    @turnstile_ok
+    def test_resend_sends_mobile_activation_link(self, _mock):
+        uidb64 = urlsafe_base64_encode(force_bytes(self.user.pk))
+        response = self.client.post(
+            reverse("mobile:activate-resend", kwargs={"uidb64": uidb64}),
+            {"turnstile": "ok"},
+        )
+        self.assertRedirects(
+            response, reverse("mobile:account_login"), fetch_redirect_response=False
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("/mobile/aktywuj/", mail.outbox[0].body)
+
+    def test_activation_sets_password_and_opens_mobile_cases(self):
+        url = self.user.get_activation_path(mobile=True)
+        self.assertTrue(url.startswith("/mobile/aktywuj/"))
+        response = self.client.get(url, follow=True)
+        self.assertTemplateUsed(response, "mobile/account.html")
+        response = self.client.post(
+            response.redirect_chain[-1][0] if response.redirect_chain else url,
+            {
+                "new_password1": "a-Very-Str0ng-Pass",
+                "new_password2": "a-Very-Str0ng-Pass",
+            },
+        )
+        self.assertRedirects(
+            response, reverse("mobile:cases"), fetch_redirect_response=False
+        )
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("a-Very-Str0ng-Pass"))
+
+
+@turnstile_ok
+class MobileNewCaseTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.url = reverse("mobile:new_case")
+        self.data = {
+            "newcase-name": "Brak odpowiedzi na wniosek",
+            "newcase-text": "Urząd nie odpowiedział w terminie.",
+            "newcase-giodo": "on",
+            "turnstile": "ok",
+        }
+
+    def test_mobile_labels(self, _mock):
+        response = self.client.get(self.url)
+        form = response.context["form"]
+        self.assertEqual(form.fields["name"].label, "Temat sprawy")
+        self.assertEqual(form.fields["text"].label, "Opisz sprawę")
+        self.assertTemplateUsed(response, "mobile/attachments.html")
+
+    def test_anonymous_submission_sends_mobile_activation_link(self, _mock):
+        response = self.client.post(
+            self.url, {**self.data, "newcase-email_registration": "new@example.com"}
+        )
+        self.assertRedirects(
+            response, reverse("mobile:submitted"), fetch_redirect_response=False
+        )
+        self.assertTrue(Case.objects.filter(name=self.data["newcase-name"]).exists())
+        bodies = "\n".join(message.body for message in mail.outbox)
+        self.assertIn("/mobile/aktywuj/", bodies)
+
+    def test_anonymous_submission_for_existing_account_looks_the_same(self, _mock):
+        UserFactory(email="known@example.com")
+        response = self.client.post(
+            self.url, {**self.data, "newcase-email_registration": "known@example.com"}
+        )
+        self.assertRedirects(
+            response, reverse("mobile:submitted"), fetch_redirect_response=False
+        )
+        self.assertFalse(Case.objects.filter(name=self.data["newcase-name"]).exists())
+
+    def test_logged_in_submission_opens_the_new_case(self, _mock):
+        user = UserFactory()
+        self.client.force_login(user)
+        response = self.client.post(
+            self.url,
+            {
+                **self.data,
+                "file_field": SimpleUploadedFile("wniosek.pdf", b"%PDF-1.4 test"),
+            },
+        )
+        case = Case.objects.get(name=self.data["newcase-name"])
+        self.assertRedirects(
+            response,
+            reverse("mobile:case", kwargs={"pk": case.pk}),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(case.client, user)
+
+
+class MobileCaseTests(TestCase):
+    def setUp(self):
+        self.user = UserFactory()
+        self.case = CaseFactory(client=self.user, name="Sprawa  <b>testowa</b>")
+        self.letter = LetterFactory(
+            case=self.case, created_by=self.user, text="Treść mojego pisma"
+        )
+        self.attachment = AttachmentFactory(letter=self.letter)
+        LetterFactory(
+            case=self.case,
+            created_by=UserFactory(is_staff=True),
+            status=Letter.STATUS.staff,
+            text="Notatka zespołu",
+        )
+        EventFactory(case=self.case, public=True, text="Termin w sądzie")
+        self.signature = CourtCaseFactory(case=self.case, created_by=self.user)
+        self.client.force_login(self.user)
+
+    def get(self, name, **kwargs):
+        kwargs = kwargs or {"pk": self.case.pk}
+        return self.client.get(reverse(name, kwargs=kwargs))
+
+    def test_case_page_links_reply_export_and_signature(self):
+        response = self.get("mobile:case")
+        self.assertTemplateUsed(response, "mobile/case.html")
+        for name, kwargs in (
+            ("mobile:reply", {"case_pk": self.case.pk}),
+            ("mobile:add_signature", {"case_pk": self.case.pk}),
+            ("mobile:case_export", {"pk": self.case.pk}),
+        ):
+            self.assertContains(response, f'href="{reverse(name, kwargs=kwargs)}"')
+        self.assertContains(response, self.signature.signature)
+        self.assertNotContains(response, "Notatka zespołu")
+
+    def test_export_downloads_markdown_with_frontmatter(self):
+        response = self.get("mobile:case_export")
+        self.assertEqual(response["Content-Type"], "text/markdown; charset=utf-8")
+        self.assertEqual(
+            response["Content-Disposition"],
+            f'attachment; filename="sprawa-{self.case.pk}.md"',
+        )
+        self.assertEqual(response["Cache-Control"], "private, no-store")
+        body = response.content.decode()
+        _, frontmatter, markdown = body.split("---\n", 2)
+        data = yaml.safe_load(frontmatter)
+        self.assertEqual(data["case_id"], self.case.pk)
+        self.assertEqual(data["client"], self.user.get_nicename())
+        self.assertNotIn("handled", data)
+        self.assertEqual(
+            [entry["signature"] for entry in data["court_signatures"]],
+            [self.signature.signature],
+        )
+        messages = [r for r in data["records"] if r["type"] == "message"]
+        self.assertEqual([m["text"] for m in messages], ["Treść mojego pisma"])
+        self.assertEqual(
+            messages[0]["attachments"][0]["name"], self.attachment.filename
+        )
+        self.assertIn(
+            f"# Sprawa #{self.case.pk} — Sprawa &lt;b&gt;testowa&lt;/b&gt;", markdown
+        )
+        self.assertIn("    Treść mojego pisma", markdown)
+        self.assertIn("## Termin", markdown)
+        self.assertIn(f"    {self.attachment.filename}", markdown)
+        self.assertNotIn("Notatka zespołu", body)
+
+    def test_export_text_preview_is_inline_plain_text(self):
+        response = self.get("mobile:case_export_text")
+        self.assertEqual(response["Content-Type"], "text/plain; charset=utf-8")
+        self.assertTrue(response["Content-Disposition"].startswith("inline;"))
+
+    def test_staff_export_includes_team_fields(self):
+        staff = UserFactory(is_staff=True)
+        assign_perm("can_view", staff, self.case)
+        self.client.force_login(staff)
+        data = yaml.safe_load(
+            self.get("mobile:case_export").content.decode().split("---\n", 2)[1]
+        )
+        self.assertIn("handled", data)
+        self.assertIn("Notatka zespołu", [r.get("text") for r in data["records"]])
+
+    def test_export_of_foreign_case_is_denied(self):
+        self.client.force_login(UserFactory())
+        self.assertEqual(self.get("mobile:case_export").status_code, 403)
+
+    def test_reply_adds_letter_and_returns_to_case(self):
+        url = reverse("mobile:reply", kwargs={"case_pk": self.case.pk})
+        response = self.client.get(url)
+        self.assertTemplateUsed(response, "mobile/reply.html")
+        self.assertEqual(response.context["form"].fields["html"].initial, "")
+        response = self.client.post(
+            url,
+            {"name": "Odp", "html": "<p>Dziękuję za pomoc</p>", "send": "send"},
+        )
+        self.assertRedirects(
+            response,
+            reverse("mobile:case", kwargs={"pk": self.case.pk}),
+            fetch_redirect_response=False,
+        )
+        self.assertTrue(
+            Letter.objects.filter(case=self.case, text__contains="Dziękuję").exists()
+        )
+
+    def test_add_signature_returns_to_case(self):
+        url = reverse("mobile:add_signature", kwargs={"case_pk": self.case.pk})
+        self.assertTemplateUsed(self.client.get(url), "mobile/court_case.html")
+        court = CourtFactory()
+        response = self.client.post(
+            url, {"court": court.pk, "signature": "II SAB/Wa 1/26"}
+        )
+        self.assertRedirects(
+            response,
+            reverse("mobile:case", kwargs={"pk": self.case.pk}),
+            fetch_redirect_response=False,
+        )
+        self.assertTrue(
+            CourtCase.objects.filter(
+                case=self.case, signature="II SAB/Wa 1/26"
+            ).exists()
+        )
+
+
+class MobileAttachmentPreviewTests(TestCase):
+    def setUp(self):
+        self.user = UserFactory()
+        self.case = CaseFactory(client=self.user)
+        self.client.force_login(self.user)
+
+    def attachment(self, name, data, **letter):
+        return AttachmentFactory(
+            letter__case=self.case,
+            letter__created_by=self.user,
+            attachment=FileField(filename=name, data=data),
+            **{f"letter__{key}": value for key, value in letter.items()},
+        )
+
+    def preview(self, attachment, inline=False):
+        name = (
+            "mobile:attachment_preview_file" if inline else "mobile:attachment_preview"
+        )
+        return self.client.get(reverse(name, kwargs={"pk": attachment.pk}))
+
+    def test_image_preview_page_and_file(self):
+        attachment = self.attachment("skan.jpg", jpeg_bytes())
+        response = self.preview(attachment)
+        self.assertTemplateUsed(response, "mobile/attachment_preview.html")
+        self.assertEqual(response.context["preview_type"], "image")
+        response = self.preview(attachment, inline=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/jpeg")
+        self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response["X-Frame-Options"], "SAMEORIGIN")
+
+    def test_pdf_and_markdown_are_served_inline(self):
+        for name, data, content_type in (
+            ("pismo.pdf", b"%PDF-1.4 test", "application/pdf"),
+            ("notatka.md", b"# Notatka", "text/plain; charset=utf-8"),
+        ):
+            with self.subTest(name=name):
+                response = self.preview(self.attachment(name, data), inline=True)
+                self.assertEqual(response["Content-Type"], content_type)
+
+    def test_file_with_wrong_signature_is_not_served(self):
+        response = self.preview(self.attachment("fake.pdf", b"MZ not a pdf"), True)
+        self.assertEqual(response.status_code, 404)
+
+    def test_fake_webp_is_not_served(self):
+        response = self.preview(self.attachment("x.webp", b"RIFF0000AVI "), True)
+        self.assertEqual(response.status_code, 404)
+
+    def test_unsupported_type_has_page_but_no_inline_file(self):
+        attachment = self.attachment("umowa.docx", b"PK\x03\x04")
+        response = self.preview(attachment)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["preview_type"], "")
+        self.assertEqual(self.preview(attachment, inline=True).status_code, 404)
+
+    def test_hidden_and_foreign_attachments_are_not_found(self):
+        draft = self.attachment("projekt.pdf", b"%PDF-1.4", status=Letter.STATUS.staff)
+        foreign = AttachmentFactory()
+        for attachment in (draft, foreign):
+            with self.subTest(attachment=attachment.filename):
+                self.assertEqual(self.preview(attachment).status_code, 404)
+
+
+class MobileProfileTests(TestCase):
+    def setUp(self):
+        self.user = UserFactory()
+        self.client.force_login(self.user)
+        self.url = reverse("mobile:profile")
+
+    def set_picture(self, user):
+        user.picture = SimpleUploadedFile("avatar.jpg", jpeg_bytes())
+        user.save()
+
+    def test_profile_update(self):
+        self.assertTemplateUsed(self.client.get(self.url), "mobile/profile.html")
+        response = self.client.post(
+            self.url, {"first_name": "Anna", "last_name": "Nowak"}, follow=True
+        )
+        self.assertRedirects(response, self.url)
+        self.assertContains(response, "Zapisano dane profilu.")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Anna")
+
+    def test_avatar_shown_and_removed(self):
+        self.set_picture(self.user)
+        response = self.client.get(self.url)
+        self.assertTrue(response.context["avatar_filename"].startswith("avatar"))
+        avatar = self.client.get(
+            reverse("mobile:profile_avatar", kwargs={"user_pk": self.user.pk})
+        )
+        self.assertEqual(avatar["Content-Type"], "image/jpeg")
+        response = self.client.post(self.url, {"action": "remove-avatar"})
+        self.assertRedirects(response, self.url, fetch_redirect_response=False)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.picture)
+
+    def test_avatar_of_case_participant_only(self):
+        staff = UserFactory(is_staff=True)
+        self.set_picture(staff)
+        case = CaseFactory(client=self.user)
+        LetterFactory(case=case, created_by=staff)
+        url = reverse(
+            "mobile:case_avatar", kwargs={"case_pk": case.pk, "user_pk": staff.pk}
+        )
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        other_case = CaseFactory(client=self.user)
+        url = reverse(
+            "mobile:case_avatar",
+            kwargs={"case_pk": other_case.pk, "user_pk": staff.pk},
+        )
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(
+            self.client.get(
+                reverse("mobile:profile_avatar", kwargs={"user_pk": staff.pk})
+            ).status_code,
+            404,
+        )
+
+    def test_avatar_without_picture_is_not_found(self):
+        self.user.picture = None
+        self.user.save(update_fields=["picture"])
+        response = self.client.get(
+            reverse("mobile:profile_avatar", kwargs={"user_pk": self.user.pk})
+        )
+        self.assertEqual(response.status_code, 404)
