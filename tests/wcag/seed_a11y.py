@@ -709,13 +709,49 @@ def create_bulk_cases(users, groups, target_total):
 # ---------------------------------------------------------------------------
 
 
+def _event_times_within_current_month(now):
+    """Return (past, future) on either side of ``now``, inside its month.
+
+    The events calendar (/wydarzenia/) lists one entry per year and per month
+    that has events, so its markup depends on how many months and years the
+    seeded events cover. With fixed offsets (now - 10 days, now + 30 days)
+    that count changed with the seeding date: two months on 2026-11-25,
+    three months across two years on 2026-12-04. The normal-mode baseline
+    diff then failed on every PR, whatever the PR changed. Keeping all
+    events in the current local month (TIME_ZONE, which the calendar groups
+    by) always gives one year with one month. The dates themselves are
+    masked by tests/wcag/playwright/lib/normalize.js.
+
+    Each value is the midpoint between ``now`` and the month boundary, so
+    past < now < future holds on any day of the month. Near midnight at the
+    end of a month, ``future`` is only minutes away and can be in the past
+    by capture time. That is harmless: the future event isn't a deadline,
+    and the calendar still shows the same single month.
+    """
+    local_now = timezone.localtime(now)
+    month_start = local_now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if month_start.month == 12:
+        next_month_start = month_start.replace(year=month_start.year + 1, month=1)
+    else:
+        next_month_start = month_start.replace(month=month_start.month + 1)
+    # replace() keeps the tzinfo of local_now. Across a DST change that
+    # offset is off by an hour, so recompute it with make_aware.
+    tz = timezone.get_current_timezone()
+    month_start = timezone.make_aware(month_start.replace(tzinfo=None), tz)
+    next_month_start = timezone.make_aware(next_month_start.replace(tzinfo=None), tz)
+    past = month_start + (now - month_start) / 2
+    future = now + (next_month_start - now) / 2
+    return past, future
+
+
 def create_events(users, cases):
     now = timezone.now()
+    past_time, future_time = _event_times_within_current_month(now)
     past = Event.objects.create(
         case=cases["thread5"],
         text="Termin, który już minął",
         deadline=True,
-        time=now - timezone.timedelta(days=10),
+        time=past_time,
         created_by=users["staff_wsparcie"],
     )
     today = Event.objects.create(
@@ -729,7 +765,7 @@ def create_events(users, cases):
         case=cases["closed"],
         text="Przyszłe wydarzenie",
         deadline=False,
-        time=now + timezone.timedelta(days=30),
+        time=future_time,
         created_by=users["staff_wsparcie"],
         public=True,
     )
