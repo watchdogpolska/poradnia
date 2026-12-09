@@ -180,6 +180,14 @@ async function main() {
     } else {
       console.log(`baseline_diff: ${failures.length} diff(s) found:\n`);
       failures.forEach((d) => console.log(`  - ${d}`));
+      // Keep the re-capture (CI uploads it and prints a diff against the
+      // committed baseline) - otherwise only the file names are visible.
+      const keepDir = process.env.BASELINE_DIFF_KEEP;
+      if (keepDir) {
+        fs.rmSync(keepDir, { recursive: true, force: true });
+        fs.cpSync(tmpHtml, path.join(keepDir, "html"), { recursive: true });
+        console.log(`\nRe-captured HTML kept in ${path.resolve(keepDir)}`);
+      }
       process.exit(1);
     }
   } finally {
