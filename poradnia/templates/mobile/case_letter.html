@@ -1,0 +1,30 @@
+{% load format_text letter_tags %}
+<article class="mobile-message{% if letter.created_by_id == request.user.pk %} mobile-message-own{% endif %}" id="letter-{{ letter.pk }}">
+    <header>
+        <span class="mobile-message-author">
+            {% if letter.created_by.picture %}
+                <img src="{% url 'mobile:case_avatar' case_pk=letter.case_id user_pk=letter.created_by_id %}" width="28" height="28" alt="">
+            {% endif %}
+            <span>{{ letter.created_by.get_nicename }}{% if letter.created_by.is_staff %} · Zespół poradni{% endif %}</span>
+        </span>
+        <time datetime="{{ letter.created_on|date:'c' }}">{{ letter.created_on|date:"j E Y, H:i" }}</time>
+    </header>
+    <h2>{{ letter }}</h2>
+    <div class="letter-message-body">
+        {% if letter.html %}
+            {{ letter|mobile_letter_body:request.user }}
+        {% else %}
+            {{ letter.text|format_text }}
+            {% if letter.signature and letter.created_by_id != request.user.pk %}<blockquote>{{ letter.signature|linebreaks }}</blockquote>{% endif %}
+        {% endif %}
+    </div>
+    {% if letter.attachment_set.all %}
+        <ul class="mobile-message-attachments">
+            {% for attachment in letter.attachment_set.all %}
+                <li>
+                    <a href="{% url 'mobile:attachment_preview' pk=attachment.pk %}">{% include "mobile/paperclip.svg" %}{{ attachment.filename }}</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</article>

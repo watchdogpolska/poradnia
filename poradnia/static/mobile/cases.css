@@ -1,0 +1,363 @@
+.client-case-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-case-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.4rem 0.65rem;
+}
+.mobile-case-heading h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+.mobile-case-heading .landing-primary {
+  width: auto;
+  min-width: 0;
+  justify-content: center;
+  padding-inline: 0.65rem;
+}
+.mobile-case-state {
+  grid-column: 1 / -1;
+}
+.mobile-case-signatures {
+  margin-block: 0.75rem;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.75rem;
+  background: var(--landing-surface);
+}
+.mobile-case-signatures summary {
+  min-height: var(--mobile-button-height);
+  padding-block: 0.5rem;
+  color: var(--landing-red);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mobile-case-signatures a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+.mobile-case-detail-heading {
+  align-items: start;
+}
+.mobile-case-detail-heading h1 {
+  font-size: clamp(1.35rem, 3.5vw, 1.8rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.mobile-case-detail-heading .landing-primary {
+  align-self: start;
+}
+.landing-primary.mobile-case-reply {
+  width: max-content;
+  min-width: 0;
+  padding-inline: 0.75rem;
+  justify-content: center;
+}
+/* Give very long titles a full row while keeping the reply action visible. */
+@media (width < 36rem) {
+  .mobile-case-detail-heading[data-long-title] h1 {
+    grid-column: 1 / -1;
+  }
+  .mobile-case-detail-heading[data-long-title] .landing-primary {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .mobile-case-detail-heading[data-long-title]:has(.landing-primary)
+    .mobile-case-state {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+.mobile-case-filters form {
+  margin-block-start: 0.4rem;
+  padding: 1rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.875rem;
+  background: var(--landing-surface);
+  overflow-wrap: anywhere;
+}
+
+.client-case-status {
+  display: inline-block;
+  padding: 0.2rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+  background: #e9edf0;
+  color: #364452;
+}
+.client-case-status[data-status="unassigned"] {
+  background: #fff0cf;
+  color: #644108;
+}
+.client-case-status[data-status="in-progress"] {
+  background: #e2eefc;
+  color: #214d78;
+}
+.client-case-card-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  margin-block-end: 0.4rem;
+}
+.client-case-card-heading > .client-case-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+}
+.client-case-attachments {
+  display: inline-flex;
+  color: var(--landing-muted);
+}
+.mobile-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Clamp titles on cards only. The case heading shows the entire title. */
+.client-case-title {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  color: #000;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.client-case-link {
+  display: block;
+  min-height: 44px;
+  padding: 1rem 0.65rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.875rem;
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.client-case-link:hover {
+  color: var(--landing-ink);
+  border-color: var(--landing-red);
+  text-decoration: none;
+}
+.client-case-link:hover .client-case-title {
+  text-decoration: underline;
+}
+
+.client-case-meta {
+  color: var(--landing-muted);
+  font-size: 0.875rem;
+}
+
+.mobile-case-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  margin-block: 0.5rem;
+}
+
+.mobile-case-tools {
+  position: relative;
+  margin-block: 0.65rem;
+}
+
+.mobile-case-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.mobile-case-filter-actions .landing-primary {
+  width: auto;
+  min-width: 0;
+}
+
+.mobile-case-tools summary,
+.mobile-case-sort {
+  width: max-content;
+  padding: 0.5rem 0.65rem;
+  min-height: var(--mobile-button-height);
+  border: 1px solid var(--landing-line);
+  border-radius: 0.6rem;
+  background: var(--landing-surface);
+  color: var(--landing-red);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* Keep sorting beside the filter summary even when the form expands below. */
+.mobile-case-sort {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+
+.mobile-case-filters :is(.form-control, .form-select) {
+  min-height: 44px;
+  font-size: max(1rem, 16px);
+}
+
+.client-case-details {
+  display: flex;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--landing-muted);
+}
+.client-case-details-bordered {
+  margin-block-start: 0.65rem;
+  padding-block-start: 0.55rem;
+  border-block-start: 1px solid var(--landing-line);
+}
+.client-case-details > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.client-case-response {
+  margin-inline-start: auto;
+  text-align: end;
+}
+.client-case-deadline {
+  justify-self: end;
+  color: var(--landing-muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+.mobile-case-pagination .pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0;
+  list-style: none;
+}
+.mobile-case-pagination .page-link {
+  display: grid;
+  min-width: 44px;
+  min-height: var(--mobile-button-height);
+  place-items: center;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.5rem;
+  text-decoration: none;
+}
+.mobile-case-pagination .active .page-link {
+  background: var(--landing-red);
+  color: #fff;
+}
+.mobile-case-pagination .disabled .page-link {
+  color: var(--landing-muted);
+}
+
+.mobile-case-thread {
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.mobile-message {
+  width: calc(100% - clamp(0.65rem, 3vw, 1.75rem));
+  margin: 0 0 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.875rem 0.875rem 0.875rem 0.25rem;
+  background: #f0f3f5;
+}
+.mobile-message-own {
+  margin-inline-start: auto;
+  border-radius: 0.875rem 0.875rem 0.25rem 0.875rem;
+  background: var(--landing-surface);
+}
+.mobile-message header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 0.7rem;
+  color: var(--landing-muted);
+  font-size: 0.8125rem;
+}
+.mobile-message-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.mobile-message-author img {
+  border-radius: 50%;
+}
+.mobile-message h2 {
+  margin: 0.3rem 0;
+  font-size: 1rem;
+}
+.mobile-message-attachments {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* 24px keeps the WCAG 2.2 minimum target size without gaps between files. */
+.mobile-message-attachments a {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding-block: 0.1rem;
+}
+.mobile-message-attachments .mobile-icon {
+  flex: none;
+  margin-block-start: 0.2em;
+}
+/* Events share the thread but sit outside the message bubbles. */
+.mobile-case-event {
+  margin-block-end: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.875rem;
+}
+.mobile-case-event h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+.mobile-case-event time {
+  font-weight: 700;
+}
+.mobile-case-event p {
+  margin: 0.35rem 0 0;
+  color: var(--landing-muted);
+}
+
+.letter-message-body > :first-child {
+  margin-block-start: 0;
+}
+.letter-message-body > :last-child {
+  margin-block-end: 0;
+}
+
+.mobile-case-thread img {
+  max-width: 100%;
+  height: auto;
+}
+
+.mobile-case-thread pre {
+  white-space: pre-wrap;
+}

@@ -1,0 +1,90 @@
+{% load github_revision_tags poradnia_tags staticfiles tinycontent_tags %}
+<!doctype html>
+<html lang="pl" data-ui-mode="{{ ui_mode }}" style="font-size: 90%">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#a7192e">
+    <title>{% block title %}Poradnia{% endblock %}</title>
+    <link rel="icon" href="{% static 'images/favicon-32x26.png' %}">
+    <link rel="stylesheet" href="{% static 'mobile/shell.css' %}?v=2">
+    {% block extra_css %}{% endblock %}
+    {% block mobile_scripts %}{% endblock %}
+</head>
+<body class="mobile-landing">
+    <a class="landing-skip" href="#main-content">Przejdź do treści głównej</a>
+    <header class="landing-header">
+        <nav class="landing-frame landing-nav" aria-label="Nawigacja główna">
+            <a class="landing-brand" href="{% url 'mobile:home' %}" aria-label="Poradnia"{% block brand_current %}{% endblock %}>
+                <span class="landing-mark"><img src="{% static 'mobile/brand-mark.webp' %}" width="27" height="22" alt=""></span>
+                <span class="landing-brand-word">Poradnia</span>
+            </a>
+            {% if request.user.is_authenticated %}
+                <div class="landing-account-links">
+                    <a class="landing-account" href="{% url 'mobile:cases' %}">Moje sprawy</a>
+                    <a class="landing-account" href="{% url 'mobile:profile' %}"{% if request.resolver_match.view_name == 'mobile:profile' %} aria-current="page"{% endif %}>Profil</a>
+                </div>
+            {% else %}
+                <a class="landing-account" href="{% url 'mobile:account_login' %}">Zaloguj się</a>
+            {% endif %}
+        </nav>
+    </header>
+    <main id="main-content" tabindex="-1">
+        {% if messages %}
+            <div class="landing-frame landing-messages" role="status">
+                {% for message in messages %}
+                    <div class="alert{% if message.tags %} alert-{{ message.tags }}{% endif %}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block main_content %}{% block content %}{% endblock %}{% endblock %}
+    </main>
+    <footer class="landing-frame landing-footer">
+        <nav aria-label="Informacje o poradni">
+            <a href="{% url 'mobile:privacy' %}">Prywatność</a>
+            <a href="{% url 'mobile:accessibility_statement' %}">Dostępność</a>
+            <a href="https://siecobywatelska.pl/" aria-label="O Watchdog Polska">
+                <span class="landing-footer-full">O Watchdog Polska</span>
+                <span class="landing-footer-short">Watchdog</span>
+            </a>
+            <form method="post" action="{% url 'ui_mode_switch' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if ui_mode == "wcag" %}
+                    <input type="hidden" name="mode" value="normal">
+                {% else %}
+                    <input type="hidden" name="mode" value="wcag">
+                {% endif %}
+                <button type="submit" aria-pressed="{% if ui_mode == 'wcag' %}true{% else %}false{% endif %}">
+                    Kontrast{% if ui_mode == "wcag" %} <span aria-hidden="true">✓</span>{% endif %}
+                </button>
+            </form>
+            <a href="{% block desktop_version_url %}{% alternate_interface_url request %}{% endblock %}" aria-label="Wariant klasyczny">
+                <span class="landing-footer-full">Wariant klasyczny</span>
+                <span class="landing-footer-short">Klasyczny</span>
+            </a>
+        </nav>
+        <div class="landing-footer-details">
+            <address>
+                Sieć Obywatelska Watchdog Polska<br>
+                ul. Szpitalna 5/5<br>
+                00-031 Warszawa
+            </address>
+            <p>Silnik <a href="http://jawne.info.pl">jawne.info.pl</a> · v{% poradnia_version %}<br>
+                <a href="https://github.com/watchdogpolska/poradnia">GitHub</a> · {% github_link %}<br>
+                Strona wykorzystuje cookies.
+            </p>
+        </div>
+        <div class="landing-sponsors">
+            {% tinycontent 'sponsors_note' %}
+                <img src="{% static 'mobile/sponsor-banner-320.webp' %}"
+                     srcset="{% static 'mobile/sponsor-banner-320.webp' %} 320w, {% static 'mobile/sponsor-banner-600.webp' %} 600w"
+                     sizes="(width <= 340px) calc(100vw - 1.25rem), 320px"
+                     width="320" height="96" loading="lazy" decoding="async" alt="">
+                <p>Poradnia powstała dzięki wsparciu programu Obywatele dla Demokracji, finansowanego z Funduszy EOG.</p>
+            {% endtinycontent %}
+        </div>
+    </footer>
+    {% block after_footer %}{% endblock %}
+</body>
+</html>

@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends document_layout|default:"base.html" %}
 {% load tinycontent_tags %}
 {% block title %}Polityka prywatności - {{ block.super }}{% endblock %}
 {% block content %}

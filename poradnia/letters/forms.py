@@ -17,7 +17,7 @@ from turnstile.fields import TurnstileField
 
 from poradnia.cases.models import Case
 from poradnia.utils.action_views import PartialMixin
-from poradnia.utils.constants import TURNSTILE_ERROR_MESSAGES
+from poradnia.utils.constants import NAME_MAX_LENGTH, TURNSTILE_ERROR_MESSAGES
 from poradnia.utils.crispy_forms_helpers import (
     GIODOMixin,
     HelperMixin,
@@ -82,6 +82,7 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
     attachment_rel_field = "letter"
     attachment_file_field = "attachment"
     action_text = _("Report case")
+    attachments_template = "letters/_attachments_dropzone.html"
 
     client = forms.ModelChoiceField(
         queryset=get_user_model().objects.none(),
@@ -100,6 +101,7 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop("user")
+        self.mobile_activation = kwargs.pop("mobile_activation", False)
         self.existing_account = False
         super().__init__(*args, **kwargs)
         # TODO refactor form to avoid crispy forms warnings like:
@@ -114,7 +116,7 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
         text_index = self.helper.layout.fields.index("text")
         self.helper.layout.fields.insert(
             text_index + 1,
-            HTML('{% include "letters/_attachments_dropzone.html" %}'),
+            HTML('{% include "' + self.attachments_template + '" %}'),
         )
 
         if self._is_super_staff():
@@ -166,7 +168,8 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
     def get_user(self):
         if self.user.is_anonymous:
             return get_user_model().objects.get_by_email_or_create(
-                self.cleaned_data["email_registration"]
+                self.cleaned_data["email_registration"],
+                mobile_activation=self.mobile_activation,
             )
         return self.user
 
@@ -205,6 +208,14 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
     class Meta:
         fields = ["name", "text"]
         model = Letter
+
+
+class MobileNewCaseForm(NewCaseForm):
+    name = forms.CharField(label=_("Subject"), max_length=NAME_MAX_LENGTH)
+    attachments_template = "mobile/attachments.html"
+    giodo_fallback = (
+        "Zgadzam się na przetwarzanie moich danych w celu obsługi zgłoszenia."
+    )
 
 
 class AddLetterForm(SanitizedHtmlMixin, HelperMixin, PartialMixin, ModelForm):

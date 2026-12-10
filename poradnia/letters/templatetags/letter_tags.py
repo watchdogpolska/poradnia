@@ -1,9 +1,26 @@
+import re
+from html import unescape
 from os.path import splitext
 
 from django import template
 from django.template.defaultfilters import stringfilter
+from django.utils.safestring import mark_safe
 
 register = template.Library()
+
+
+@register.filter
+def mobile_letter_body(letter, user):
+    body = letter.sanitized_html()
+    if user.pk != letter.created_by_id:
+        return body
+    signature = re.search(
+        r"(?:<br>\s*){2}<(strong|b)>([^<>]+)</\1>(?:\s*<br>)*\s*</p>\s*$",
+        body,
+    )
+    if signature and unescape(signature[2]).strip() == user.get_nicename():
+        return mark_safe(body[: signature.start()] + "</p>")
+    return body
 
 
 @register.filter

@@ -1,0 +1,8 @@
+{% load crispy_forms_tags wcag_tags %}
+
+<div class="mobile-file-picker" data-file-picker>
+    {% form_error_summary attachments_form %}
+    {{ attachments_form.file_field|as_crispy_field }}
+    <ul class="mobile-file-list" data-file-list aria-label="Wybrane pliki" aria-live="polite"></ul>
+    <button class="mobile-file-clear" type="button" data-file-clear hidden>Usuń wszystkie pliki</button>
+</div>

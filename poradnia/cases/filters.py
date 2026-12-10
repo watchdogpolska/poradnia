@@ -1,5 +1,6 @@
 import django_filters
 from django.contrib.auth import get_user_model
+from django.db.models import F
 from django.utils.translation import gettext_lazy as _
 
 from poradnia.users.filters import UserChoiceFilter
@@ -110,3 +111,56 @@ class UserCaseFilter(CrispyApplyFilterMixin, CaseFilterMixin, django_filters.Fil
         model = Case
         fields = ["name", "created_on", "last_send"]
         order_by_field = "last_send"
+
+
+class MobileCaseFilter(UserCaseFilter):
+    SORT_CHOICES = (
+        ("-created_on", "Najnowsze"),
+        ("created_on", "Najstarsze"),
+        ("-last_send", "Ostatnia odpowiedź"),
+    )
+    STATUS_CHOICES = (
+        ("open", "Otwarte"),
+        ("unassigned", "Nieprzydzielone"),
+        ("in_progress", "W toku"),
+        (Case.STATUS.closed, "Zamknięte"),
+        ("all", "Wszystkie"),
+    )
+    name = django_filters.CharFilter(label="Temat sprawy", lookup_expr="icontains")
+    created_on = django_filters.DateRangeFilter(
+        label="Data zgłoszenia", empty_label="Dowolnie"
+    )
+    last_send = django_filters.DateRangeFilter(
+        label="Data odpowiedzi", empty_label="Dowolnie"
+    )
+    o = django_filters.OrderingFilter(
+        label="Sortowanie",
+        choices=SORT_CHOICES,
+        empty_label=None,
+        method="filter_order",
+    )
+    status = django_filters.ChoiceFilter(
+        label=_("Status"),
+        choices=STATUS_CHOICES,
+        empty_label=None,
+        method="filter_status",
+    )
+    # Same grouping as the status badge in mobile/case_status.html.
+    IN_PROGRESS_STATUSES = (Case.STATUS.assigned, Case.STATUS.moderated)
+
+    def filter_status(self, queryset, name, value):
+        if value == "open":
+            return queryset.exclude(status=Case.STATUS.closed)
+        if value == "unassigned":
+            return queryset.filter(status=Case.STATUS.free)
+        if value == "in_progress":
+            return queryset.filter(status__in=self.IN_PROGRESS_STATUSES)
+        if value == "all":
+            return queryset
+        return queryset.filter(status=value)
+
+    def filter_order(self, queryset, name, value):
+        order = value[0]
+        if order == "-last_send":
+            return queryset.order_by(F("last_send").desc(nulls_last=True), "-pk")
+        return queryset.order_by(order, "pk" if order == "created_on" else "-pk")

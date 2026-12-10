@@ -1,0 +1,48 @@
+.mobile-donation {
+  width: min(100% - 2rem, 26rem);
+  max-height: calc(100dvh - 2rem);
+  padding: clamp(1rem, 5vw, 1.5rem);
+  border: 1px solid var(--landing-line);
+  border-radius: 1rem;
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.mobile-donation::backdrop {
+  background: rgb(39 31 34 / 65%);
+}
+.mobile-landing:has(.mobile-donation[open]) {
+  overflow: hidden;
+}
+.mobile-donation h2 {
+  font-size: clamp(1.25rem, 5vw, 1.55rem);
+  line-height: 1.2;
+  margin-block-end: 0.6rem;
+}
+.mobile-donation h3 {
+  font-size: 1rem;
+}
+.mobile-donation img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.mobile-donation-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.85rem;
+}
+.mobile-donation-close {
+  min-height: var(--mobile-button-height);
+  padding-inline: 0.8rem;
+  border: 1px solid var(--landing-red);
+  border-radius: 0.6rem;
+  background: var(--landing-surface);
+  color: var(--landing-red);
+  font-weight: 700;
+}

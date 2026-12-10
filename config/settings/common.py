@@ -100,6 +100,7 @@ MIDDLEWARE = (
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "poradnia.utils.middleware.UiModeMiddleware",
+    "poradnia.utils.middleware.MobileAccountLayoutMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Add the account middleware:
@@ -193,6 +194,7 @@ MFA_TOTP_TOLERANCE = 0
 AUTH_USER_MODEL = "users.User"
 ACCOUNT_SIGNUP_FORM_CLASS = "poradnia.users.forms.SignupForm"
 ACCOUNT_FORMS = {"login": "poradnia.users.login_form.CustomLoginForm"}
+ACCOUNT_ADAPTER = "poradnia.users.adapters.AccountAdapter"
 LOGIN_REDIRECT_URL = "home"
 LOGIN_URL = "account_login"
 # END Custom user app defaults
@@ -489,6 +491,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django.template.context_processors.request",
                 "poradnia.utils.context_processors.ui_mode",
+                "poradnia.utils.context_processors.account_layout",
             ),
             "loaders": [
                 "django.template.loaders.filesystem.Loader",

@@ -1,0 +1,57 @@
+{% extends "mobile/shell.html" %}
+{% load guardian_tags staticfiles %}
+
+{% block title %}{{ object|truncatechars:52 }} – Poradnia{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/cases.css' %}?v=12">{% endblock %}
+{% block content %}
+{% get_obj_perms request.user for object as "case_perms" %}
+<div class="landing-frame mobile-intake-page">
+    <a class="mobile-intake-back" href="{% url 'mobile:cases' %}">← Wróć do spraw</a>
+    <header class="mobile-intake-heading mobile-case-heading mobile-case-detail-heading"{% if object.name|length > 70 %} data-long-title{% endif %}>
+        <h1>{{ object.name|default:"Sprawa bez tytułu" }}</h1>
+        {% if 'can_add_record' in case_perms %}
+            <a class="landing-primary mobile-case-reply" href="{% url 'mobile:reply' case_pk=object.pk %}">Odpowiedz</a>
+        {% endif %}
+        <div class="mobile-case-state">
+            {% include "mobile/case_status.html" %}
+            {% if request.user.is_staff %}
+                <a class="mobile-intake-back" href="{{ object.get_absolute_url }}">Otwórz widok zespołu</a>
+            {% endif %}
+        </div>
+    </header>
+    {% if court_signatures or 'can_add_record' in case_perms %}
+        <details class="mobile-case-signatures">
+            <summary>Sygnatury sądowe{% if court_signatures %} ({{ court_signatures|length }}){% endif %}</summary>
+            {% if court_signatures %}
+                <ul class="mb-0">
+                    {% for entry in court_signatures %}
+                        <li>{{ entry.signature }}{% if entry.court %} · {{ entry.court }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if 'can_add_record' in case_perms %}
+                <a href="{% url 'mobile:add_signature' case_pk=object.pk %}">Dodaj sygnaturę</a>
+            {% endif %}
+        </details>
+    {% endif %}
+    <section class="mobile-case-thread" aria-label="Wiadomości w sprawie">
+        {% for record in record_list %}
+            {% if record.event_id %}
+                {% include "mobile/case_event.html" with event=record.event %}
+            {% elif record.letter_id %}
+                {% include "mobile/case_letter.html" with letter=record.letter %}
+            {% elif not record.courtcase_id %}
+                {% include record.content_object.get_template_list with object=record.content_object %}
+            {% endif %}
+        {% empty %}
+            <p>W tej sprawie nie ma jeszcze wiadomości.</p>
+        {% endfor %}
+    </section>
+    <nav class="mobile-case-actions" aria-label="Działania w sprawie">
+        {% if record_list and 'can_add_record' in case_perms %}
+            <a class="landing-primary mobile-case-reply" href="{% url 'mobile:reply' case_pk=object.pk %}">Odpowiedz</a>
+        {% endif %}
+        <a class="mobile-intake-back" href="{% url 'mobile:case_export' pk=object.pk %}">Pobierz Markdown</a>
+    </nav>
+</div>
+{% endblock %}

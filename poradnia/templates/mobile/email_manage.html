@@ -1,0 +1,71 @@
+{% extends "mobile/account_manage.html" %}
+
+{% load i18n %}
+{% load crispy_forms_tags %}
+{% load wcag_tags %}
+
+{% block head_title %}{% trans "Account" %}{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-md-5">
+            <h1>{% trans "E-mail Addresses" %}</h1>
+            {% if email_entries %}
+                <p>{% trans 'The following e-mail addresses are associated with your account:' %}</p>
+                <ul class="list-unstyled email-address-list">
+                    {% for entry in email_entries %}
+                        <li class="email-address-entry">
+                            <strong>{{ entry.address.email }}</strong>
+                            <p class="email-address-status">
+                                {% if entry.address.primary %}{% trans "Primary" %} · {% endif %}
+                                {% if entry.address.verified %}Potwierdzony{% else %}Niepotwierdzony{% endif %}
+                            </p>
+                            {% if entry.can_make_primary or entry.can_remove or not entry.address.verified %}
+                                <form action="{% url 'account_email' %}" method="post" class="buttonHolder">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="email" value="{{ entry.address.email }}">
+                                    {% if entry.can_make_primary %}
+                                        <button class="secondaryAction" type="submit" name="action_primary">{% trans 'Make Primary' %}</button>
+                                    {% endif %}
+                                    {% if not entry.address.verified %}
+                                        <button class="secondaryAction" type="submit" name="action_send">{% if verification_by_code %}Wyślij kod potwierdzający{% else %}Wyślij link potwierdzający{% endif %}</button>
+                                    {% endif %}
+                                    {% if entry.can_remove %}
+                                        <button class="primaryAction" type="submit" name="action_remove"
+                                                data-confirm-remove="{% trans 'Do you really want to remove the selected e-mail address?' %}">{% trans 'Remove' %}</button>
+                                    {% endif %}
+                                </form>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>
+                    <strong>{% trans 'Warning:' %}</strong> {% trans "You currently do not have any e-mail address set up. You should really add an e-mail address so you can receive notifications, reset your password, etc." %}
+                </p>
+
+            {% endif %}
+
+
+            <h2>{% trans "Add E-mail Address" %}</h2>
+
+            <form method="post" action="." class="add_email">
+                {% csrf_token %}
+                {% form_error_summary form %}
+                {{ form|crispy }}
+                <button class="btn" name="action_add" type="submit">{% trans "Add E-mail" %}</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+
+{% block extra_body %}
+    <script type="text/javascript">
+        document.querySelectorAll("[data-confirm-remove]").forEach(button => {
+            button.addEventListener("click", event => {
+                if (!confirm(button.dataset.confirmRemove)) event.preventDefault();
+            });
+        });
+    </script>
+{% endblock %}

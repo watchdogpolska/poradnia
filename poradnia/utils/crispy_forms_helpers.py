@@ -135,6 +135,8 @@ class FormHorizontalMixin(HelperMixin):
 
 
 class GIODOMixin:
+    giodo_fallback = "Lorem ipsum"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["giodo"] = BooleanField(required=True)
@@ -143,7 +145,7 @@ class GIODOMixin:
                 TinyContent.get_content_by_name("giodo").content
             )
         except TinyContent.DoesNotExist:
-            self.fields["giodo"].label = "Lorem ipsum"
+            self.fields["giodo"].label = self.giodo_fallback
 
 
 # View mixins

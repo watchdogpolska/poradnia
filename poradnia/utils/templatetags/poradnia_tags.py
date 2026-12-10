@@ -4,13 +4,73 @@ from datetime import datetime
 from django import template
 from django.conf import settings
 from django.contrib.auth.models import Permission
+from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from guardian.shortcuts import get_user_perms
 
 from poradnia import get_version
+from poradnia.utils.middleware import is_account_settings_view
 
 register = template.Library()
+
+
+@register.simple_tag
+def alternate_interface_url(request):
+    match = getattr(request, "resolver_match", None)
+    view_name = match.view_name if match else ""
+    kwargs = match.kwargs if match else {}
+    if view_name == "mobile:account_reset_password":
+        return f"{reverse('account_reset_password')}?widok=desktop"
+    if is_account_settings_view(view_name) or (
+        view_name == "account_login" and getattr(request, "mobile_account_page", False)
+    ):
+        params = request.GET.copy()
+        params["widok"] = (
+            "desktop" if getattr(request, "mobile_account_page", False) else "mobile"
+        )
+        return f"{request.path}?{params.urlencode()}"
+    if view_name in {"mobile:case", "cases:detail"}:
+        target = "cases:detail" if view_name.startswith("mobile:") else "mobile:case"
+        return reverse(target, kwargs={"pk": kwargs["pk"]})
+    if view_name == "mobile:case_export":
+        return reverse("cases:detail", kwargs={"pk": kwargs["pk"]})
+    if view_name == "mobile:add_signature":
+        return reverse("cases:detail", kwargs={"pk": kwargs["case_pk"]})
+    if view_name == "mobile:reply" or (
+        view_name == "letters:add" and "case_pk" in kwargs
+    ):
+        target = "letters:add" if view_name.startswith("mobile:") else "mobile:reply"
+        return reverse(target, kwargs={"case_pk": kwargs["case_pk"]})
+    if getattr(getattr(request, "user", None), "is_authenticated", False):
+        if view_name == "mobile:profile":
+            return reverse("users:detail", kwargs={"username": request.user.username})
+        if (
+            view_name == "users:detail"
+            and kwargs.get("username") == request.user.username
+        ):
+            return reverse("mobile:profile")
+    peers = {
+        "mobile:cases": "cases:list",
+        "cases:list": "mobile:cases",
+        "cases:table": "mobile:cases",
+        "mobile:new_case": "letters:add",
+        "letters:add": "mobile:new_case",
+        "mobile:account_login": "account_login",
+        "account_login": "mobile:account_login",
+        "mobile:signup": "account_signup",
+        "account_signup": "mobile:signup",
+        "mobile:account_reset_password": "account_reset_password",
+        "account_reset_password": "mobile:account_reset_password",
+        "privacy": "mobile:privacy",
+        "mobile:privacy": "privacy",
+        "terms": "mobile:terms",
+        "mobile:terms": "terms",
+        "accessibility_statement": "mobile:accessibility_statement",
+        "mobile:accessibility_statement": "accessibility_statement",
+    }
+    fallback = "home" if view_name.startswith("mobile:") else "mobile:home"
+    return reverse(peers.get(view_name, fallback))
 
 
 @register.filter

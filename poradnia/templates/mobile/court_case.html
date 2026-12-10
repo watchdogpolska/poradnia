@@ -1,0 +1,21 @@
+{% extends "mobile/form_shell.html" %}
+{% load crispy_forms_tags wcag_tags %}
+
+{% block title %}Dodaj sygnaturę – Poradnia{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <a class="mobile-intake-back" href="{% url 'mobile:case' pk=case.pk %}">← Wróć do sprawy</a>
+    <header class="mobile-intake-heading">
+        <h1>Dodaj sygnaturę sądową</h1>
+        <p>{{ case }}</p>
+    </header>
+    <div class="mobile-intake-card" data-mobile-intake>
+        <form method="post">
+            {% csrf_token %}
+            {% with show_error_summary=True %}{% form_error_summary form %}{% endwith %}
+            {{ form|crispy }}
+            <button type="submit" class="landing-primary">Zapisz sygnaturę</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,2 +1,2 @@
-{% extends "base.html" %}
+{% extends account_layout|default:"base.html" %}
 {% block title %}{% block head_title %}{% endblock head_title %} - {{ block.super }}{% endblock title %}

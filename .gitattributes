@@ -4,3 +4,6 @@ poradnia/assets/js/jquery.formset.js linguist-vendored
 poradnia/static/jquery-ui/* linguist-vendored
 poradnia/static/js/script.min.js linguist-vendored
 poradnia/static/** binary
+# Mobile stylesheets and scripts are hand-written source: diff them as text.
+poradnia/static/mobile/*.css text diff merge
+poradnia/static/mobile/*.js text diff merge

@@ -5,7 +5,7 @@ from dal import autocomplete
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.db.models import Prefetch, Q
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -17,7 +17,7 @@ from django.views.generic import TemplateView, UpdateView
 from django.views.generic.detail import DetailView
 from django_filters.views import FilterView
 
-from poradnia.cases.filters import StaffCaseFilter, UserCaseFilter
+from poradnia.cases.filters import MobileCaseFilter, StaffCaseFilter, UserCaseFilter
 from poradnia.cases.forms import (
     CaseCloseForm,
     CaseForm,
@@ -28,7 +28,7 @@ from poradnia.cases.models import Case, PermissionGroup
 from poradnia.events.forms import EventForm
 from poradnia.judgements.views import CourtCaseForm
 from poradnia.letters.forms import AddLetterForm, AttachmentsFieldForm
-from poradnia.letters.models import Attachment
+from poradnia.letters.models import Attachment, Letter
 from poradnia.records.models import Record
 from poradnia.users.views import PermissionMixin
 from poradnia.utils.guardian_helpers import RaisePermissionRequiredMixin
@@ -128,6 +128,11 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
 
         context["forms"] = self.get_forms()
         context["record_list"] = self.get_record_list()
+        if context.get("mobile_ui"):
+            signatures = self.object.courtcase_set.select_related("court")
+            if not self.request.user.is_staff:
+                signatures = signatures.filter(created_by=self.request.user)
+            context["court_signatures"] = signatures.order_by("pk")
         context["casegroup_form"] = CaseGroupPermissionForm(
             case=self.object, user=self.request.user
         )
@@ -163,6 +168,49 @@ class CaseListView(PermissionMixin, SelectRelatedMixin, FilterView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["statuses"] = Case.STATUS
+        return context
+
+
+class MobileCaseListView(CaseListView):
+    def get_filterset_class(self):
+        return MobileCaseFilter
+
+    def get_filterset_kwargs(self, filterset_class):
+        kwargs = super().get_filterset_kwargs(filterset_class)
+        data = self.request.GET.copy()
+        if data.get("status") not in dict(MobileCaseFilter.STATUS_CHOICES):
+            data["status"] = "open"
+        if data.get("o") not in dict(MobileCaseFilter.SORT_CHOICES):
+            data["o"] = "-created_on"
+        kwargs["data"] = data
+        return kwargs
+
+    def get_queryset(self):
+        queryset = super().get_queryset().select_related("deadline")
+        # The list is already limited to cases the user can view; clients only
+        # see attachments of sent letters (as in Attachment.objects.for_user).
+        attachments = Attachment.objects.filter(letter__case=OuterRef("pk"))
+        if not self.request.user.is_staff:
+            queryset = queryset.with_involved_staff()
+            attachments = attachments.filter(letter__status=Letter.STATUS.done)
+        return queryset.annotate(has_attachments=Exists(attachments))
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.filterset.data.copy()
+        params["status"] = "all"
+        counts = MobileCaseFilter(
+            data=params, queryset=self.filterset.queryset, user=self.request.user
+        ).qs.aggregate(
+            open=Count("pk", filter=~Q(status=Case.STATUS.closed)),
+            unassigned=Count("pk", filter=Q(status=Case.STATUS.free)),
+            in_progress=Count(
+                "pk", filter=Q(status__in=MobileCaseFilter.IN_PROGRESS_STATUSES)
+            ),
+            closed=Count("pk", filter=Q(status=Case.STATUS.closed)),
+        )
+        context["case_status_counts"] = counts
+        context["active_case_status"] = self.filterset.data.get("status")
         return context
 
 

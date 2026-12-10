@@ -1,0 +1,14 @@
+{% extends "mobile/form_shell.html" %}
+
+{% block title %}Odpowiedz – Poradnia{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <a class="mobile-intake-back" href="{% url 'mobile:case' pk=case.pk %}">← Wróć do sprawy</a>
+    <header class="mobile-intake-heading">
+        <h1>Odpowiedz</h1>
+    </header>
+    <div class="mobile-intake-card" data-mobile-intake data-focus-reply>
+        {% include "mobile/letter_form_fields.html" with show_error_summary=True %}
+    </div>
+</div>
+{% endblock %}

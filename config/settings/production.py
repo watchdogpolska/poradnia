@@ -9,6 +9,11 @@ from sentry_sdk.integrations.django import DjangoIntegration
 
 from .common import *  # noqa
 
+MIDDLEWARE = (
+    "poradnia.utils.middleware.MobileHtmlCompressionMiddleware",
+    *MIDDLEWARE,
+)
+
 # SECRET KEY
 SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 # END SECRET KEY
