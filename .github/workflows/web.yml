@@ -192,7 +192,16 @@ jobs:
       # screenshot attached to the PR description for the visual check.
       - name: Normal-mode baseline diff
         working-directory: tests/wcag/playwright
+        env:
+          BASELINE_DIFF_KEEP: ../../../logs/wcag/baseline-recapture
         run: node baseline_diff.js
+      # Shows what changed, not just which files; the full re-capture is in
+      # the wcag-mode-evidence artifact. Regenerate with `make wcag-baseline`.
+      - name: Show normal-mode baseline HTML diff
+        if: failure() && hashFiles('logs/wcag/baseline-recapture/html/**') != ''
+        run: |
+          git diff --no-index --stat=200 tests/wcag/playwright/baseline/html logs/wcag/baseline-recapture/html | tail -n 5 || true
+          git diff --no-index tests/wcag/playwright/baseline/html logs/wcag/baseline-recapture/html | head -n 300 || true
       # logs/wcag/ is gitignored, but that's fine here: axe_run.js/
       # validate_html.js/equivalence_test.js write this evidence fresh
       # during the job above, so upload-artifact only needs it to exist on
@@ -202,5 +211,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wcag-mode-evidence
-          path: logs/wcag/audit/evidence/
+          path: |
+            logs/wcag/audit/evidence/
+            logs/wcag/baseline-recapture/
           retention-days: 14
