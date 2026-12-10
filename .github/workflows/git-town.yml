@@ -8,6 +8,10 @@ on:
 jobs:
   git-town:
     name: Display the branch stack
+    # The action edits the PR description, but pull_request runs from forks
+    # only get a read-only GITHUB_TOKEN (403 "Resource not accessible by
+    # integration"), so skip them instead of failing.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
