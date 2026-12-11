@@ -52,11 +52,15 @@ logger = logging.getLogger(__name__)
 def delete_files_for_cases(cases):
     from poradnia.letters.models import Attachment, Letter
 
+    # save=False: the rows are about to be deleted with the case, so saving
+    # them is wasted work, and it breaks when another request has already
+    # deleted them (the UPDATE matches no row, Django falls back to an INSERT
+    # and the letter FK fails).
     def delete_qs(qs, field):
         for x in qs:
             if not getattr(x, field):
                 continue
-            getattr(x, field).delete()
+            getattr(x, field).delete(save=False)
 
     delete_qs(Attachment.objects.filter(letter__case__in=cases), "attachment")
     delete_qs(Letter.objects.filter(case__in=cases), "eml")
