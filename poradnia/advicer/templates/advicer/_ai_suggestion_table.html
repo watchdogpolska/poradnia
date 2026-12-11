@@ -1,5 +1,6 @@
 {% load i18n %}
 <div id="advice-ai-table-wrap">
+{% with excluded_scopes=object.ai_tags_request.excluded_scopes %}
 <table class="table">
     <thead>
         <tr>
@@ -62,7 +63,20 @@
         <tr>
             <td>{% trans 'Scope' %}</td>
             <td>{{ object.scope | default:"---" }}</td>
-            <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>{{ object.ai_scope|default:"---" }}</td>
+            <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>
+                {{ object.ai_scope|default:"---" }}
+                {% if excluded_scopes %}
+                <button
+                    type="button"
+                    class="btn btn-sm btn-default align-middle"
+                    title="{% trans 'AI scope reasoning' %}"
+                    aria-label="{% trans 'AI scope reasoning' %}"
+                    aria-haspopup="dialog"
+                    data-bs-toggle="modal"
+                    data-bs-target="#aiScopeReasonModal"
+                ><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+                {% endif %}
+            </td>
         </tr>
 
         <tr>
@@ -147,4 +161,35 @@
 
     </tbody>
 </table>
+{% if excluded_scopes %}
+<div
+    class="modal fade"
+    id="aiScopeReasonModal"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="aiScopeReasonModalLabel"
+>
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiScopeReasonModalLabel">{% trans 'AI scope reasoning' %}</h2>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="{% trans 'Close' %}"
+                ></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">
+                    <em>{% trans 'Excluded scopes' %}</em>
+                    <span class="badge text-bg-secondary">AI</span>
+                </p>
+                <div class="border rounded p-3 bg-body-secondary" style="max-height: 50vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word;">{{ excluded_scopes }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endwith %}
 </div>

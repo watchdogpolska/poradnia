@@ -226,7 +226,8 @@ const SAMPLE = [
     id: "staff_advice_detail",
     role: "staff_wsparcie",
     path: `/porady/${SEEDED.advice.linked_to_thread5}`,
-    note: "Advice detail, areas+issues",
+    note: "Advice detail, areas+issues, pending AI tags with scope reasoning",
+    interactions: ["ai_scope_reason_modal_open"],
   },
   // tasty_feedback:list requires the Django model permission
   // tasty_feedback.view_feedback directly, which staff_wsparcie does not

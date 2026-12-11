@@ -333,6 +333,57 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
         self.assertContains(resp, "ai-suggestion-rejected")
         self.assertContains(resp, "Not relevant")
 
+    def _attach_tags_request(self, response):
+        tags_request = N8nCaseTagsRequest.objects.create(
+            request_id="scope-reason-req",
+            environment="TEST",
+            question="q",
+            response=response,
+        )
+        self.instance.ai_tags_request = tags_request
+        self.instance.save()
+        return tags_request
+
+    def test_scope_reason_button_and_modal_rendered(self):
+        self._attach_tags_request(
+            json.dumps(
+                {
+                    "scope": 1,
+                    "scope_check": {
+                        "team_said_out_of_scope": False,
+                        "excluded_scopes": "DIP: odrzucono <b>bo</b> brak wniosku",
+                    },
+                }
+            )
+        )
+        self.login()
+        resp = self.client.get(self.url)
+        self.assertContains(resp, 'data-bs-target="#aiScopeReasonModal"', count=1)
+        self.assertContains(resp, 'id="aiScopeReasonModal"', count=1)
+        self.assertContains(resp, "DIP: odrzucono &lt;b&gt;bo&lt;/b&gt; brak wniosku")
+        self.assertNotContains(resp, "<b>bo</b>")
+
+    def test_scope_reason_hidden_without_excluded_scopes(self):
+        for response in (
+            "",
+            "not json",
+            json.dumps({"scope": 1}),
+            json.dumps({"scope_check": {"team_said_out_of_scope": True}}),
+            json.dumps({"scope_check": {"excluded_scopes": "   "}}),
+            json.dumps({"scope_check": "DIP"}),
+        ):
+            with self.subTest(response=response):
+                N8nCaseTagsRequest.objects.all().delete()
+                self._attach_tags_request(response)
+                self.login()
+                resp = self.client.get(self.url)
+                self.assertNotContains(resp, "aiScopeReasonModal")
+
+    def test_scope_reason_hidden_without_tags_request(self):
+        self.login()
+        resp = self.client.get(self.url)
+        self.assertNotContains(resp, "aiScopeReasonModal")
+
 
 class AdviceAiTagsAcceptViewTestCase(InstanceMixin, PermissionMixin, TestCase):
     def setUp(self):
@@ -392,6 +443,16 @@ class AdviceAiTagsAcceptViewTestCase(InstanceMixin, PermissionMixin, TestCase):
         self.assertEqual(
             set(self.instance.area.values_list("pk", flat=True)), {self.area.pk}
         )
+
+    def test_swapped_partial_keeps_scope_reason_modal(self):
+        self.tags_request.response = json.dumps(
+            {"scope_check": {"excluded_scopes": "SLAPP: brak pozwu"}}
+        )
+        self.tags_request.save()
+        self.login()
+        resp = self.client.post(self.url)
+        self.assertContains(resp, 'id="aiScopeReasonModal"')
+        self.assertContains(resp, "SLAPP: brak pozwu")
 
     def test_keeps_existing_scope_when_tags_have_no_scope(self):
         existing = ScopeFactory()

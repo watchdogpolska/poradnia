@@ -286,6 +286,7 @@
                 </div>
                 
 <div id="advice-ai-table-wrap">
+
 <table class="table">
     <thead>
         <tr>
@@ -293,6 +294,11 @@
             <th>Wartość</th>
             <th>
                 Sugestia AI
+                
+                    
+                    <button class="btn btn-link btn-sm ai-thumb ai-thumb-up" hx-indicator="#htmx-spinner" hx-post="/porady/1/ai-akceptuj/" hx-swap="outerHTML" hx-target="#advice-ai-table-wrap" title="Zaakceptuj sugestię AI" type="button"><i class="fas fa-thumbs-up"></i></button>
+                    <button class="btn btn-link btn-sm ai-thumb ai-thumb-down" data-bs-target="#aiRejectModal" data-bs-toggle="modal" title="Odrzuć sugestię AI" type="button"><i class="fas fa-thumbs-down"></i></button>
+                    
                 
             </th>
         </tr>
@@ -311,19 +317,24 @@
         <tr>
             <td>Przedmiot tagu</td>
             <td><p>Porada ws. danych środowiskowych</p></td>
-            <td>---</td>
+            <td>Dostęp do informacji środowiskowej</td>
         </tr>
 
         <tr>
             <td>Podsumowanie</td>
             <td><p>Udzielono porady dotyczącej zakresu informacji środowiskowej.</p></td>
-            <td><p>---</p></td>
+            <td><p>Klient pyta o udostępnienie danych środowiskowych.</p></td>
         </tr>
 
         <tr>
             <td>Zakres poradnictwa</td>
             <td>---</td>
-            <td>---</td>
+            <td>
+                Dostęp do informacji publicznej
+                
+                <button aria-haspopup="dialog" aria-label="Uzasadnienie zakresu AI" class="btn btn-sm btn-default align-middle" data-bs-target="#aiScopeReasonModal" data-bs-toggle="modal" title="Uzasadnienie zakresu AI" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button>
+                
+            </td>
         </tr>
 
         <tr>
@@ -337,7 +348,7 @@
             </td>
             <td>
             
-                ---
+                Odmowa udostępnienia
             
             </td>
         </tr>
@@ -353,7 +364,7 @@
             </td>
             <td>
             
-                ---
+                Administracja samorządowa
             
             </td>
         </tr>
@@ -363,13 +374,13 @@
             <td>
                 Osoba fizyczna
             </td>
-            <td>---</td>
+            <td>Osoba fizyczna</td>
         </tr>
 
         <tr>
             <td>Rodzaj instytucji</td>
             <td>Urząd gminy</td>
-            <td>---</td>
+            <td>Urząd gminy</td>
         </tr>
 
         <tr>
@@ -404,6 +415,27 @@
 
     </tbody>
 </table>
+
+<div aria-labelledby="aiScopeReasonModalLabel" class="modal fade" id="aiScopeReasonModal" role="dialog" tabindex="-1">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiScopeReasonModalLabel">Uzasadnienie zakresu AI</h2>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">
+                    <em>Wykluczone zakresy</em>
+                    <span class="badge text-bg-secondary">AI</span>
+                </p>
+                <div class="border rounded p-3 bg-body-secondary" style="max-height: 50vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word;">SLAPP: brak postępowania sądowego wobec klienta.
+Poza zakresem: sprawa dotyczy informacji publicznej.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
 </div>
 
             </div>

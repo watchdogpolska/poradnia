@@ -13,6 +13,7 @@ Requires env var A11Y_SEED_PASSWORD (never printed or written to disk).
 """
 
 import argparse
+import json
 import os
 import random
 import sys
@@ -46,7 +47,10 @@ from poradnia.advicer.models import (  # noqa: E402
     PersonKind,
     Scope,
 )
-from poradnia.ai_assistant.models import N8nArticlesSearchRequest  # noqa: E402
+from poradnia.ai_assistant.models import (  # noqa: E402
+    N8nArticlesSearchRequest,
+    N8nCaseTagsRequest,
+)
 from poradnia.cases.models import (  # noqa: E402
     Case,
     CaseGroupObjectPermission,
@@ -89,6 +93,7 @@ RESETTABLE_MODELS = [
     Key,
     Feedback,
     N8nArticlesSearchRequest,
+    N8nCaseTagsRequest,
 ]
 
 SEED_RANDOM_SEED = 1337
@@ -291,6 +296,7 @@ def reset_database():
     # N8nArticlesSearchRequest.case/.letter are on_delete=SET_NULL, not
     # CASCADE, so these rows also survive a User/Case/Letter wipe untouched.
     N8nArticlesSearchRequest.objects.all().delete()
+    N8nCaseTagsRequest.objects.all().delete()
     for model in (Scope, Issue, Area, PersonKind, InstitutionKind):
         model.objects.all().delete()
     reset_autoincrement()
@@ -793,6 +799,45 @@ def create_advicer_data(users, cases):
     advice.issues.add(issue)
     advice.area.add(area)
 
+    # Pending AI-tags suggestion carrying n8n's scope_check reasoning: this
+    # is what makes the advice detail's AI column, its thumbs and the
+    # scope-reasoning info button + popup render (the button is gated on a
+    # non-empty response["scope_check"]["excluded_scopes"]). Created
+    # directly via the ORM; never calls send_tags_request(), so no webhook.
+    ai_tags = {
+        "subject": "Dostęp do informacji środowiskowej",
+        "summary": "Klient pyta o udostępnienie danych środowiskowych.",
+        "institution_kind": institution_kind.pk,
+        "person_kind": person_kind.pk,
+        "scope": scope.pk,
+        "issues": [issue.pk],
+        "area": [area.pk],
+    }
+    tags_request = N8nCaseTagsRequest.objects.create(
+        request_id="a11y-seed-tags-request-1",
+        environment="DEV",
+        question="Czy urząd musi udostępnić dane środowiskowe?",
+        case=cases["thread5"],
+        status="completed",
+        response=json.dumps(
+            {
+                **ai_tags,
+                "scope_check": {
+                    "team_said_out_of_scope": False,
+                    "excluded_scopes": (
+                        "SLAPP: brak postępowania sądowego wobec klienta.\n"
+                        "Poza zakresem: sprawa dotyczy informacji publicznej."
+                    ),
+                },
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+    )
+    advice.ai_assistant_tags = ai_tags
+    advice.ai_tags_request = tags_request
+    advice.save()
+
     advice2 = Advice.objects.create(
         subject="Porada ogólna bez przypisanej sprawy",
         summary="Porada nie powiązana z konkretną sprawą.",
@@ -899,6 +944,7 @@ EXPECTED_MINIMUMS = {
     "Feedback": 3,
     "PermissionGroup": 4,
     "N8nArticlesSearchRequest": 1,
+    "N8nCaseTagsRequest": 1,
 }
 
 
@@ -919,6 +965,7 @@ def self_check():
         "Feedback": Feedback.objects.count(),
         "PermissionGroup": PermissionGroup.objects.count(),
         "N8nArticlesSearchRequest": N8nArticlesSearchRequest.objects.count(),
+        "N8nCaseTagsRequest": N8nCaseTagsRequest.objects.count(),
     }
     ok = True
     print(f"{'model':<16} {'count':>6} {'min':>6}  status")

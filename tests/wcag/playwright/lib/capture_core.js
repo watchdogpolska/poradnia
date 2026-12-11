@@ -296,6 +296,20 @@ async function runInteraction(page, kind) {
         .catch(() => {});
       break;
     }
+    case "ai_scope_reason_modal_open": {
+      // Inline Bootstrap modal in advicer/_ai_suggestion_table.html, opened
+      // via data-bs-toggle - wait for it and its backdrop, as above.
+      const btn = page.locator('button[data-bs-target="#aiScopeReasonModal"]');
+      await btn.waitFor({ state: "visible", timeout: 5000 });
+      await btn.click();
+      await page.waitForSelector("#aiScopeReasonModal.show", {
+        timeout: 5000,
+      });
+      await page
+        .waitForSelector(".modal-backdrop.show", { timeout: 5000 })
+        .catch(() => {});
+      break;
+    }
     case "dal_dropdown_open": {
       // The DAL "Alight" widget's underlying <input>, inside its custom
       // element (see waitStable's data-bound wait above).
