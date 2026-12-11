@@ -1,7 +1,6 @@
 import itertools
 import logging
 import re
-from datetime import datetime
 
 import requests
 from dateutil.relativedelta import relativedelta
@@ -53,11 +52,15 @@ logger = logging.getLogger(__name__)
 def delete_files_for_cases(cases):
     from poradnia.letters.models import Attachment, Letter
 
+    # save=False: the rows are about to be deleted with the case, so saving
+    # them is wasted work, and it breaks when another request has already
+    # deleted them (the UPDATE matches no row, Django falls back to an INSERT
+    # and the letter FK fails).
     def delete_qs(qs, field):
         for x in qs:
             if not getattr(x, field):
                 continue
-            getattr(x, field).delete()
+            getattr(x, field).delete(save=False)
 
     delete_qs(Attachment.objects.filter(letter__case__in=cases), "attachment")
     delete_qs(Letter.objects.filter(case__in=cases), "eml")
@@ -296,7 +299,7 @@ class CaseQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
 
     def old_cases_to_delete(self):
         years_to_store = settings.YEARS_TO_STORE_CASES
-        current_month = datetime.now().replace(
+        current_month = timezone.localtime().replace(
             day=1, hour=0, minute=0, second=0, microsecond=0
         )
         oldest_date = current_month + relativedelta(years=-years_to_store)

@@ -296,6 +296,64 @@ async function runInteraction(page, kind) {
         .catch(() => {});
       break;
     }
+    case "ai_scope_reason_modal_open": {
+      // Inline Bootstrap modal in advicer/_ai_suggestion_table.html, opened
+      // via data-bs-toggle - wait for it and its backdrop, as above.
+      const btn = page.locator('button[data-bs-target="#aiScopeReasonModal"]');
+      await btn.waitFor({ state: "visible", timeout: 5000 });
+      await btn.click();
+      await page.waitForSelector("#aiScopeReasonModal.show", {
+        timeout: 5000,
+      });
+      await page
+        .waitForSelector(".modal-backdrop.show", { timeout: 5000 })
+        .catch(() => {});
+      break;
+    }
+    case "ai_issues_helper_modal_open": {
+      // Representative of the four tag-helper popups sharing
+      // advicer/_ai_tag_helper_modal.html - same open/wait as above.
+      // Interactions share one page load, and ai_scope_reason_modal_open
+      // (run first on the same entry) leaves its popup open - close any
+      // open modal so it doesn't intercept the click.
+      if (await page.$(".modal.show")) {
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(
+          () =>
+            !document.querySelector(".modal.show") &&
+            !document.querySelector(".modal-backdrop"),
+          null,
+          { timeout: 5000 },
+        );
+      }
+      const btn = page.locator('button[data-bs-target="#aiIssuesHelperModal"]');
+      await btn.waitFor({ state: "visible", timeout: 5000 });
+      await btn.click();
+      await page.waitForSelector("#aiIssuesHelperModal.show", {
+        timeout: 5000,
+      });
+      await page
+        .waitForSelector(".modal-backdrop.show", { timeout: 5000 })
+        .catch(() => {});
+      break;
+    }
+    case "advice_form_tag_helper_open": {
+      // The scope field's info button: its popup is fetched on click
+      // (advicer/static/advicer/advice_form.js), then shown via
+      // bootstrap.Modal - wait for it and its backdrop.
+      const btn = page.locator(
+        'button[data-tag-helper-url$="/opisy-tagow/scope/"]',
+      );
+      await btn.waitFor({ state: "visible", timeout: 5000 });
+      await btn.click();
+      await page.waitForSelector("#adviceTagHelperModal.show", {
+        timeout: 5000,
+      });
+      await page
+        .waitForSelector(".modal-backdrop.show", { timeout: 5000 })
+        .catch(() => {});
+      break;
+    }
     case "dal_dropdown_open": {
       // The DAL "Alight" widget's underlying <input>, inside its custom
       // element (see waitStable's data-bound wait above).

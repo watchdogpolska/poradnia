@@ -28,7 +28,12 @@ from poradnia.cases.factories import (
 )
 from poradnia.cases.filters import StaffCaseFilter
 from poradnia.cases.forms import CaseCloseForm
-from poradnia.cases.models import Case, DeleteCaseProxy, PermissionGroup
+from poradnia.cases.models import (
+    Case,
+    DeleteCaseProxy,
+    PermissionGroup,
+    delete_files_for_cases,
+)
 from poradnia.cases.views import CaseListView
 from poradnia.events.factories import EventFactory
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
@@ -433,6 +438,40 @@ class CaseTestCase(TestCase):
         DeleteCaseProxy.objects.filter(pk__in=[case.pk]).delete()
         # Then
         self._check_file_delete(attachment, False)
+
+    def test_cleanup_proxy_bulk_delete_of_several_cases(self):
+        # Several cases, each with several letters and attachments, deleted in
+        # one queryset like the admin "delete selected" action does.
+        attachments = []
+        for _ in range(3):
+            case = CaseFactory()
+            for _ in range(2):
+                letter = LetterFactory(case=case)
+                attachments.extend(AttachmentFactory.create_batch(2, letter=letter))
+        paths = [Path(a.attachment.path) for a in attachments]
+        paths += {Path(a.letter.eml.path) for a in attachments}
+        self.assertTrue(all(p.exists() for p in paths))
+        case_pks = {a.letter.case_id for a in attachments}
+
+        DeleteCaseProxy.objects.filter(pk__in=case_pks).delete()
+
+        self.assertFalse(Case.objects.filter(pk__in=case_pks).exists())
+        self.assertEqual([p for p in paths if p.exists()], [])
+
+    def test_delete_files_for_cases_does_not_write_rows(self):
+        # Removing the files must not save the Attachment/Letter rows: they are
+        # deleted with the case, and when another request already deleted them
+        # the save fell back to an INSERT that failed on the letter FK.
+        attachment = AttachmentFactory()
+        case = attachment.letter.case
+        paths = [Path(attachment.attachment.path), Path(attachment.letter.eml.path)]
+
+        with self.assertNumQueries(2):  # the two SELECTs, no UPDATE/INSERT
+            delete_files_for_cases([case])
+
+        self.assertEqual([p for p in paths if p.exists()], [])
+        attachment.refresh_from_db()
+        self.assertTrue(attachment.attachment.name)
 
 
 class CaseRenderStatusTestCase(TestCase):

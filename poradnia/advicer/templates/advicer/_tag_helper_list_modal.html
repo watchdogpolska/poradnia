@@ -1,0 +1,41 @@
+{% load i18n %}{% comment %}
+Popup fetched by the advice form's tag-helper buttons (advice_form.js).
+Context: field_label, items (name, tag_helper pairs), needs_scope.
+{% endcomment %}
+<div
+    class="modal fade"
+    id="adviceTagHelperModal"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="adviceTagHelperModalLabel"
+>
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="adviceTagHelperModalLabel">{% trans 'Tag helper' %}: {{ field_label }}</h2>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="{% trans 'Close' %}"
+                ></button>
+            </div>
+            <div class="modal-body" tabindex="0" role="region" aria-labelledby="adviceTagHelperModalLabel">
+                {% if needs_scope %}
+                <p class="mb-0">{% trans 'Select a scope first to see the choices available for it.' %}</p>
+                {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for name, tag_helper in items %}
+                    <li{% if not forloop.last %} class="mb-3"{% endif %}>
+                        <strong>{{ name }}</strong>
+                        <div style="white-space: pre-wrap; word-break: break-word;">{{ tag_helper|default:"---" }}</div>
+                    </li>
+                    {% empty %}
+                    <li>{% trans 'No choices available.' %}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
