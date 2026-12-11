@@ -292,6 +292,9 @@
                 </div>
                 
 <div id="advice-ai-table-wrap">
+
+
+
 <table class="table">
     <thead>
         <tr>
@@ -299,6 +302,11 @@
             <th>Wartość</th>
             <th>
                 Sugestia AI
+                
+                    
+                    <button class="btn btn-link btn-sm ai-thumb ai-thumb-up" hx-indicator="#htmx-spinner" hx-post="/porady/1/ai-akceptuj/" hx-swap="outerHTML" hx-target="#advice-ai-table-wrap" title="Zaakceptuj sugestię AI" type="button"><i class="fas fa-thumbs-up"></i></button>
+                    <button class="btn btn-link btn-sm ai-thumb ai-thumb-down" data-bs-target="#aiRejectModal" data-bs-toggle="modal" title="Odrzuć sugestię AI" type="button"><i class="fas fa-thumbs-down"></i></button>
+                    
                 
             </th>
         </tr>
@@ -317,19 +325,24 @@
         <tr>
             <td>Przedmiot tagu</td>
             <td><p>Porada ws. danych środowiskowych</p></td>
-            <td>---</td>
+            <td>Dostęp do informacji środowiskowej</td>
         </tr>
 
         <tr>
             <td>Podsumowanie</td>
             <td><p>Udzielono porady dotyczącej zakresu informacji środowiskowej.</p></td>
-            <td><p>---</p></td>
+            <td><p>Klient pyta o udostępnienie danych środowiskowych.</p></td>
         </tr>
 
         <tr>
             <td>Zakres poradnictwa</td>
             <td>---</td>
-            <td>---</td>
+            <td>
+                Dostęp do informacji publicznej
+                
+                <button aria-haspopup="dialog" aria-label="Uzasadnienie zakresu AI" class="btn btn-sm btn-default align-middle" data-bs-target="#aiScopeReasonModal" data-bs-toggle="modal" title="Uzasadnienie zakresu AI" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button>
+                
+            </td>
         </tr>
 
         <tr>
@@ -343,7 +356,9 @@
             </td>
             <td>
             
-                ---
+                Odmowa udostępnienia
+                <button aria-haspopup="dialog" aria-label="Opis tagu: Zagadnienia" class="btn btn-sm btn-default align-middle" data-bs-target="#aiIssuesHelperModal" data-bs-toggle="modal" title="Opis tagu: Zagadnienia" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button>
+
             
             </td>
         </tr>
@@ -359,7 +374,9 @@
             </td>
             <td>
             
-                ---
+                Administracja samorządowa
+                <button aria-haspopup="dialog" aria-label="Opis tagu: Obszar" class="btn btn-sm btn-default align-middle" data-bs-target="#aiAreaHelperModal" data-bs-toggle="modal" title="Opis tagu: Obszar" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button>
+
             
             </td>
         </tr>
@@ -369,13 +386,21 @@
             <td>
                 Osoba fizyczna
             </td>
-            <td>---</td>
+            <td>
+                Osoba fizyczna
+                <button aria-haspopup="dialog" aria-label="Opis tagu: Rodzaj osoby" class="btn btn-sm btn-default align-middle" data-bs-target="#aiPersonKindHelperModal" data-bs-toggle="modal" title="Opis tagu: Rodzaj osoby" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button>
+
+            </td>
         </tr>
 
         <tr>
             <td>Rodzaj instytucji</td>
             <td>Urząd gminy</td>
-            <td>---</td>
+            <td>
+                Urząd gminy
+                <button aria-haspopup="dialog" aria-label="Opis tagu: Rodzaj instytucji" class="btn btn-sm btn-default align-middle" data-bs-target="#aiInstitutionKindHelperModal" data-bs-toggle="modal" title="Opis tagu: Rodzaj instytucji" type="button"><i aria-hidden="true" class="fa-solid fa-circle-info"></i></button>
+
+            </td>
         </tr>
 
         <tr>
@@ -410,6 +435,106 @@
 
     </tbody>
 </table>
+
+<div aria-labelledby="aiScopeReasonModalLabel" class="modal fade" id="aiScopeReasonModal" role="dialog" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiScopeReasonModalLabel">Uzasadnienie zakresu AI</h2>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div aria-labelledby="aiScopeReasonModalLabel" class="modal-body" role="region" tabindex="0">
+                
+                <p class="small text-muted mb-2">
+                    <em>Opis tagu: Dostęp do informacji publicznej</em>
+                </p>
+                
+                <div class="border rounded p-3 mb-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">Stosuj, gdy klient pyta o udostępnienie informacji publicznej przez organ lub podmiot zobowiązany.</div>
+                <p class="small text-muted mb-2">
+                    <em>Wykluczone zakresy</em>
+                    <span class="badge text-bg-secondary">AI</span>
+                </p>
+                <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">SLAPP: brak postępowania sądowego wobec klienta.
+Poza zakresem: sprawa dotyczy informacji publicznej.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div aria-labelledby="aiIssuesHelperModalLabel" class="modal fade" id="aiIssuesHelperModal" role="dialog" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiIssuesHelperModalLabel">Opis tagu: Zagadnienia</h2>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div aria-labelledby="aiIssuesHelperModalLabel" class="modal-body" role="region" tabindex="0">
+                
+                <p class="small text-muted mb-2"><em>Odmowa udostępnienia</em></p>
+                <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">Stosuj, gdy organ wydał decyzję odmowną.</div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div aria-labelledby="aiAreaHelperModalLabel" class="modal fade" id="aiAreaHelperModal" role="dialog" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiAreaHelperModalLabel">Opis tagu: Obszar</h2>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div aria-labelledby="aiAreaHelperModalLabel" class="modal-body" role="region" tabindex="0">
+                
+                <p class="small text-muted mb-2"><em>Administracja samorządowa</em></p>
+                <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">---</div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div aria-labelledby="aiPersonKindHelperModalLabel" class="modal fade" id="aiPersonKindHelperModal" role="dialog" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiPersonKindHelperModalLabel">Opis tagu: Rodzaj osoby</h2>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div aria-labelledby="aiPersonKindHelperModalLabel" class="modal-body" role="region" tabindex="0">
+                
+                <p class="small text-muted mb-2"><em>Osoba fizyczna</em></p>
+                <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">Klient występuje we własnym imieniu.</div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div aria-labelledby="aiInstitutionKindHelperModalLabel" class="modal fade" id="aiInstitutionKindHelperModal" role="dialog" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="aiInstitutionKindHelperModalLabel">Opis tagu: Rodzaj instytucji</h2>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+            </div>
+            <div aria-labelledby="aiInstitutionKindHelperModalLabel" class="modal-body" role="region" tabindex="0">
+                
+                <p class="small text-muted mb-2"><em>Urząd gminy</em></p>
+                <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">Organ wykonawczy gminy lub podległy mu urząd.</div>
+                
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
 </div>
 
             </div>

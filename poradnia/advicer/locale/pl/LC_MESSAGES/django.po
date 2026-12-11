@@ -342,6 +342,22 @@ msgstr "Sugestia AI"
 msgid "Accept AI suggestion"
 msgstr "Zaakceptuj sugestię AI"
 
+#: poradnia/advicer/templates/advicer/_ai_suggestion_table.html
+msgid "AI scope reasoning"
+msgstr "Uzasadnienie zakresu AI"
+
+#: poradnia/advicer/templates/advicer/_ai_suggestion_table.html
+msgid "Excluded scopes"
+msgstr "Wykluczone zakresy"
+
+#: poradnia/advicer/templates/advicer/_tag_helper_list_modal.html
+msgid "Select a scope first to see the choices available for it."
+msgstr "Najpierw wybierz zakres poradnictwa, aby zobaczyć dostępne dla niego wartości."
+
+#: poradnia/advicer/templates/advicer/_tag_helper_list_modal.html
+msgid "No choices available."
+msgstr "Brak dostępnych wartości."
+
 #: poradnia/advicer/templates/advicer/_ai_suggestion_table.html:22
 #: poradnia/advicer/templates/advicer/advice_detail.html:88
 msgid "Reject AI suggestion"

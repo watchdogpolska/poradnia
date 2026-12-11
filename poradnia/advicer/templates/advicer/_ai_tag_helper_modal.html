@@ -1,0 +1,31 @@
+{% load i18n %}{% comment %}
+Popup listing the tag helper of each AI-chosen value.
+Params: modal_id, field_label, helpers (list of (name, tag_helper) pairs).
+{% endcomment %}
+<div
+    class="modal fade"
+    id="{{ modal_id }}"
+    tabindex="-1"
+    role="dialog"
+    aria-labelledby="{{ modal_id }}Label"
+>
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="{{ modal_id }}Label">{% trans 'Tag helper' %}: {{ field_label }}</h2>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="{% trans 'Close' %}"
+                ></button>
+            </div>
+            <div class="modal-body" tabindex="0" role="region" aria-labelledby="{{ modal_id }}Label">
+                {% for name, tag_helper in helpers %}
+                <p class="small text-muted mb-2"><em>{{ name }}</em></p>
+                <div class="border rounded p-3{% if not forloop.last %} mb-3{% endif %} bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">{{ tag_helper|default:"---" }}</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
