@@ -1,7 +1,6 @@
 import itertools
 import logging
 import re
-from datetime import datetime
 
 import requests
 from dateutil.relativedelta import relativedelta
@@ -296,7 +295,7 @@ class CaseQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
 
     def old_cases_to_delete(self):
         years_to_store = settings.YEARS_TO_STORE_CASES
-        current_month = datetime.now().replace(
+        current_month = timezone.localtime().replace(
             day=1, hour=0, minute=0, second=0, microsecond=0
         )
         oldest_date = current_month + relativedelta(years=-years_to_store)
