@@ -342,6 +342,19 @@ class AdviceTagHelpersViewTestCase(PermissionMixin, TestCase):
             resp.content.decode(), r"<strong>DIP area</strong>\s*<div[^>]*>---</div>"
         )
 
+    def test_no_matching_choices_shows_empty_message(self):
+        # A scope whose flag combination no active issue has.
+        lonely_scope = ScopeFactory(
+            name="Lonely scope",
+            is_dip=True,
+            is_local_government=True,
+            is_slapp=True,
+            is_out_of_scope=False,
+        )
+        resp = self.get("issues", scope=lonely_scope.pk)
+        self.assertContains(resp, "Brak dostępnych wartości.")
+        self.assertNotContains(resp, "<strong>")
+
     def test_person_and_institution_kinds_list_all(self):
         PersonKindFactory(name="Person A", tag_helper="Person help")
         InstitutionKindFactory(name="Institution A", tag_helper="Institution help")
