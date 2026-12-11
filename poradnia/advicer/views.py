@@ -4,11 +4,12 @@ from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
-from django.http import HttpResponseBadRequest
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.safestring import mark_safe
+from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, DetailView, TemplateView, UpdateView, View
 from django.views.generic.detail import SingleObjectMixin
@@ -30,7 +31,7 @@ from poradnia.utils.view_mixins import (
 
 from .filters import AdviceFilter
 from .forms import AdviceForm
-from .models import Advice, Area, Issue, Scope
+from .models import Advice, Area, InstitutionKind, Issue, PersonKind, Scope
 
 ORDERING_TEXT = _("Ordering")
 
@@ -438,6 +439,63 @@ class AdviceAiTagsRejectView(
         # Advice's own fields are intentionally untouched.
         return render(
             request, "advicer/_ai_suggestion_table.html", {"object": self.object}
+        )
+
+
+class AdviceTagHelpersView(StaffuserRequiredMixin, View):
+    """Popup listing the tag helper of every choice an AdviceForm field offers.
+
+    Mirrors the form: active scopes (plus the currently selected one, like
+    the form keeps an already assigned inactive scope), issues/areas
+    filtered by the selected scope exactly as their autocompletes are
+    (ScopeFilteredAutocompleteMixin), and every person/institution kind
+    the plain selects list. The selected scope comes from ``?scope=``.
+    """
+
+    # 403, not a login redirect: fetch() would follow the redirect and
+    # inject the login page as the popup.
+    raise_exception = True
+    FIELD_MODELS = {
+        "scope": Scope,
+        "issues": Issue,
+        "area": Area,
+        "person_kind": PersonKind,
+        "institution_kind": InstitutionKind,
+    }
+    SCOPE_FILTERED = ("issues", "area")
+
+    def get(self, request, field):
+        model = self.FIELD_MODELS.get(field)
+        if model is None:
+            raise Http404
+        scope_id = request.GET.get("scope", "")
+        scope = (
+            Scope.objects.filter(pk=int(scope_id)).first()
+            if scope_id.isdigit()
+            else None
+        )
+
+        needs_scope = field in self.SCOPE_FILTERED and scope is None
+        if needs_scope:
+            qs = model.objects.none()
+        elif field in self.SCOPE_FILTERED:
+            qs = model.objects.filter(active=True, **scope.flags_filter())
+        elif field == "scope" and scope is not None:
+            qs = model.objects.filter(Q(active=True) | Q(pk=scope.pk))
+        elif field == "scope":
+            qs = model.objects.filter(active=True)
+        else:
+            qs = model.objects.all()
+        items = qs.order_by("name").values_list("name", "tag_helper")
+
+        return render(
+            request,
+            "advicer/_tag_helper_list_modal.html",
+            {
+                "field_label": capfirst(Advice._meta.get_field(field).verbose_name),
+                "items": items,
+                "needs_scope": needs_scope,
+            },
         )
 
 

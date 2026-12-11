@@ -780,11 +780,27 @@ def create_events(users, cases):
 
 
 def create_advicer_data(users, cases):
-    scope = Scope.objects.create(name="Dostęp do informacji publicznej")
-    issue = Issue.objects.create(name="Odmowa udostępnienia")
+    scope = Scope.objects.create(
+        name="Dostęp do informacji publicznej",
+        tag_helper=(
+            "Stosuj, gdy klient pyta o udostępnienie informacji publicznej "
+            "przez organ lub podmiot zobowiązany."
+        ),
+    )
+    issue = Issue.objects.create(
+        name="Odmowa udostępnienia",
+        tag_helper="Stosuj, gdy organ wydał decyzję odmowną.",
+    )
+    # No tag_helper: covers the "---" placeholder in the Obszar popup.
     area = Area.objects.create(name="Administracja samorządowa")
-    person_kind = PersonKind.objects.create(name="Osoba fizyczna")
-    institution_kind = InstitutionKind.objects.create(name="Urząd gminy")
+    person_kind = PersonKind.objects.create(
+        name="Osoba fizyczna",
+        tag_helper="Klient występuje we własnym imieniu.",
+    )
+    institution_kind = InstitutionKind.objects.create(
+        name="Urząd gminy",
+        tag_helper="Organ wykonawczy gminy lub podległy mu urząd.",
+    )
 
     advice = Advice.objects.create(
         case=cases["thread5"],

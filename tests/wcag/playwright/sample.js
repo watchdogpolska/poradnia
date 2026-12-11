@@ -226,8 +226,8 @@ const SAMPLE = [
     id: "staff_advice_detail",
     role: "staff_wsparcie",
     path: `/porady/${SEEDED.advice.linked_to_thread5}`,
-    note: "Advice detail, areas+issues, pending AI tags with scope reasoning",
-    interactions: ["ai_scope_reason_modal_open"],
+    note: "Advice detail, areas+issues, pending AI tags with scope reasoning and tag helpers",
+    interactions: ["ai_scope_reason_modal_open", "ai_issues_helper_modal_open"],
   },
   // tasty_feedback:list requires the Django model permission
   // tasty_feedback.view_feedback directly, which staff_wsparcie does not
@@ -295,7 +295,14 @@ const SAMPLE = [
     id: "staff_advice_create_form",
     role: "staff_wsparcie",
     path: "/porady/nowa/",
-    note: "New-advice form (advicer:create)",
+    note: "New-advice form (advicer:create), with tag-helper info buttons",
+    interactions: ["advice_form_tag_helper_open"],
+  },
+  {
+    id: "staff_advice_edit_form",
+    role: "staff_wsparcie",
+    path: `/porady/${SEEDED.advice.linked_to_thread5}/edytuj/`,
+    note: "Edit-advice form (advicer:update), with tag-helper info buttons",
   },
   {
     // No trailing slash -- the route is /sprawy_sadowe/~create-<pk> (confirmed

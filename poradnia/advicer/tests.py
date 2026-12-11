@@ -247,6 +247,114 @@ class AdviceCreateTestCase(PermissionMixin, TemplateUsedMixin, TestCase):
         self.assertContains(resp, "scope_filtered")
 
 
+class AdviceFormTagHelperButtonsTestCase(InstanceMixin, PermissionMixin, TestCase):
+    FIELDS = ("scope", "issues", "area", "person_kind", "institution_kind")
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("advicer:update", kwargs={"pk": self.instance.pk})
+
+    def test_buttons_next_to_labels_on_edit_and_create(self):
+        self.login()
+        for url in (self.url, reverse("advicer:create")):
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                for name in self.FIELDS:
+                    helper_url = reverse("advicer:tag_helpers", kwargs={"field": name})
+                    self.assertEqual(
+                        html.count(f'data-tag-helper-url="{helper_url}"'), 1
+                    )
+                    # The button follows the field's <label>, outside it, so
+                    # the field's accessible name is unchanged.
+                    label = re.search(
+                        rf'<label\s+for="id_{name}"[^>]*>(.*?)</label>\s*<button',
+                        html,
+                        re.S,
+                    )
+                    self.assertIsNotNone(label, name)
+                    self.assertNotIn("<button", label.group(1))
+                self.assertNotIn('data-tag-helper-url="/porady/opisy-tagow/jst/', html)
+
+
+class AdviceTagHelpersViewTestCase(PermissionMixin, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("advicer:tag_helpers", kwargs={"field": "scope"})
+        flags = {
+            "is_dip": True,
+            "is_local_government": False,
+            "is_slapp": False,
+            "is_out_of_scope": False,
+        }
+        other_flags = dict(flags, is_dip=False, is_slapp=True)
+        self.scope = ScopeFactory(
+            name="DIP scope", tag_helper="Scope <b>help</b>", **flags
+        )
+        self.inactive_scope = ScopeFactory(name="Old scope", active=False, **flags)
+        self.issue = IssueFactory(name="DIP issue", tag_helper="Issue help", **flags)
+        self.other_issue = IssueFactory(name="SLAPP issue", **other_flags)
+        self.inactive_issue = IssueFactory(name="Old issue", active=False, **flags)
+        self.area = AreaFactory(name="DIP area", tag_helper="", **flags)
+
+    def get(self, field, **params):
+        self.login()
+        return self.client.get(
+            reverse("advicer:tag_helpers", kwargs={"field": field}), params
+        )
+
+    def test_scope_lists_active_scopes_escaped(self):
+        resp = self.get("scope")
+        self.assertContains(resp, 'id="adviceTagHelperModal"')
+        self.assertContains(resp, "Opis tagu: Zakres poradnictwa")
+        self.assertContains(resp, "<strong>DIP scope</strong>")
+        self.assertContains(resp, "Scope &lt;b&gt;help&lt;/b&gt;")
+        self.assertNotContains(resp, "Old scope")
+        # Fits the viewport; the body scrolls and is keyboard-focusable.
+        self.assertContains(resp, "modal-dialog modal-dialog-scrollable")
+        self.assertContains(
+            resp,
+            '<div class="modal-body" tabindex="0" role="region" '
+            'aria-labelledby="adviceTagHelperModalLabel">',
+        )
+
+    def test_scope_keeps_selected_inactive_scope(self):
+        resp = self.get("scope", scope=self.inactive_scope.pk)
+        self.assertContains(resp, "<strong>Old scope</strong>")
+
+    def test_issues_filtered_by_selected_scope(self):
+        resp = self.get("issues", scope=self.scope.pk)
+        self.assertContains(resp, "<strong>DIP issue</strong>")
+        self.assertContains(resp, "Issue help")
+        self.assertNotContains(resp, "SLAPP issue")
+        self.assertNotContains(resp, "Old issue")
+
+    def test_issues_and_area_need_a_scope(self):
+        for field in ("issues", "area"):
+            for params in ({}, {"scope": "abc"}, {"scope": 999999}):
+                with self.subTest(field=field, params=params):
+                    resp = self.get(field, **params)
+                    self.assertContains(resp, "Najpierw wybierz zakres poradnictwa")
+                    self.assertNotContains(resp, "<strong>")
+
+    def test_empty_helper_shows_placeholder(self):
+        resp = self.get("area", scope=self.scope.pk)
+        self.assertRegex(
+            resp.content.decode(), r"<strong>DIP area</strong>\s*<div[^>]*>---</div>"
+        )
+
+    def test_person_and_institution_kinds_list_all(self):
+        PersonKindFactory(name="Person A", tag_helper="Person help")
+        InstitutionKindFactory(name="Institution A", tag_helper="Institution help")
+        self.assertContains(self.get("person_kind"), "<strong>Person A</strong>")
+        self.assertContains(
+            self.get("institution_kind"), "<strong>Institution A</strong>"
+        )
+
+    def test_unknown_field_404(self):
+        self.assertEqual(self.get("jst").status_code, 404)
+        self.assertEqual(self.get("subject").status_code, 404)
+
+
 class AdviceDeleteTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, TestCase):
     template_name = "advicer/advice_confirm_delete.html"
 
@@ -333,9 +441,9 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
         self.assertContains(resp, "ai-suggestion-rejected")
         self.assertContains(resp, "Not relevant")
 
-    def _attach_tags_request(self, response):
+    def _attach_tags_request(self, response, request_id="scope-reason-req"):
         tags_request = N8nCaseTagsRequest.objects.create(
-            request_id="scope-reason-req",
+            request_id=request_id,
             environment="TEST",
             question="q",
             response=response,
@@ -362,6 +470,111 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
         self.assertContains(resp, 'id="aiScopeReasonModal"', count=1)
         self.assertContains(resp, "DIP: odrzucono &lt;b&gt;bo&lt;/b&gt; brak wniosku")
         self.assertNotContains(resp, "<b>bo</b>")
+
+    def _scope_reason_modal(self, resp):
+        html = resp.content.decode()
+        start = html.index('id="aiScopeReasonModal"')
+        return html[start:]
+
+    def test_scope_reason_modal_shows_ai_scope_tag_helper(self):
+        scope = ScopeFactory(name="AI scope", tag_helper="Use <i>when</i> FOI")
+        self.instance.ai_assistant_tags = {"scope": scope.pk}
+        self.instance.save()
+        self._attach_tags_request(
+            json.dumps({"scope_check": {"excluded_scopes": "SLAPP: nie"}})
+        )
+        self.login()
+        modal = self._scope_reason_modal(self.client.get(self.url))
+        self.assertIn("Opis tagu: AI scope", modal)
+        self.assertIn("Use &lt;i&gt;when&lt;/i&gt; FOI", modal)
+        self.assertLess(
+            modal.index("Use &lt;i&gt;when&lt;/i&gt; FOI"), modal.index("SLAPP: nie")
+        )
+
+    def test_scope_reason_modal_tag_helper_placeholder(self):
+        cases = {
+            "empty helper": ScopeFactory(name="Bare scope", tag_helper="").pk,
+            "unknown scope": 999999,
+            "no ai scope": None,
+        }
+        for label, scope_pk in cases.items():
+            with self.subTest(label):
+                self.instance.ai_assistant_tags = (
+                    {"scope": scope_pk} if scope_pk is not None else {}
+                )
+                self.instance.save()
+                self._attach_tags_request(
+                    json.dumps({"scope_check": {"excluded_scopes": "SLAPP: nie"}}),
+                    request_id=f"scope-reason-{label}",
+                )
+                self.login()
+                modal = self._scope_reason_modal(self.client.get(self.url))
+                self.assertRegex(modal, r">\s*---\s*</div>")
+                if label == "empty helper":
+                    self.assertIn("Opis tagu: Bare scope", modal)
+                else:
+                    self.assertRegex(modal, r"<em>Opis tagu</em>")
+
+    TAG_HELPER_MODALS = {
+        "issues": ("aiIssuesHelperModal", "Zagadnienia"),
+        "area": ("aiAreaHelperModal", "Obszar"),
+        "person_kind": ("aiPersonKindHelperModal", "Rodzaj osoby"),
+        "institution_kind": ("aiInstitutionKindHelperModal", "Rodzaj instytucji"),
+    }
+
+    def _modal_html(self, resp, modal_id):
+        html = resp.content.decode()
+        start = html.index(f'id="{modal_id}"')
+        end = html.find('class="modal fade"', start)
+        return html[start : end if end != -1 else len(html)]
+
+    def test_tag_helper_buttons_and_modals_rendered(self):
+        issue_a = IssueFactory(name="Issue A", tag_helper="Helper <b>A</b>")
+        issue_b = IssueFactory(name="Issue B", tag_helper="")
+        area = AreaFactory(name="Area X", tag_helper="Area helper")
+        person_kind = PersonKindFactory(name="Person X", tag_helper="Person helper")
+        institution_kind = InstitutionKindFactory(
+            name="Institution X", tag_helper="Institution helper"
+        )
+        self.instance.ai_assistant_tags = {
+            "issues": [issue_a.pk, issue_b.pk],
+            "area": [area.pk],
+            "person_kind": person_kind.pk,
+            "institution_kind": institution_kind.pk,
+        }
+        self.instance.save()
+        self.login()
+        resp = self.client.get(self.url)
+        for modal_id, label in self.TAG_HELPER_MODALS.values():
+            with self.subTest(modal_id):
+                self.assertContains(resp, f'data-bs-target="#{modal_id}"', count=1)
+                self.assertContains(resp, f'aria-label="Opis tagu: {label}"')
+                modal = self._modal_html(resp, modal_id)
+                self.assertIn(f"Opis tagu: {label}</h2>", modal)
+        issues_modal = self._modal_html(resp, "aiIssuesHelperModal")
+        self.assertIn("<em>Issue A</em>", issues_modal)
+        self.assertIn("Helper &lt;b&gt;A&lt;/b&gt;", issues_modal)
+        self.assertNotIn("<b>A</b>", issues_modal)
+        self.assertIn("<em>Issue B</em>", issues_modal)
+        self.assertRegex(issues_modal, r">---</div>")
+        self.assertIn("Area helper", self._modal_html(resp, "aiAreaHelperModal"))
+        self.assertIn(
+            "Person helper", self._modal_html(resp, "aiPersonKindHelperModal")
+        )
+        self.assertIn(
+            "Institution helper",
+            self._modal_html(resp, "aiInstitutionKindHelperModal"),
+        )
+
+    def test_tag_helper_buttons_hidden_without_ai_values(self):
+        for tags in (None, {}, {"issues": [], "area": []}, {"issues": [999999]}):
+            with self.subTest(tags=tags):
+                self.instance.ai_assistant_tags = tags
+                self.instance.save()
+                self.login()
+                resp = self.client.get(self.url)
+                for modal_id, _label in self.TAG_HELPER_MODALS.values():
+                    self.assertNotContains(resp, modal_id)
 
     def test_scope_reason_hidden_without_excluded_scopes(self):
         for response in (

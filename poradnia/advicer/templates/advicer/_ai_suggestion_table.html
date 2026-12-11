@@ -1,6 +1,8 @@
 {% load i18n %}
 <div id="advice-ai-table-wrap">
 {% with excluded_scopes=object.ai_tags_request.excluded_scopes %}
+{% with issues_helpers=object.ai_issues_helpers area_helpers=object.ai_area_helpers person_kind_helpers=object.ai_person_kind_helpers institution_kind_helpers=object.ai_institution_kind_helpers %}
+{% trans 'Issues' as issues_label %}{% trans 'Area' as area_label %}{% trans 'Kind of person' as person_kind_label %}{% trans 'Kind of istitution' as institution_kind_label %}
 <table class="table">
     <thead>
         <tr>
@@ -91,6 +93,7 @@
             <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>
             {% if object.ai_issues %}
                 {{ object.ai_issues|join:", " }}
+                {% if issues_helpers %}{% include 'advicer/_ai_tag_helper_button.html' with modal_id="aiIssuesHelperModal" field_label=issues_label %}{% endif %}
             {% else %}
                 ---
             {% endif %}
@@ -109,6 +112,7 @@
             <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>
             {% if object.ai_area %}
                 {{ object.ai_area|join:", " }}
+                {% if area_helpers %}{% include 'advicer/_ai_tag_helper_button.html' with modal_id="aiAreaHelperModal" field_label=area_label %}{% endif %}
             {% else %}
                 ---
             {% endif %}
@@ -120,13 +124,19 @@
             <td>
                 {{ object.person_kind | default:"---" }}
             </td>
-            <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>{{ object.ai_person_kind|default:"---" }}</td>
+            <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>
+                {{ object.ai_person_kind|default:"---" }}
+                {% if person_kind_helpers %}{% include 'advicer/_ai_tag_helper_button.html' with modal_id="aiPersonKindHelperModal" field_label=person_kind_label %}{% endif %}
+            </td>
         </tr>
 
         <tr>
             <td>{% trans 'Kind of istitution' %}</td>
             <td>{{ object.institution_kind | default:"---" }}</td>
-            <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>{{ object.ai_institution_kind|default:"---" }}</td>
+            <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>
+                {{ object.ai_institution_kind|default:"---" }}
+                {% if institution_kind_helpers %}{% include 'advicer/_ai_tag_helper_button.html' with modal_id="aiInstitutionKindHelperModal" field_label=institution_kind_label %}{% endif %}
+            </td>
         </tr>
 
         <tr>
@@ -169,7 +179,7 @@
     role="dialog"
     aria-labelledby="aiScopeReasonModalLabel"
 >
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="aiScopeReasonModalLabel">{% trans 'AI scope reasoning' %}</h2>
@@ -180,16 +190,27 @@
                     aria-label="{% trans 'Close' %}"
                 ></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body" tabindex="0" role="region" aria-labelledby="aiScopeReasonModalLabel">
+                {% with ai_scope_name=object.ai_scope %}
+                <p class="small text-muted mb-2">
+                    <em>{% trans 'Tag helper' %}{% if ai_scope_name %}: {{ ai_scope_name }}{% endif %}</em>
+                </p>
+                {% endwith %}
+                <div class="border rounded p-3 mb-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">{{ object.ai_scope_tag_helper|default:"---" }}</div>
                 <p class="small text-muted mb-2">
                     <em>{% trans 'Excluded scopes' %}</em>
                     <span class="badge text-bg-secondary">AI</span>
                 </p>
-                <div class="border rounded p-3 bg-body-secondary" style="max-height: 50vh; overflow-y: auto; white-space: pre-wrap; word-break: break-word;">{{ excluded_scopes }}</div>
+                <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">{{ excluded_scopes }}</div>
             </div>
         </div>
     </div>
 </div>
 {% endif %}
+{% if issues_helpers %}{% include 'advicer/_ai_tag_helper_modal.html' with modal_id="aiIssuesHelperModal" field_label=issues_label helpers=issues_helpers %}{% endif %}
+{% if area_helpers %}{% include 'advicer/_ai_tag_helper_modal.html' with modal_id="aiAreaHelperModal" field_label=area_label helpers=area_helpers %}{% endif %}
+{% if person_kind_helpers %}{% include 'advicer/_ai_tag_helper_modal.html' with modal_id="aiPersonKindHelperModal" field_label=person_kind_label helpers=person_kind_helpers %}{% endif %}
+{% if institution_kind_helpers %}{% include 'advicer/_ai_tag_helper_modal.html' with modal_id="aiInstitutionKindHelperModal" field_label=institution_kind_label helpers=institution_kind_helpers %}{% endif %}
+{% endwith %}
 {% endwith %}
 </div>

@@ -29,13 +29,26 @@
 // #advice-summary-modal-container) sits at the same end-of-document spot
 // with a single close button, so it has the same gap and gets the same
 // Tab-wrap/Escape handling. Its focus-return is done by base.html.
-// The advice-detail AI scope reasoning popup (#aiScopeReasonModal, inline
-// in advicer/_ai_suggestion_table.html) can likewise be the last focusable
-// content on its page, so it is covered too; it is opened with
-// data-bs-toggle, so Bootstrap itself returns focus to the trigger.
+// The advice-detail AI popups (#aiScopeReasonModal and the four
+// tag-helper popups, inline in advicer/_ai_suggestion_table.html) can
+// likewise be the last focusable content on their page, so they are
+// covered too; they are opened with data-bs-toggle, so Bootstrap itself
+// returns focus to the trigger. The advice form's fetched tag-helper
+// popup (#adviceTagHelperModal, advicer/static/advicer/advice_form.js) is
+// inserted right after the form, so it is not the last focusable content;
+// it is listed for the Escape handling. advice_form.js returns its focus.
 (function () {
   var MODAL_ID = "attachmentTextModal";
-  var MODAL_IDS = [MODAL_ID, "adviceSummaryModal", "aiScopeReasonModal"];
+  var MODAL_IDS = [
+    MODAL_ID,
+    "adviceSummaryModal",
+    "aiScopeReasonModal",
+    "aiIssuesHelperModal",
+    "aiAreaHelperModal",
+    "aiPersonKindHelperModal",
+    "aiInstitutionKindHelperModal",
+    "adviceTagHelperModal",
+  ];
   var TRIGGER_SELECTOR = '[hx-target="#attachment-text-modal-container"]';
   var lastTrigger = null;
 
