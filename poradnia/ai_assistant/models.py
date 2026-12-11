@@ -175,6 +175,27 @@ class N8nCaseTagsRequest(models.Model):
         verbose_name = _("Case tags request")
         verbose_name_plural = _("Case tags requests")
 
+    @property
+    def excluded_scopes(self):
+        """
+        n8n's free-text reasoning for the scopes it ruled out, taken from
+        ``response["scope_check"]["excluded_scopes"]`` (stored verbatim by
+        the callback). Returns "" when absent, blank or malformed.
+        """
+        if not self.response:
+            return ""
+        try:
+            data = json.loads(self.response)
+        except (TypeError, ValueError):
+            return ""
+        scope_check = data.get("scope_check") if isinstance(data, dict) else None
+        if not isinstance(scope_check, dict):
+            return ""
+        value = scope_check.get("excluded_scopes")
+        if not isinstance(value, str):
+            return ""
+        return value.strip()
+
     def send_tags_request(self):
         """
         Send this case's client messages content and the active tag lists to the

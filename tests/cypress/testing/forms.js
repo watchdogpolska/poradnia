@@ -124,19 +124,19 @@ const submitAdviceForm =
     // Scope goes first: the issue/area autocompletes only offer entries
     // matching it, and changing it clears their selections.
     if (adviceScope) {
-      cy.contains("div", "Zakres poradnictwa").within(($div) => {
+      cy.get("#div_id_scope").within(($div) => {
         cy.get("select").select(adviceScope.name);
       });
     }
 
     if (adviceIssue) {
-      cy.contains("div", "Zagadnienia").within(($div) => {
+      cy.get("#div_id_issues").within(($div) => {
         selectAutocompleteOptionContaining(adviceIssue.name);
       });
     }
 
     if (adviceArea) {
-      cy.contains("div", "Obszary").within(($div) => {
+      cy.get("#div_id_area").within(($div) => {
         selectAutocompleteOptionContaining(adviceArea.name);
       });
     }
