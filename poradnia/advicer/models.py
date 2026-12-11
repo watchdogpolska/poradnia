@@ -395,6 +395,30 @@ class Advice(models.Model):
     def ai_summary(self):
         return self._ai_tag("summary")
 
+    def _ai_tag_helpers(self, key, model):
+        """(name, tag_helper) pairs for the AI-chosen value(s) under ``key``."""
+        value = self._ai_tag(key)
+        if value is None or value == []:
+            return []
+        ids = value if isinstance(value, list) else [value]
+        return list(model.objects.filter(pk__in=ids).values_list("name", "tag_helper"))
+
+    @property
+    def ai_issues_helpers(self):
+        return self._ai_tag_helpers("issues", Issue)
+
+    @property
+    def ai_area_helpers(self):
+        return self._ai_tag_helpers("area", Area)
+
+    @property
+    def ai_person_kind_helpers(self):
+        return self._ai_tag_helpers("person_kind", PersonKind)
+
+    @property
+    def ai_institution_kind_helpers(self):
+        return self._ai_tag_helpers("institution_kind", InstitutionKind)
+
     @property
     def ai_issues(self):
         ids = self._ai_tag("issues")
@@ -431,6 +455,13 @@ class Advice(models.Model):
         if pk is None:
             return None
         return Scope.objects.filter(pk=pk).values_list("name", flat=True).first()
+
+    @property
+    def ai_scope_tag_helper(self):
+        pk = self._ai_tag("scope")
+        if pk is None:
+            return None
+        return Scope.objects.filter(pk=pk).values_list("tag_helper", flat=True).first()
 
     @property
     def ai_jst(self):

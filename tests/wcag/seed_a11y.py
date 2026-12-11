@@ -13,6 +13,7 @@ Requires env var A11Y_SEED_PASSWORD (never printed or written to disk).
 """
 
 import argparse
+import json
 import os
 import random
 import sys
@@ -46,7 +47,10 @@ from poradnia.advicer.models import (  # noqa: E402
     PersonKind,
     Scope,
 )
-from poradnia.ai_assistant.models import N8nArticlesSearchRequest  # noqa: E402
+from poradnia.ai_assistant.models import (  # noqa: E402
+    N8nArticlesSearchRequest,
+    N8nCaseTagsRequest,
+)
 from poradnia.cases.models import (  # noqa: E402
     Case,
     CaseGroupObjectPermission,
@@ -89,6 +93,7 @@ RESETTABLE_MODELS = [
     Key,
     Feedback,
     N8nArticlesSearchRequest,
+    N8nCaseTagsRequest,
 ]
 
 SEED_RANDOM_SEED = 1337
@@ -291,6 +296,7 @@ def reset_database():
     # N8nArticlesSearchRequest.case/.letter are on_delete=SET_NULL, not
     # CASCADE, so these rows also survive a User/Case/Letter wipe untouched.
     N8nArticlesSearchRequest.objects.all().delete()
+    N8nCaseTagsRequest.objects.all().delete()
     for model in (Scope, Issue, Area, PersonKind, InstitutionKind):
         model.objects.all().delete()
     reset_autoincrement()
@@ -709,13 +715,49 @@ def create_bulk_cases(users, groups, target_total):
 # ---------------------------------------------------------------------------
 
 
+def _event_times_within_current_month(now):
+    """Return (past, future) on either side of ``now``, inside its month.
+
+    The events calendar (/wydarzenia/) lists one entry per year and per month
+    that has events, so its markup depends on how many months and years the
+    seeded events cover. With fixed offsets (now - 10 days, now + 30 days)
+    that count changed with the seeding date: two months on 2026-11-25,
+    three months across two years on 2026-12-04. The normal-mode baseline
+    diff then failed on every PR, whatever the PR changed. Keeping all
+    events in the current local month (TIME_ZONE, which the calendar groups
+    by) always gives one year with one month. The dates themselves are
+    masked by tests/wcag/playwright/lib/normalize.js.
+
+    Each value is the midpoint between ``now`` and the month boundary, so
+    past < now < future holds on any day of the month. Near midnight at the
+    end of a month, ``future`` is only minutes away and can be in the past
+    by capture time. That is harmless: the future event isn't a deadline,
+    and the calendar still shows the same single month.
+    """
+    local_now = timezone.localtime(now)
+    month_start = local_now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    if month_start.month == 12:
+        next_month_start = month_start.replace(year=month_start.year + 1, month=1)
+    else:
+        next_month_start = month_start.replace(month=month_start.month + 1)
+    # replace() keeps the tzinfo of local_now. Across a DST change that
+    # offset is off by an hour, so recompute it with make_aware.
+    tz = timezone.get_current_timezone()
+    month_start = timezone.make_aware(month_start.replace(tzinfo=None), tz)
+    next_month_start = timezone.make_aware(next_month_start.replace(tzinfo=None), tz)
+    past = month_start + (now - month_start) / 2
+    future = now + (next_month_start - now) / 2
+    return past, future
+
+
 def create_events(users, cases):
     now = timezone.now()
+    past_time, future_time = _event_times_within_current_month(now)
     past = Event.objects.create(
         case=cases["thread5"],
         text="Termin, który już minął",
         deadline=True,
-        time=now - timezone.timedelta(days=10),
+        time=past_time,
         created_by=users["staff_wsparcie"],
     )
     today = Event.objects.create(
@@ -729,7 +771,7 @@ def create_events(users, cases):
         case=cases["closed"],
         text="Przyszłe wydarzenie",
         deadline=False,
-        time=now + timezone.timedelta(days=30),
+        time=future_time,
         created_by=users["staff_wsparcie"],
         public=True,
     )
@@ -738,11 +780,27 @@ def create_events(users, cases):
 
 
 def create_advicer_data(users, cases):
-    scope = Scope.objects.create(name="Dostęp do informacji publicznej")
-    issue = Issue.objects.create(name="Odmowa udostępnienia")
+    scope = Scope.objects.create(
+        name="Dostęp do informacji publicznej",
+        tag_helper=(
+            "Stosuj, gdy klient pyta o udostępnienie informacji publicznej "
+            "przez organ lub podmiot zobowiązany."
+        ),
+    )
+    issue = Issue.objects.create(
+        name="Odmowa udostępnienia",
+        tag_helper="Stosuj, gdy organ wydał decyzję odmowną.",
+    )
+    # No tag_helper: covers the "---" placeholder in the Obszar popup.
     area = Area.objects.create(name="Administracja samorządowa")
-    person_kind = PersonKind.objects.create(name="Osoba fizyczna")
-    institution_kind = InstitutionKind.objects.create(name="Urząd gminy")
+    person_kind = PersonKind.objects.create(
+        name="Osoba fizyczna",
+        tag_helper="Klient występuje we własnym imieniu.",
+    )
+    institution_kind = InstitutionKind.objects.create(
+        name="Urząd gminy",
+        tag_helper="Organ wykonawczy gminy lub podległy mu urząd.",
+    )
 
     advice = Advice.objects.create(
         case=cases["thread5"],
@@ -756,6 +814,45 @@ def create_advicer_data(users, cases):
     )
     advice.issues.add(issue)
     advice.area.add(area)
+
+    # Pending AI-tags suggestion carrying n8n's scope_check reasoning: this
+    # is what makes the advice detail's AI column, its thumbs and the
+    # scope-reasoning info button + popup render (the button is gated on a
+    # non-empty response["scope_check"]["excluded_scopes"]). Created
+    # directly via the ORM; never calls send_tags_request(), so no webhook.
+    ai_tags = {
+        "subject": "Dostęp do informacji środowiskowej",
+        "summary": "Klient pyta o udostępnienie danych środowiskowych.",
+        "institution_kind": institution_kind.pk,
+        "person_kind": person_kind.pk,
+        "scope": scope.pk,
+        "issues": [issue.pk],
+        "area": [area.pk],
+    }
+    tags_request = N8nCaseTagsRequest.objects.create(
+        request_id="a11y-seed-tags-request-1",
+        environment="DEV",
+        question="Czy urząd musi udostępnić dane środowiskowe?",
+        case=cases["thread5"],
+        status="completed",
+        response=json.dumps(
+            {
+                **ai_tags,
+                "scope_check": {
+                    "team_said_out_of_scope": False,
+                    "excluded_scopes": (
+                        "SLAPP: brak postępowania sądowego wobec klienta.\n"
+                        "Poza zakresem: sprawa dotyczy informacji publicznej."
+                    ),
+                },
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+    )
+    advice.ai_assistant_tags = ai_tags
+    advice.ai_tags_request = tags_request
+    advice.save()
 
     advice2 = Advice.objects.create(
         subject="Porada ogólna bez przypisanej sprawy",
@@ -863,6 +960,7 @@ EXPECTED_MINIMUMS = {
     "Feedback": 3,
     "PermissionGroup": 4,
     "N8nArticlesSearchRequest": 1,
+    "N8nCaseTagsRequest": 1,
 }
 
 
@@ -883,6 +981,7 @@ def self_check():
         "Feedback": Feedback.objects.count(),
         "PermissionGroup": PermissionGroup.objects.count(),
         "N8nArticlesSearchRequest": N8nArticlesSearchRequest.objects.count(),
+        "N8nCaseTagsRequest": N8nCaseTagsRequest.objects.count(),
     }
     ok = True
     print(f"{'model':<16} {'count':>6} {'min':>6}  status")

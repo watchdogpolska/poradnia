@@ -29,6 +29,11 @@ urlpatterns = [
         name="ai_tags_reject",
     ),
     path(
+        "opisy-tagow/<str:field>/",
+        views.AdviceTagHelpersView.as_view(),
+        name="tag_helpers",
+    ),
+    path(
         "issue-autocomplete/",
         views.IssueAutocomplete.as_view(),
         name="issue-autocomplete",
