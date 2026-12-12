@@ -360,15 +360,14 @@ class Advice(models.Model):
         verbose_name_plural = _("Tags")
 
     def __str__(self):
-        return self.subject or _("Tag #%d") % (self.pk)
+        return self.subject or self.ai_subject or _("Tag #%d") % (self.pk)
 
     def get_absolute_url(self):
         return reverse("advicer:detail", kwargs={"pk": self.pk})
 
     def render_advice_link(self):
         url = self.get_absolute_url()
-        label = self.subject or _("Tag #%d") % (self.pk)
-        return format_html('<a href="{}">{}</a>', url, label)
+        return format_html('<a href="{}">{}</a>', url, str(self))
 
     def render_helped(self):
         if self.helped is None:
