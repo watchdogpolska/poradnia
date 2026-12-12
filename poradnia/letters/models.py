@@ -282,6 +282,22 @@ class Letter(AbstractRecord):
             lambda: update_letter_attachments_text_content_task.delay(self.pk)
         )
 
+    def enqueue_new_case_pipeline(self):
+        """
+        Enqueue the new-case pipeline (attachment text extraction, then AI tags
+        and FOI article search, each gated by its AUTO_* setting) for the case
+        this letter opened, after the current DB transaction commits.
+
+        Call it only for the first letter of a newly created case, whatever
+        channel created it (inbound e-mail, web form).
+        """
+        from poradnia.cases.tasks import process_new_case_pipeline_task
+
+        case_pk, letter_pk = self.case_id, self.pk
+        transaction.on_commit(
+            lambda: process_new_case_pipeline_task.delay(case_pk, letter_pk)
+        )
+
 
 lrc_cup = "letter__record__case__caseuserobjectpermission"
 

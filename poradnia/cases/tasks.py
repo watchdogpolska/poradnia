@@ -2,6 +2,7 @@ import logging
 
 from celery import chain, shared_task
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import close_old_connections
 
 from poradnia.cases.models import Case
@@ -122,7 +123,16 @@ def request_ai_tags_for_case_task(self, case_pk):
     finally:
         close_old_connections()
 
-    ok = case.request_ai_tags_for_case()
+    try:
+        ok = case.request_ai_tags_for_case()
+    except ImproperlyConfigured as e:
+        # Retrying can't fix missing settings - skip instead of autoretrying.
+        logger.warning("Skipping AI tags request for case_pk=%s: %s", case.pk, e)
+        return {
+            "case_pk": case.pk,
+            "status": "not_configured",
+            "message": str(e),
+        }
 
     return {
         "case_pk": case.pk,
@@ -204,10 +214,11 @@ def enqueue_search_articles_for_cases_task(
 )
 def process_new_case_pipeline_task(self, case_pk, letter_pk):
     """
-    Run the post-processing pipeline for a case created from a newly
-    received letter: extract the letter's attachment text, then request AI
-    tags for the case, then search FOI articles for the case - each step
-    only starting once the previous one has finished.
+    Run the post-processing pipeline for a newly created case and the letter
+    that opened it (inbound e-mail or web form): extract the letter's
+    attachment text, then request AI tags for the case, then search FOI
+    articles for the case - each step only starting once the previous one
+    has finished.
 
     The AI tags and article search steps are left out of the pipeline
     entirely when their respective AUTO_* setting is disabled.
