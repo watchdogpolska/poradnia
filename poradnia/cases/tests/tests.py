@@ -632,6 +632,28 @@ class CaseDetailViewTestCase(TestCase):
         self.object.created_by.is_staff = is_staff
         self.object.created_by.save()
 
+    def test_edit_link_for_editor_of_closed_case(self):
+        self._set_staff(True)
+        self.object.status = Case.STATUS.closed
+        self.object.save()
+        assign_perm("cases.can_change_case", self.object.created_by, self.object)
+        edit_url = self.object.get_edit_url()
+
+        detail = self.client.get(self.object.get_absolute_url())
+        self.assertContains(detail, f'href="{edit_url}"')
+        self.assertEqual(self.client.get(edit_url).status_code, 200)
+
+    def test_edit_link_requires_case_edit_permission(self):
+        self._set_staff(True)
+        user = self.object.created_by
+        assign_perm("cases.change_case", user, self.object)
+        assign_perm("cases.can_close_case", user, self.object)
+        edit_url = self.object.get_edit_url()
+
+        detail = self.client.get(self.object.get_absolute_url())
+        self.assertNotContains(detail, f'href="{edit_url}"')
+        self.assertEqual(self.client.get(edit_url).status_code, 403)
+
     def _summary_url(self):
         return reverse("cases:advice_summary_modal", kwargs={"pk": self.object.pk})
 

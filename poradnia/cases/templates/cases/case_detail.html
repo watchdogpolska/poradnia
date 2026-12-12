@@ -109,7 +109,7 @@
         <div class="col-12">
             <div class="case-header">
                 <div class="case-header-actions">
-                    {% if 'change_case' in case_perms %}
+                    {% if 'can_change_case' in case_perms %}
                         <a class="btn btn-primary" href="{{ object.get_edit_url }}"><i
                                 class="fa-solid fa-pen-to-square"></i> {% trans 'Edit' %}</a>
                     {% endif %}
