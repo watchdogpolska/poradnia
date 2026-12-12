@@ -158,6 +158,10 @@ msgstr "przypisane sprawy"
 msgid "cases missing"
 msgstr "sprawy bez przypisania"
 
+#: poradnia/dashboard/reports.py
+msgid "of which AI suggestions"
+msgstr "w tym sugestie AI"
+
 #: poradnia/dashboard/reports.py:354
 msgid "Scopes report"
 msgstr "Raport zakresów poradnictwa"
