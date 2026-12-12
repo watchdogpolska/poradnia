@@ -16,7 +16,6 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import File
-from django.db import transaction
 from django.forms.models import model_to_dict
 from django.http import (
     FileResponse,
@@ -102,6 +101,10 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
 
         self.object = form.save()
         self.object.save_attachments(files=self.request.FILES.getlist("file_field"))
+        # NewCaseForm always opens a new case, so run the same post-processing
+        # (attachment text, AI tags, article search) as an inbound e-mail
+        # that opens one.
+        self.object.enqueue_new_case_pipeline()
 
         if self.object.client.password and self.object.client.has_usable_password():
             # An unverified/auto-created client (unusable password) already
@@ -475,16 +478,9 @@ class ReceiveEmailView(View):
             actor=actor,
         )
 
-    def enqueue_new_case_pipeline(self, case, letter):
-        from poradnia.cases.tasks import process_new_case_pipeline_task
-
-        transaction.on_commit(
-            lambda: process_new_case_pipeline_task.delay(case.pk, letter.pk)
-        )
-
     def enqueue_letter_processing(self, case, case_created, letter):
         if case_created:
-            self.enqueue_new_case_pipeline(case, letter)
+            letter.enqueue_new_case_pipeline()
         elif letter.status == Letter.STATUS.done:
             letter.enqueue_attachments_text_content_update()
 

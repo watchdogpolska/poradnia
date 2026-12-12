@@ -1,6 +1,7 @@
 from unittest.mock import call, patch
 
 from django.core import mail
+from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import timezone
 
@@ -239,6 +240,16 @@ class RequestAiTagsForCaseTaskTestCase(TransactionTestCase):
         case = CaseFactory()
         result = self._run(case.pk)
         self.assertEqual(result, {"case_pk": case.pk, "status": "failed"})
+
+    @patch(
+        "poradnia.cases.models.Case.request_ai_tags_for_case",
+        side_effect=ImproperlyConfigured("not set"),
+    )
+    def test_skips_without_retry_when_not_configured(self, mock_request):
+        case = CaseFactory()
+        result = self._run(case.pk)
+        self.assertEqual(result["status"], "not_configured")
+        mock_request.assert_called_once_with()
 
     def test_returns_not_found_for_missing_case(self):
         result = self._run(0)
