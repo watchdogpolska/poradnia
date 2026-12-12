@@ -81,6 +81,22 @@ class InstanceMixin:
         self.assertEqual(resp.status_code, 404)
 
 
+class AdviceStrTestCase(TestCase):
+    def test_uses_subject(self):
+        obj = AdviceFactory(subject="Own", ai_assistant_tags={"subject": "AI"})
+        self.assertEqual(str(obj), "Own")
+
+    def test_falls_back_to_ai_subject(self):
+        obj = AdviceFactory(subject="", ai_assistant_tags={"subject": "AI"})
+        self.assertEqual(str(obj), "AI")
+
+    def test_falls_back_to_pk(self):
+        for tags in (None, {}, {"subject": ""}):
+            with self.subTest(tags=tags):
+                obj = AdviceFactory(subject=None, ai_assistant_tags=tags)
+                self.assertEqual(str(obj), "Tag #%d" % obj.pk)
+
+
 class AdviceListTestCase(PermissionMixin, TemplateUsedMixin, TestCase):
     url = reverse_lazy("advicer:list")
     template_name = "advicer/advice_filter.html"
