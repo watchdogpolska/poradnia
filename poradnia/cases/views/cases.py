@@ -1,10 +1,11 @@
+import logging
 from collections import OrderedDict
 
 from ajax_datatable import AjaxDatatableView
 from dal import autocomplete
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db.models import Prefetch, Q
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -37,6 +38,8 @@ from poradnia.utils.view_mixins import (
     SelectRelatedMixin,
     UserFormKwargsMixin,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SingleObjectPermissionMixin(RaisePermissionRequiredMixin):
@@ -446,7 +449,13 @@ class CaseRequestAiTagsView(SingleObjectPermissionMixin, DetailView):
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
-        success = self.object.request_ai_tags_for_case()
+        try:
+            success = self.object.request_ai_tags_for_case()
+        except ImproperlyConfigured:
+            logger.exception(
+                "AI tagging is not configured (case pk=%s)", self.object.pk
+            )
+            success = False
         if success:
             messages.success(
                 request,
