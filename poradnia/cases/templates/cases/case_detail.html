@@ -109,13 +109,22 @@
         <div class="col-12">
             <div class="case-header">
                 <div class="case-header-actions">
-                    {% if 'can_change_case' in case_perms %}
+                    {% if 'change_case' in case_perms %}
                         <a class="btn btn-primary" href="{{ object.get_edit_url }}"><i
                                 class="fa-solid fa-pen-to-square"></i> {% trans 'Edit' %}</a>
                     {% endif %}
-                    {% if 'can_close_case' in case_perms and object.status != object.STATUS.closed %}
-                        <a class="btn btn-default" href="{{ object.get_close_url }}"><i
-                                class="fa-regular fa-circle-xmark"></i> {% trans 'Close' %}</a>
+                    {% if 'can_close_case' in case_perms %}
+                        {% if object.status != object.STATUS.closed %}
+                            <a class="btn btn-default" href="{{ object.get_close_url }}"><i
+                                    class="fa-regular fa-circle-xmark"></i> {% trans 'Close' %}</a>
+                        {% elif user.is_staff %}
+                            <form method="post" action="{% url 'cases:reopen' pk=object.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-default">
+                                    <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {% trans 'Reopen' %}
+                                </button>
+                            </form>
+                        {% endif %}
                     {% endif %}
                     {% if 'delete_case' in case_perms and user.is_staff %}
                         <a class="btn btn-default" href="{% url 'admin:cases_case_delete' object_id=object.pk %}"><i
