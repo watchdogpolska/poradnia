@@ -70,3 +70,13 @@ class MobilePublicPagesTests(TestCase):
                 self.assertRedirects(
                     response, f"{login}?next={url}", fetch_redirect_response=False
                 )
+
+    def test_footer_and_donation_messages_are_shared_with_desktop(self):
+        for name in ("home", "mobile:home", "mobile:account_login", "mobile:new_case"):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name))
+                self.assertTemplateUsed(response, "_footer_content.html")
+                used = {template.name for template in response.templates}
+                self.assertTrue(
+                    used & {"_donate_message.html", "_donate_alternative_message.html"}
+                )

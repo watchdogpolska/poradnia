@@ -1,0 +1,32 @@
+{% load staticfiles tinycontent_tags github_revision_tags poradnia_tags %}
+{% comment %}
+Footer shared by base.html and mobile/shell.html (mobile=True). The mobile
+version has its own links to the statement and to the other version.
+{% endcomment %}
+<div class="footer">
+    <div class="footer-right">Sieć Obywatelska - Watchdog Polska<br>
+        ul. Szpitalna 5/5<br>
+        00-031 Warszawa
+    </div>
+    <div class="footer-left">
+        silnik: <a href="http://jawne.info.pl">jawne.info.pl</a> |
+        v{% poradnia_version %} |
+        <a href="https://github.com/watchdogpolska/poradnia">
+            <i class="fab fa-github"></i> GitHub</a> - {% github_link %}{% if not mobile %} |
+        <a href="{% url 'accessibility_statement' %}">Deklaracja dostępności</a>{% endif %}
+    </div>
+    <div class="footer-center">Strona wykorzystuje cookies{% if not mobile %} · <a href="{% alternate_interface_url request %}">Wersja mobilna</a>{% endif %}</div>
+</div>
+<div class="footer">
+        <div class="footer-center col-12 col-md-6 offset-md-3 col-lg-4 offset-lg-4">
+            {% tinycontent 'sponsors_note' %}
+                {% if mobile %}<img src="{% static 'mobile/sponsor-banner-320.webp' %}"
+                     srcset="{% static 'mobile/sponsor-banner-320.webp' %} 320w, {% static 'mobile/sponsor-banner-600.webp' %} 600w"
+                     sizes="(width <= 340px) calc(100vw - 1.25rem), 320px"
+                     width="320" height="96" loading="lazy" decoding="async" alt="">
+                {% else %}<img src="{% static 'images/baner.png' %}" alt="" class="img-fluid"><br>{% endif %}
+                Poradnia przygotowana została dzięki wsparciu programu Obywatele dla Demokracji,
+                finansowanego z Funduszy EOG.<br>
+            {% endtinycontent %}
+        </div>
+</div>

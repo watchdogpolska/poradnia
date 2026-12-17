@@ -263,28 +263,21 @@
 	padding: 0;
 	background: none;
 }
+/* Classes inside come from the footer shared with the desktop version. */
 .landing-footer-details {
+	margin-block: 0.5rem 0;
+	color: var(--landing-muted);
+}
+.landing-footer-details .footer {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.6rem 1.5rem;
-	margin-block: 0.5rem 1rem;
-	color: var(--landing-muted);
-}
-.landing-footer-details address {
-	font-style: normal;
-}
-.landing-footer-details p {
-	margin: 0;
+	margin-block-end: 1rem;
 }
 .landing-footer-details a {
 	display: inline;
 }
-
-.landing-sponsors {
-	margin-top: 1rem;
-	color: var(--landing-muted);
-}
-.landing-sponsors img {
+.landing-footer-details img {
 	display: block;
 	max-width: min(100%, 20rem);
 	height: auto;

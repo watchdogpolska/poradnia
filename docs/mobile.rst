@@ -10,6 +10,18 @@ Edit mobile styles in ``poradnia/assets/scss/mobile/`` and scripts in
 ``poradnia/assets/js/mobile/``. Run ``make gulp`` to build plain and minified
 files in ``poradnia/static/mobile/``.
 
+Shared parts
+------------
+
+The footer (``_footer_content.html``) and the donation messages
+(``_donate_message.html``, ``_donate_alternative_message.html``) are shared with
+the desktop version. Change them there, not in ``templates/mobile/``. Both
+versions also use the same cookies to remember a closed donation popup.
+
+The feedback widget is deliberately left out of the mobile version. It needs the
+desktop scripts and styles, which mobile pages do not load, and its floating
+button would cover content on narrow screens.
+
 Smoke test
 ----------
 

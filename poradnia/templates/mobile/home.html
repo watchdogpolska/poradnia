@@ -6,17 +6,7 @@
 {% block extra_css %}
     <meta name="description" content="Poradnia Sieci Obywatelskiej Watchdog Polska pomaga w dostępie do informacji publicznej i korzystaniu z praw obywatelskich.">
     <link rel="stylesheet" href="{% mobile_asset 'home.css' %}">
-    <link rel="stylesheet" href="{% mobile_asset 'donation.css' %}">
 {% endblock %}
-{% block after_footer %}
-    {% show_donate_popup as tax_campaign %}
-    {% show_alternative_donate_popup as donation_campaign %}
-    {% if tax_campaign or donation_campaign %}
-        {% include "mobile/donation.html" %}
-        <script type="module" src="{% mobile_asset 'donation.js' %}"></script>
-    {% endif %}
-{% endblock %}
-
 {% block content %}
     <div class="landing-frame">
         <section class="landing-intro" aria-label="Pomoc prawna">

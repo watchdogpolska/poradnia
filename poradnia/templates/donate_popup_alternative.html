@@ -1,4 +1,3 @@
-{% load tinycontent_tags %}
 
 <style>
 #alt-popup-backdrop {
@@ -81,13 +80,7 @@
 
 <div id="alt-popup-backdrop"></div>
 <div id="alt-popup-container" role="dialog" aria-modal="true" aria-label="Wesprzyj naszą działalność" tabindex="-1">
-    {% tinycontent 'donate_popup_alternative:message' %}
-        <h1 class="h2">Wesprzyj naszą działalność!</h1>
-        <h2 class="h4">Wesprzyj działanie naszej poradni dobrowolną darowizną,<br>
-            którą wykorzystamy na rzecz ochrony prawa do informacji.</h2>
-        <h3><a href="https://siecobywatelska.pl/wspieraj" target="_blank">Przekaż darowiznę</a></h3>
-        <h4>Każda kwota ma znaczenie!</h4>
-    {% endtinycontent %}
+    {% include '_donate_alternative_message.html' %}
     <!-- Add any other content or buttons as needed -->
     <p>&nbsp;</p>
     <!-- <input type="checkbox" id="altAlreadyDonated" name="altAlreadyDonated" value="donated">

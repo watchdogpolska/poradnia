@@ -1,4 +1,6 @@
-{% load github_revision_tags poradnia_tags staticfiles tinycontent_tags %}
+{% load poradnia_tags staticfiles %}
+{% show_donate_popup as tax_campaign %}
+{% show_alternative_donate_popup as donation_campaign %}
 <!doctype html>
 <html lang="pl" data-ui-mode="{{ ui_mode }}" style="font-size: 90%">
 <head>
@@ -8,6 +10,9 @@
     <title>{% block title %}Poradnia{% endblock %}</title>
     <link rel="icon" href="{% static 'images/favicon-32x26.png' %}">
     <link rel="stylesheet" href="{% mobile_asset 'shell.css' %}">
+    {% if tax_campaign or donation_campaign %}
+        <link rel="stylesheet" href="{% mobile_asset 'donation.css' %}">
+    {% endif %}
     {% block extra_css %}{% endblock %}
     {% block mobile_scripts %}{% endblock %}
 </head>
@@ -65,26 +70,17 @@
             </a>
         </nav>
         <div class="landing-footer-details">
-            <address>
-                Sieć Obywatelska Watchdog Polska<br>
-                ul. Szpitalna 5/5<br>
-                00-031 Warszawa
-            </address>
-            <p>Silnik <a href="http://jawne.info.pl">jawne.info.pl</a> · v{% poradnia_version %}<br>
-                <a href="https://github.com/watchdogpolska/poradnia">GitHub</a> · {% github_link %}<br>
-                Strona wykorzystuje cookies.
-            </p>
-        </div>
-        <div class="landing-sponsors">
-            {% tinycontent 'sponsors_note' %}
-                <img src="{% static 'mobile/sponsor-banner-320.webp' %}"
-                     srcset="{% static 'mobile/sponsor-banner-320.webp' %} 320w, {% static 'mobile/sponsor-banner-600.webp' %} 600w"
-                     sizes="(width <= 340px) calc(100vw - 1.25rem), 320px"
-                     width="320" height="96" loading="lazy" decoding="async" alt="">
-                <p>Poradnia powstała dzięki wsparciu programu Obywatele dla Demokracji, finansowanego z Funduszy EOG.</p>
-            {% endtinycontent %}
+            {% include "_footer_content.html" with mobile=True %}
         </div>
     </footer>
+    {% if tax_campaign or donation_campaign %}
+        {% include "mobile/donation.html" %}
+    {% endif %}
+    {% comment %}
+    The feedback widget (tasty_feedback_widget in base.html) is left out on
+    purpose: it needs the desktop scripts and styles, which mobile pages do not
+    load, and its floating button would cover content on narrow screens.
+    {% endcomment %}
     {% block after_footer %}{% endblock %}
 </body>
 </html>

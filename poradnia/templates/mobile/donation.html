@@ -1,26 +1,20 @@
-{% load tinycontent_tags %}
+{% load poradnia_tags %}
+{% comment %}
+Same messages and cookies as the desktop popups (donate_popup.html,
+donate_popup_alternative.html), so closing one version closes both.
+{% endcomment %}
 {% if tax_campaign %}
-    <dialog class="mobile-donation" aria-labelledby="donation-title" data-donation data-dismiss-cookie="popupShown" data-donated-cookie="alreadyDonated">
+    <dialog class="mobile-donation" aria-label="Przekaż 1,5% podatku" data-donation data-dismiss-cookie="popupShown" data-donated-cookie="alreadyDonated">
+        {% include "_donate_message.html" %}
 {% else %}
-    <dialog class="mobile-donation" aria-labelledby="donation-title" data-donation data-dismiss-cookie="altPopupShown" data-donated-cookie="altAlreadyDonated">
+    <dialog class="mobile-donation" aria-label="Wesprzyj naszą działalność" data-donation data-dismiss-cookie="altPopupShown" data-donated-cookie="altAlreadyDonated">
+        {% include "_donate_alternative_message.html" %}
 {% endif %}
-    <h2 id="donation-title">Wesprzyj działanie Poradni</h2>
-    {% if tax_campaign %}
-        {% tinycontent 'donate_popup:message' %}
-            <p>Przekaż 1,5% podatku na działanie Poradni Watchdoga.</p>
-            <p>Numer KRS <strong>0000181348</strong></p>
-            <a class="landing-primary" href="https://siecobywatelska.pl/1-5-procent/">Jak przekazać 1,5%</a>
-        {% endtinycontent %}
-    {% else %}
-        {% tinycontent 'donate_popup_alternative:message' %}
-            <p>Dobrowolna darowizna pomaga nam udzielać porad i chronić prawo do informacji.</p>
-            <a class="landing-primary" href="https://siecobywatelska.pl/wspieraj">Przekaż darowiznę</a>
-        {% endtinycontent %}
-    {% endif %}
-    <form method="dialog" class="mobile-donation-actions">
-        {% if tax_campaign %}
-            <label><input type="checkbox" data-already-donated> Już przekazałem/am</label>
-        {% endif %}
-        <button type="submit" class="mobile-donation-close" autofocus>Zamknij</button>
-    </form>
-</dialog>
+        <form method="dialog" class="mobile-donation-actions">
+            {% if tax_campaign %}
+                <label><input type="checkbox" data-already-donated> Już przekazałem/am</label>
+            {% endif %}
+            <button type="submit" class="mobile-donation-close" autofocus>Zamknij</button>
+        </form>
+    </dialog>
+<script type="module" src="{% mobile_asset 'donation.js' %}"></script>

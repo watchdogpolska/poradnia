@@ -1,4 +1,3 @@
-{% load tinycontent_tags %}
 
 <style>
 #popup-backdrop {
@@ -69,15 +68,7 @@
 
 <div id="popup-backdrop"></div>
 <div id="popup-container" role="dialog" aria-modal="true" aria-label="Przekaż 1,5% podatku" tabindex="-1">
-    {% tinycontent 'donate_popup:message' %}
-        <h3>Przekaż 1,5% podatku na działanie poradni Watchdoga!</h3>
-        <a href="https://siecobywatelska.pl/dbamy-o-orla/">
-            <img src="https://siecobywatelska.pl/wp-content/uploads/2024/02/WD_Szklanka_750x200.png"
-                alt="Wspieramy obywateli">
-        </a>
-        <h2>Numer KRS: 0000181348</h2>
-        <h3><a href="https://siecobywatelska.pl/1-5-procent/">Więcej informacji: 1,5%</a></h3>
-    {% endtinycontent %}
+    {% include '_donate_message.html' %}
     <!-- Add any other content or buttons as needed -->
     <p>&nbsp;</p>
     <input type="checkbox" id="alreadyDonated" name="alreadyDonated" value="donated">
