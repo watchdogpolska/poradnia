@@ -1516,6 +1516,41 @@ class AdviceAjaxDatatableRowsMixin:
         return resp.json()["data"]
 
 
+class AdviceLinkTestCase(TestCase):
+    def test_visible_advice_links_to_detail(self):
+        advice = AdviceFactory(subject="Shown")
+        self.assertEqual(
+            advice.render_advice_link(),
+            f'<a href="{advice.get_absolute_url()}">Shown</a>',
+        )
+
+    def test_deleted_advice_is_plain_text(self):
+        # AdviceDetail 404s on visible=False, so no link may point there.
+        advice = AdviceFactory(subject="Gone", visible=False)
+        html = advice.render_advice_link()
+        self.assertNotIn("<a ", html)
+        self.assertNotIn(advice.get_absolute_url(), html)
+        self.assertIn("Gone", html)
+        self.assertIn("(usunięta)", html)
+
+
+class AdviceAjaxDatatableDeletedRowTestCase(AdviceAjaxDatatableRowsMixin, TestCase):
+    def setUp(self):
+        self.user = StaffFactory()
+        assign_perm("advicer.can_view_all_advices", self.user)
+        self.client.login(username=self.user.username, password="pass")
+        self.shown = AdviceFactory(subject="shown-row", advicer=self.user)
+        self.gone = AdviceFactory(subject="gone-row", advicer=self.user, visible=False)
+
+    def test_deleted_row_listed_without_link(self):
+        subjects = [row["subject"] for row in self.get_rows()]
+        shown = next(s for s in subjects if "shown-row" in s)
+        gone = next(s for s in subjects if "gone-row" in s)
+        self.assertIn(f'href="{self.shown.get_absolute_url()}"', shown)
+        self.assertNotIn("<a ", gone)
+        self.assertIn("(usunięta)", gone)
+
+
 class AdviceAjaxDatatableScopeTestCase(AdviceAjaxDatatableRowsMixin, TestCase):
     def setUp(self):
         self.user = StaffFactory()

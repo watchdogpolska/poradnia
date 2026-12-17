@@ -649,6 +649,21 @@ class CaseDetailViewTestCase(TestCase):
         resp = self.client.get(self.object.get_absolute_url())
         self.assertNotContains(resp, 'data-advice-summary-url="')
 
+    def test_advice_tags_link_for_staff(self):
+        self._set_staff(True)
+        advice = AdviceFactory(case=self.object, subject="Tags-X")
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, f'<a href="{advice.get_absolute_url()}">Tags-X</a>')
+
+    def test_deleted_advice_tags_not_linked(self):
+        # AdviceDetail 404s on soft-deleted advice; show it as plain text.
+        self._set_staff(True)
+        advice = AdviceFactory(case=self.object, subject="Tags-Y", visible=False)
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, "Tags-Y")
+        self.assertContains(resp, "(usunięta)")
+        self.assertNotContains(resp, f'href="{advice.get_absolute_url()}"')
+
     def test_advice_summary_button_hidden_for_client(self):
         self._set_staff(False)
         AdviceFactory(case=self.object)

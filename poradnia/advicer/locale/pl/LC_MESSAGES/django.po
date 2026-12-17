@@ -287,6 +287,10 @@ msgstr "Zmodyfikowane przez"
 msgid "Visible"
 msgstr "Widoczne"
 
+#: poradnia/advicer/models.py
+msgid "deleted"
+msgstr "usunięta"
+
 #: poradnia/advicer/models.py:305
 #: poradnia/advicer/templates/advicer/_ai_suggestion_table.html:113
 #: poradnia/advicer/views.py:165
