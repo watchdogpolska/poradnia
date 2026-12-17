@@ -791,3 +791,8 @@ msgstr "Usunięto wszystkie uprawnienia \"{user}\" w sprawie \"{case}\""
 
 #~ msgid "Can be notified by default"
 #~ msgstr "Może być domyślnie powiadamiany"
+
+#: poradnia/cases/views/cases.py
+#, python-format
+msgid "Successfully reopened \"%(object)s\"."
+msgstr "Pomyślnie otwarto ponownie \"%(object)s”."

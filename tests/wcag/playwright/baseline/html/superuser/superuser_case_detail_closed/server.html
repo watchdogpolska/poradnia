@@ -302,12 +302,10 @@
                     
                     
                         
-                            <form action="/sprawy/sprawa-4/otworz/" method="post">
-                                <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]">
-                                <button class="btn btn-default" type="submit">
-                                    <i aria-hidden="true" class="fa-solid fa-rotate-left"></i> Otwórz
-                                </button>
-                            </form>
+                            
+                            <button class="btn btn-default" form="case-reopen-form" type="submit">
+                                <i aria-hidden="true" class="fa-solid fa-rotate-left"></i> Otwórz
+                            </button>
                         
                     
                     
@@ -351,6 +349,11 @@
                         </div>
                     
                 </div>
+                
+                    <form action="/sprawy/sprawa-4/otworz/" hidden id="case-reopen-form" method="post">
+                        <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]">
+                    </form>
+                
                 <h1 class="case-header-title">Sprawa zamknięta po udzieleniu odpowiedzi
                     <span class="case-header-number">#4</span>
                     </h1>
