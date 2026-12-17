@@ -13,6 +13,7 @@ Spis treści
 
    readme
    getting_up
+   windows_dev
    celery
    tests
    modules/index
