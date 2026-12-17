@@ -242,7 +242,7 @@
                                     <td><i class="fas fa-chart-area"></i> {% trans 'Advice tags' %}</td>
                                     <td>
                                         {% if object.advice %}
-                                            <a href="{{ object.advice.get_absolute_url }}">{{ object.advice }}</a>
+                                            {{ object.advice.render_advice_link }}
                                         {% else %}
                                             <a href="{% url 'advicer:create' %}?case={{ object.pk }}"><i
                                                     class="fas fa-pencil"></i> {% trans 'Create new advice tags' %}</a>
