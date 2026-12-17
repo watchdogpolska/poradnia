@@ -500,6 +500,40 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
         self.assertContains(resp, "DIP: odrzucono &lt;b&gt;bo&lt;/b&gt; brak wniosku")
         self.assertNotContains(resp, "<b>bo</b>")
 
+    def test_scope_reason_dict_format_rendered_as_list(self):
+        self._attach_tags_request(
+            json.dumps(
+                {
+                    "scope": 1,
+                    "scope_check": {
+                        "team_said_out_of_scope": False,
+                        "excluded_scopes": {
+                            "Inne": "Nie wskazano <b>skargi</b>.",
+                            "SLAPP": "  Nie opisano pozwu.  ",
+                            "Pusty": "   ",
+                            "Liczba": 5,
+                            "  ": "bez nazwy",
+                        },
+                    },
+                }
+            )
+        )
+        self.login()
+        resp = self.client.get(self.url)
+        self.assertContains(resp, 'data-bs-target="#aiScopeReasonModal"', count=1)
+        self.assertContains(resp, 'id="aiScopeReasonModal"', count=1)
+        modal = self._scope_reason_modal(resp)
+        self.assertIn(
+            "<strong>Inne</strong> — Nie wskazano &lt;b&gt;skargi&lt;/b&gt;.", modal
+        )
+        self.assertIn("<strong>SLAPP</strong> — Nie opisano pozwu.</li>", modal)
+        self.assertLess(modal.index("Inne"), modal.index("SLAPP"))
+        self.assertEqual(modal.count("<li"), 2)
+        self.assertNotIn("Pusty", modal)
+        self.assertNotIn("Liczba", modal)
+        self.assertNotIn("bez nazwy", modal)
+        self.assertNotIn("<b>skargi</b>", modal)
+
     def _scope_reason_modal(self, resp):
         html = resp.content.decode()
         start = html.index('id="aiScopeReasonModal"')
@@ -612,6 +646,9 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
             json.dumps({"scope": 1}),
             json.dumps({"scope_check": {"team_said_out_of_scope": True}}),
             json.dumps({"scope_check": {"excluded_scopes": "   "}}),
+            json.dumps({"scope_check": {"excluded_scopes": {}}}),
+            json.dumps({"scope_check": {"excluded_scopes": {"SLAPP": " "}}}),
+            json.dumps({"scope_check": {"excluded_scopes": ["SLAPP"]}}),
             json.dumps({"scope_check": "DIP"}),
         ):
             with self.subTest(response=response):
