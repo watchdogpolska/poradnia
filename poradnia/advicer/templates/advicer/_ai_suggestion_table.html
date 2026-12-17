@@ -1,6 +1,6 @@
 {% load i18n %}
 <div id="advice-ai-table-wrap">
-{% with excluded_scopes=object.ai_tags_request.excluded_scopes %}
+{% with excluded_scopes=object.ai_tags_request.excluded_scopes excluded_scope_reasons=object.ai_tags_request.excluded_scope_reasons %}
 {% with issues_helpers=object.ai_issues_helpers area_helpers=object.ai_area_helpers person_kind_helpers=object.ai_person_kind_helpers institution_kind_helpers=object.ai_institution_kind_helpers %}
 {% trans 'Issues' as issues_label %}{% trans 'Area' as area_label %}{% trans 'Kind of person' as person_kind_label %}{% trans 'Kind of istitution' as institution_kind_label %}
 <table class="table">
@@ -67,7 +67,7 @@
             <td>{{ object.scope | default:"---" }}</td>
             <td{% if object.ai_tags_request.rejected_at %} class="text-muted ai-suggestion-rejected" title="{{ object.ai_tags_request.rejection_reason }}"{% endif %}>
                 {{ object.ai_scope|default:"---" }}
-                {% if excluded_scopes %}
+                {% if excluded_scopes or excluded_scope_reasons %}
                 <button
                     type="button"
                     class="btn btn-sm btn-default align-middle"
@@ -171,7 +171,7 @@
 
     </tbody>
 </table>
-{% if excluded_scopes %}
+{% if excluded_scopes or excluded_scope_reasons %}
 <div
     class="modal fade"
     id="aiScopeReasonModal"
@@ -201,7 +201,15 @@
                     <em>{% trans 'Excluded scopes' %}</em>
                     <span class="badge text-bg-secondary">AI</span>
                 </p>
+                {% if excluded_scope_reasons %}
+                <ul class="border rounded p-3 ps-4 mb-0 bg-body-secondary" style="word-break: break-word;">
+                    {% for scope_name, reason in excluded_scope_reasons %}
+                    <li{% if not forloop.last %} class="mb-2"{% endif %}><strong>{{ scope_name }}</strong> — {{ reason }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
                 <div class="border rounded p-3 bg-body-secondary" style="white-space: pre-wrap; word-break: break-word;">{{ excluded_scopes }}</div>
+                {% endif %}
             </div>
         </div>
     </div>

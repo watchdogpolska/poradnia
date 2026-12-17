@@ -366,6 +366,14 @@ class Advice(models.Model):
         return reverse("advicer:detail", kwargs={"pk": self.pk})
 
     def render_advice_link(self):
+        # Soft-deleted advice is still listed (advice table "V." filter, case
+        # pages) but AdviceDetail only serves visible rows, so a link would 404.
+        if not self.visible:
+            return format_html(
+                '{} <span class="text-body-secondary">({})</span>',
+                str(self),
+                _("deleted"),
+            )
         url = self.get_absolute_url()
         return format_html('<a href="{}">{}</a>', url, str(self))
 

@@ -648,6 +648,20 @@ class Case(models.Model):
                 actor=actor, user_qs=self.get_users_with_perms(), verb="closed"
             )
 
+    def reopen(self, actor):
+        if self.status != self.STATUS.closed:
+            return
+
+        self.update_status(reopen=True, save=False)
+        # has_team() misses group-only grants. A manual reopen must not
+        # release the case for assignment by anyone with can_assign.
+        if self.status == self.STATUS.free:
+            self.status = self.STATUS.moderated
+        self.modified_by = actor
+        self.save(
+            update_fields=["status", "status_changed", "modified_by", "modified_on"]
+        )
+
     def get_next_for_user(self, user, **kwargs):
         return self.get_next_or_prev_for_user(is_next=True, user=user)
 

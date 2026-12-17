@@ -1,6 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 from django.core.cache import cache
+from django.db.models import QuerySet
 from django.test import TestCase, override_settings
 
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
@@ -88,6 +89,42 @@ class LetterUpdateAttachmentsTextContentTestCase(TestCase):
         self.assertEqual(result["attachments_failed"], 1)
         self.assertEqual(result["updated_attachment_pks"], [ok.pk])
         self.assertEqual(result["failed_attachment_pks"], [bad.pk])
+
+    def test_does_not_hold_db_cursor_open_across_attachment_updates(self, _conn):
+        # Regression: a slow file-to-text request lets close_old_connections()
+        # drop the connection mid-loop, so an open .iterator() cursor then
+        # failed with OperationalError(2006). Rows must be fetched up front.
+        letter = LetterFactory()
+        AttachmentFactory.create_batch(2, letter=letter)
+
+        with (
+            patch.object(
+                QuerySet, "iterator", side_effect=AssertionError("iterator used")
+            ),
+            patch.object(Attachment, "update_text_content", return_value=True),
+        ):
+            result = letter.update_attachments_text_content()
+
+        self.assertEqual(result["attachments_updated"], 2)
+
+    def test_skips_attachment_deleted_during_run(self, _conn):
+        letter = LetterFactory()
+        first = AttachmentFactory(letter=letter)
+        second = AttachmentFactory(letter=letter)
+
+        def fake_update(attachment):
+            Attachment.objects.filter(pk=second.pk).delete()
+            return True
+
+        with patch.object(
+            Attachment, "update_text_content", autospec=True, side_effect=fake_update
+        ) as update:
+            result = letter.update_attachments_text_content()
+
+        self.assertEqual(update.call_count, 1)
+        self.assertEqual(result["attachments_total"], 2)
+        self.assertEqual(result["updated_attachment_pks"], [first.pk])
+        self.assertEqual(result["failed_attachment_pks"], [])
 
     def test_no_attachments(self, _conn):
         result = LetterFactory().update_attachments_text_content()
