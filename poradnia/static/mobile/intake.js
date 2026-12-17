@@ -85,8 +85,11 @@ if (picker) {
           const remove = document.createElement("button");
           remove.type = "button";
           remove.className = "mobile-file-remove";
-          remove.textContent = "Usuń";
-          remove.setAttribute("aria-label", `Usuń plik ${file.name}`);
+          remove.textContent = picker.dataset.remove;
+          remove.setAttribute(
+            "aria-label",
+            `${picker.dataset.removeFile} ${file.name}`,
+          );
           remove.addEventListener("click", () => {
             selected.splice(index, 1);
             syncFiles();

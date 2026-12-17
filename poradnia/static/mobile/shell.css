@@ -247,8 +247,7 @@
 .landing-footer nav {
   display: flex;
   align-items: center;
-  white-space: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
   gap: 0 clamp(0.35rem, 1.65vw, 1rem);
 }
 
@@ -260,7 +259,7 @@
   display: none;
 }
 
-/* The five footer controls share a row, with short labels on small screens. */
+/* Short labels keep the footer controls compact on small screens. */
 @media (width < 40rem) {
   .landing-footer {
     font-size: 0.8125rem;
@@ -291,32 +290,24 @@
   background: none;
 }
 
+/* Classes inside come from the footer shared with the desktop version. */
 .landing-footer-details {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.5rem;
-  margin-block: 0.5rem 1rem;
+  margin-block: 0.5rem 0;
   color: var(--landing-muted);
 }
 
-.landing-footer-details address {
-  font-style: normal;
-}
-
-.landing-footer-details p {
-  margin: 0;
+.landing-footer-details .footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  margin-block-end: 1rem;
 }
 
 .landing-footer-details a {
   display: inline;
 }
 
-.landing-sponsors {
-  margin-top: 1rem;
-  color: var(--landing-muted);
-}
-
-.landing-sponsors img {
+.landing-footer-details img {
   display: block;
   max-width: min(100%, 20rem);
   height: auto;
