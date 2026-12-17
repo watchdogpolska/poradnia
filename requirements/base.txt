@@ -44,7 +44,7 @@ icalendar==7.3.2
 html2text==2025.4.15
 
 openpyxl==3.1.5
-sentry-sdk==2.76.0
+sentry-sdk==3.1.0
 python-dateutil==4.0.0
 django-github-revision==0.0.3
 
