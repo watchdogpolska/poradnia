@@ -109,6 +109,10 @@ msgstr "Grupa uprawnień"
 msgid "Close"
 msgstr "Zamknij"
 
+#: poradnia/cases/templates/cases/case_detail.html:124
+msgid "Reopen"
+msgstr "Otwórz"
+
 #: poradnia/cases/forms.py:124
 msgid "Destination case"
 msgstr "Docelowa sprawa"

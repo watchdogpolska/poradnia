@@ -5,15 +5,18 @@ from ajax_datatable import AjaxDatatableView
 from dal import autocomplete
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
+from django.views import View
 from django.views.generic import TemplateView, UpdateView
 from django.views.generic.detail import DetailView
 from django_filters.views import FilterView
@@ -352,6 +355,21 @@ class CaseCloseView(RaisePermissionRequiredMixin, UserFormKwargsMixin, UpdateVie
             self.request, _('Successfully closed "%(object)s".') % {"object": obj}
         )
         return redirect(obj)
+
+
+class CaseReopenView(LoginRequiredMixin, View):
+    @transaction.atomic
+    def post(self, request, pk):
+        case = get_object_or_404(
+            Case.objects.for_user(request.user).select_for_update(), pk=pk
+        )
+        if not request.user.is_staff or not request.user.has_perm(
+            "cases.can_close_case", case
+        ):
+            raise PermissionDenied
+
+        case.reopen(actor=request.user)
+        return redirect(case)
 
 
 class CaseMergeView(RaisePermissionRequiredMixin, UserFormKwargsMixin, UpdateView):
