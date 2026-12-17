@@ -20,8 +20,8 @@ def alternate_interface_url(request):
     match = getattr(request, "resolver_match", None)
     view_name = match.view_name if match else ""
     kwargs = match.kwargs if match else {}
-    if view_name == "mobile:account_reset_password":
-        return f"{reverse('account_reset_password')}?widok=desktop"
+    if view_name in {"mobile:account_login", "mobile:account_reset_password"}:
+        return f"{reverse(view_name.removeprefix('mobile:'))}?widok=desktop"
     if is_account_settings_view(view_name) or (
         view_name == "account_login" and getattr(request, "mobile_account_page", False)
     ):
@@ -56,11 +56,9 @@ def alternate_interface_url(request):
         "cases:table": "mobile:cases",
         "mobile:new_case": "letters:add",
         "letters:add": "mobile:new_case",
-        "mobile:account_login": "account_login",
         "account_login": "mobile:account_login",
         "mobile:signup": "account_signup",
         "account_signup": "mobile:signup",
-        "mobile:account_reset_password": "account_reset_password",
         "account_reset_password": "mobile:account_reset_password",
         "privacy": "mobile:privacy",
         "mobile:privacy": "privacy",

@@ -18,8 +18,17 @@ def is_account_settings_view(name):
     }
 
 
+# Not pages of the desktop version: the accessibility mode switch redirects back
+# to the page it was used on, and Google sign-in may continue to an MFA page.
+LAYOUT_NEUTRAL_VIEWS = {"ui_mode_switch", "google_login", "google_callback"}
+
+
 class MobileAccountLayoutMiddleware:
-    """Keep the layout choice through allauth's own POSTs and redirects."""
+    """Keep the layout choice through allauth's own POSTs and redirects.
+
+    Account pages share their URLs between both versions, so the choice lives in
+    the session. Opening any other page of the desktop version ends it.
+    """
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -28,7 +37,8 @@ class MobileAccountLayoutMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view, args, kwargs):
-        name = request.resolver_match.view_name
+        match = request.resolver_match
+        name = match.view_name
         if name == "mobile:account_login":
             if not request.session.get("mobile_account_layout"):
                 request.session["mobile_account_layout"] = True
@@ -41,6 +51,12 @@ class MobileAccountLayoutMiddleware:
             request.mobile_account_page = request.session.get(
                 "mobile_account_layout", False
             )
+        elif (
+            match.url_name  # unnamed routes serve files (media, favicon), not pages
+            and match.namespace != "mobile"
+            and name not in LAYOUT_NEUTRAL_VIEWS
+        ):
+            request.session.pop("mobile_account_layout", None)
 
 
 class UiModeMiddleware:

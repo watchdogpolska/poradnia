@@ -133,6 +133,69 @@ class MobileAccountTests(TestCase):
         self.assertTrue(self.user.check_password("a-Very-Str0ng-Pass"))
 
 
+class MobileAccountLayoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.login_url = reverse("account_login")
+        self.password_url = reverse("account_change_password")
+
+    def assertMobile(self, response):
+        self.assertTemplateUsed(response, "mobile/account_manage.html")
+
+    def assertDesktop(self, response):
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateNotUsed(response, "mobile/shell.html")
+
+    def test_one_click_switches_mobile_login_to_desktop(self):
+        response = self.client.get(reverse("mobile:account_login"))
+        desktop_url = f"{self.login_url}?widok=desktop"
+        self.assertContains(response, f'href="{desktop_url}"')
+        self.assertDesktop(self.client.get(desktop_url))
+        self.assertDesktop(self.client.get(self.login_url))
+
+    def test_desktop_page_ends_mobile_layout(self):
+        for url in (reverse("home"), reverse("cases:list")):
+            with self.subTest(url=url):
+                self.client.get(reverse("mobile:account_login"))
+                self.assertMobile(self.client.get(self.login_url))
+                self.client.get(url)
+                self.assertDesktop(self.client.get(self.login_url))
+
+    def test_password_change_after_desktop_login_uses_desktop_layout(self):
+        user = UserFactory(password="a-Very-Str0ng-Pass")
+        EmailAddress.objects.create(
+            user=user, email=user.email, verified=True, primary=True
+        )
+        self.client.get(reverse("mobile:account_login"))
+        self.client.get(reverse("home"))
+        self.client.post(
+            self.login_url, {"login": user.username, "password": "a-Very-Str0ng-Pass"}
+        )
+        self.assertIn("_auth_user_id", self.client.session)
+        self.assertDesktop(self.client.get(self.password_url))
+
+    def test_accessibility_mode_switch_keeps_mobile_layout(self):
+        self.client.force_login(UserFactory())
+        self.assertMobile(self.client.get(f"{self.password_url}?widok=mobile"))
+        response = self.client.post(
+            reverse("ui_mode_switch"),
+            {"mode": "wcag", "next": self.password_url},
+            follow=True,
+        )
+        self.assertMobile(response)
+        self.assertContains(response, 'data-ui-mode="wcag"')
+
+    def test_google_sign_in_keeps_mobile_layout(self):
+        self.client.get(reverse("mobile:account_login"))
+        self.client.get(reverse("google_callback"))
+        self.assertMobile(self.client.get(self.login_url))
+
+    def test_mobile_layout_does_not_repeat_the_page_title(self):
+        response = self.client.get(f"{self.login_url}?widok=mobile")
+        title = re.search(r"<title>(.*?)</title>", response.content.decode(), re.S)
+        self.assertEqual(title[1].count("Zaloguj"), 1, title[1])
+
+
 @override_settings(TURNSTILE_ENABLE=False)
 class MobileSignupTests(TestCase):
     def setUp(self):
