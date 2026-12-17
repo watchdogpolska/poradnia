@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from django.middleware.gzip import GZipMiddleware
-
 from .ui_mode import UI_MODE_COOKIE_NAME, _ui_mode_var, resolve_ui_mode
 
 
@@ -43,18 +41,6 @@ class MobileAccountLayoutMiddleware:
             request.mobile_account_page = request.session.get(
                 "mobile_account_layout", False
             )
-
-
-class MobileHtmlCompressionMiddleware(GZipMiddleware):
-    """Compress mobile HTML without changing its cache policy."""
-
-    def process_response(self, request, response):
-        mobile = request.path_info.startswith("/mobile/") or getattr(
-            request, "mobile_account_page", False
-        )
-        if mobile and response.get("Content-Type", "").startswith("text/html"):
-            return super().process_response(request, response)
-        return response
 
 
 class UiModeMiddleware:
