@@ -1,0 +1,422 @@
+
+
+
+<!doctype html>
+<html data-ui-mode="normal" lang="pl" style="font-size: 90%">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <meta content="#a7192e" name="theme-color">
+    <title>Deklaracja dostępności - Poradnia</title>
+    <link href="/static/images/favicon-32x26.png" rel="icon">
+    <link href="/static/mobile/shell.min.css?v=1.10.4.deps" rel="stylesheet">
+    
+        <link href="/static/mobile/donation.min.css?v=1.10.4.deps" rel="stylesheet">
+    
+    <link href="/static/mobile/documents.min.css?v=1.10.4.deps" rel="stylesheet">
+    <script defer src="/static/mobile/form_drafts.min.js?v=1.10.4.deps"></script>
+    <script src="/static/mobile/drafts.min.js?v=1.10.4.deps" type="module"></script>
+    
+</head>
+<body class="mobile-landing" style="background-color: #d3e20040;">
+    <a class="landing-skip" href="#main-content">Przejdź do treści głównej</a>
+    <header class="landing-header">
+        <nav aria-label="Nawigacja główna" class="landing-frame landing-nav">
+            <a aria-label="Poradnia" class="landing-brand" href="/mobile/">
+                <span class="landing-mark"><img alt="" height="22" src="/static/mobile/brand-mark.webp" width="27"></span>
+                <span class="landing-brand-word">Poradnia</span>
+            </a>
+            
+                <a class="landing-account" href="/mobile/logowanie/">Zaloguj się</a>
+            
+        </nav>
+    </header>
+    <main id="main-content" tabindex="-1">
+        
+        
+    <article class="landing-frame mobile-intake-page mobile-document">
+        <a class="mobile-intake-back" href="/mobile/">← Wróć do Poradni</a>
+        <div class="mobile-intake-card">
+            
+<h1>Deklaracja dostępności</h1>
+<p>
+    Sieć Obywatelska Watchdog Polska zobowiązuje się zapewnić dostępność serwisu Poradnia
+    zgodnie z ustawą z dnia [DATE] r. o dostępności cyfrowej stron internetowych i
+    aplikacji mobilnych podmiotów publicznych. Oświadczenie w sprawie dostępności cyfrowej ma
+    zastosowanie do serwisu Poradnia.
+</p>
+
+<h2>Status pod względem zgodności z ustawą</h2>
+<p>
+    Serwis jest <strong>częściowo zgodny</strong> z ustawą o dostępności cyfrowej stron
+    internetowych i aplikacji mobilnych podmiotów publicznych z powodu niezgodności lub
+    wyłączeń wymienionych poniżej.
+</p>
+<p>
+    W wersji komputerowej serwis udostępnia dodatkowo <strong>Tryb dostępności (WCAG)</strong> - alternatywną wersję
+    tej samej strony, przygotowaną w pełnym zakresie pod kątem wytycznych WCAG 2.1 na poziomie
+    A i AA. Tryb dostępności zapewnia te same informacje, treści i funkcje co widok standardowy
+    i jest na bieżąco utrzymywany wraz z rozwojem serwisu - żadna nowa funkcja nie jest
+    wdrażana bez jej odpowiednika w Trybie dostępności. Osoby, których dotyczą niezgodności
+    widoku standardowego wskazane poniżej, mogą skorzystać z Trybu dostępności, aby korzystać z
+    serwisu w sposób w pełni zgodny z wytycznymi WCAG.
+</p>
+
+
+<h3>Dostępność wersji mobilnej</h3>
+<p>
+    Mobilna Poradnia ma osobny układ. Przycisk <strong>Tryb dostępności</strong> w stopce
+    zwiększa kontrast tekstu, tła i obramowań. To ustawienie jest wspólne z Trybem dostępności
+    (WCAG) wersji klasycznej: włączenie go w jednej wersji włącza go także w drugiej. Wybór
+    jest zapamiętywany w przeglądarce.
+    W stopce możesz też wybrać <strong>Wariant klasyczny</strong>.
+</p>
+<p>
+    Zdjęcia można wyświetlić bezpośrednio na stronie. Dokumenty PDF otwierają się w czytniku
+    urządzenia lub można je pobrać. Eksport sprawy w formacie Markdown można otworzyć jako
+    zwykły tekst lub pobrać.
+</p>
+<p>Wyniki audytu opisane poniżej dotyczą widoków objętych tym audytem. Osobny układ mobilny nie był objęty tą oceną.</p>
+
+
+<h3>Niezgodności i wyłączenia widoku standardowego</h3>
+<p>
+    Poniższa lista zawiera podstawowe niezgodności i wyłączenia, które dotyczą 
+    <strong>widoku standardowego</strong> (poza Trybem dostępności) i powstała na podstawie
+    automatycznego (axe-core, html-validate) audytu dostępności serwisu:
+</p>
+<div aria-label="Lista niezgodności z WCAG" class="table-responsive" role="region" tabindex="0">
+<table class="table table-condensed">
+    <caption class="visually-hidden">Lista niezgodności z WCAG 2.1 w widoku standardowym</caption>
+    <thead>
+    <tr>
+        <th scope="col">Kryterium WCAG</th>
+        <th scope="col">Opis niezgodności</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td>1.1.1 Treść nietekstowa</td><td>Ikony z podpowiedzią (tooltip) otrzymują od biblioteki interfejsu nazwę dostępną bez odpowiedniej roli, przez co technologie asystujące mogą je błędnie zinterpretować.</td></tr>
+    <tr><td>1.3.1 Informacje i relacje</td><td>Nieprawidłowa struktura ARIA w tabelach list (komponent DataTables).</td></tr>
+    <tr><td>1.4.3 Kontrast (minimalny)</td><td>Część tekstów (m.in. stopka, przycisk powiadomienia o zbiórce) nie osiąga minimalnego wymaganego kontrastu.</td></tr>
+    <tr><td>1.4.11 Kontrast elementów nietekstowych</td><td>Obramowanie i obrys fokusu jednego z wariantów przycisków nie osiąga minimalnego wymaganego kontrastu.</td></tr>
+    <tr><td>2.1.1 Klawiatura</td><td>Jedno z okien modalnych (podgląd treści załącznika) nie zamyka się klawiszem Escape.</td></tr>
+    <tr><td>2.4.1 Możliwość pominięcia bloków</td><td>Brak linku "przejdź do treści głównej" oraz brak elementów nawigacyjnych (landmarks) w widoku standardowym.</td></tr>
+    <tr><td>2.4.3 Kolejność fokusu</td><td>Wyskakujące okno ze zbiórką jest pierwszym elementem w kolejności fokusu na każdej stronie; wspomniane okno modalne pozwala fokusowi wyjść poza siebie.</td></tr>
+    <tr><td>2.5.8 Rozmiar celu (minimalny)</td><td>Kontrolki sortowania kolumn w listach (komponent DataTables) są mniejsze niż wymagane 24x24 px.</td></tr>
+    <tr><td>4.1.2 Nazwa, rola, wartość</td><td>Wynika z niezgodności wymienionych powyżej (ikony z podpowiedzią, struktura ARIA tabel list).</td></tr>
+    <tr><td>4.1.3 Komunikaty o stanie</td><td>Komunikaty systemowe (np. potwierdzenia zapisania formularza) nie są ogłaszane technologiom asystującym (brak odpowiedniego regionu "live").</td></tr>
+    <tr><td>EN 301 549, klauzula 10 (dokumenty nieobsługiwane przez sieć)</td><td>Część dokumentów załączanych do pism nie jest przygotowana jako dokument dostępny (brak odpowiedniego tagowania struktury dokumentu PDF).</td></tr>
+    </tbody>
+</table>
+</div>
+<p>
+    Pozostałe kryteria WCAG 2.1 A/AA nie zostały jeszcze poddane pełnej ocenie manualnej
+    (w szczególności testom z użyciem czytników ekranu, testom powiększenia 200% i testom
+    responsywności w szerokości 320 px) - ocena objęła dotychczas testy automatyczne
+    (axe-core, html-validate) oraz skryptowy przegląd nawigacji klawiaturą i zarządzania
+    fokusem na próbie stron reprezentatywnej dla wszystkich głównych typów widoków, ról i
+    stanów serwisu. Pełny przegląd z użyciem technologii asystujących jest planowany na
+    <strong>
+        [DO UZUPEŁNIENIA: termin kolejnego przeglądu]
+    </strong>.
+</p>
+
+<h2>Jak włączyć Tryb dostępności (WCAG)</h2>
+
+<p>
+    W wersji mobilnej przycisk <strong>Tryb dostępności</strong> znajduje się w stopce każdej
+    strony. Gdy tryb jest włączony, przycisk jest oznaczony znakiem ✓. Ponowne naciśnięcie
+    przywraca widok standardowy. Wybrany tryb jest zapamiętywany w przeglądarce i obowiązuje
+    także w wersji klasycznej.
+</p>
+
+<p>
+    Serwis celowo nie udostępnia własnych przycisków zmiany rozmiaru czcionki (np. "A", "A+",
+    "A++"), znanych z niektórych stron administracji publicznej. Zamiast tego spełnienie
+    kryterium WCAG 1.4.4 (Zmiana rozmiaru tekstu) opiera się na natywnym powiększaniu strony w
+    przeglądarce (np. <kbd>Ctrl</kbd> + <kbd>+</kbd>/<kbd>-</kbd>, gest szczypania na urządzeniach
+    dotykowych lub opcja powiększenia w menu przeglądarki) - mechanizm ten skaluje całą stronę, a
+    nie tylko tekst, jest w pełni dostępny z klawiatury i nie wymaga dodatkowej, niestandardowej
+    logiki po stronie serwisu. Z tego samego powodu nie ma osobnego przycisku "wysoki kontrast":
+    poprawki kontrastu kolorów wynikające z audytu (m.in. kolor odnośników, obramowania
+    przycisków, tła znaczników) są częścią tego samego Trybu dostępności opisanego powyżej, więc
+    włączenie jednego przełącznika wystarcza, by uzyskać zgodny z WCAG kontrast. Osoby
+    potrzebujące jeszcze silniejszego kontrastu mogą dodatkowo skorzystać z trybu wysokiego
+    kontrastu dostępnego na poziomie systemu operacyjnego lub przeglądarki (np. Tryb wysokiego
+    kontrastu w systemie Windows, funkcja "Zwiększ kontrast" w systemie macOS albo tryb czytnika
+    w przeglądarce) - działa on niezależnie od ustawień samego serwisu.
+</p>
+
+<h2>Zgodność wymagań w trybie dostępności</h2>
+<p>
+    Poniższa tabela przedstawia status zgodności z poszczególnymi kryteriami WCAG 2.1 (poziom
+    A i AA) oraz dodatkowo ocenianymi kryteriami WCAG 2.2 (poziom AA) <strong>w Trybie
+    dostępności</strong>, ustalony na podstawie tego samego audytu dostępności, co lista w
+    poprzedniej sekcji. Status "Zgodne" oznacza brak naruszeń wykrytych w ramach
+    przeprowadzonych testów automatycznych (axe-core, html-validate) oraz skryptowego
+    przeglądu nawigacji klawiaturą i zarządzania fokusem na próbie 45 stron, ról i stanów
+    serwisu - nie jest to niezależna certyfikacja ani potwierdzenie zgodności w każdym
+    możliwym przypadku użycia.
+</p>
+<div aria-label="Status zgodności z WCAG" class="table-responsive" role="region" tabindex="0">
+<table class="table table-condensed">
+    <caption class="visually-hidden">Status zgodności z WCAG 2.1 i WCAG 2.2 w Trybie dostępności</caption>
+    <thead>
+    <tr>
+        <th scope="col">Kryterium WCAG</th>
+        <th scope="col">Status zgodności</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr><td>1.1.1 Treść nietekstowa</td><td>Zgodne</td></tr>
+    <tr><td>1.2.1 Tylko audio i tylko wideo (nagranie)</td><td>Nie dotyczy (serwis nie zawiera żadnych nagrań audio ani wideo)</td></tr>
+    <tr><td>1.2.2 Napisy rozszerzone (nagranie)</td><td>Nie dotyczy (brak nagrań wideo, które wymagałyby napisów)</td></tr>
+    <tr><td>1.2.3 Audiodeskrypcja lub alternatywa dla mediów (nagranie)</td><td>Nie dotyczy (brak nagrań wideo, które wymagałyby audiodeskrypcji)</td></tr>
+    <tr><td>1.2.4 Napisy rozszerzone (na żywo)</td><td>Wyłączone z zakresu ustawy</td></tr>
+    <tr><td>1.2.5 Audiodeskrypcja (nagranie)</td><td>Nie dotyczy (brak nagrań wideo)</td></tr>
+    <tr><td>1.3.1 Informacje i relacje</td><td>Zgodne</td></tr>
+    <tr><td>1.3.2 Zrozumiała kolejność</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.3.3 Właściwości sensoryczne</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.3.4 Orientacja ekranu</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.3.5 Określenie pożądanej wartości</td><td>Zgodne</td></tr>
+    <tr><td>1.4.1 Użycie koloru</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.4.2 Kontrola odtwarzania dźwięku</td><td>Nie dotyczy (żadna strona nie odtwarza dźwięku automatycznie ani w inny sposób)</td></tr>
+    <tr><td>1.4.3 Kontrast (minimalny)</td><td>Zgodne</td></tr>
+    <tr><td>1.4.4 Zmiana rozmiaru tekstu</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.4.5 Obrazy tekstu</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.4.10 Zawijanie tekstu (Reflow)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.4.11 Kontrast elementów nietekstowych</td><td>Zgodne</td></tr>
+    <tr><td>1.4.12 Odstępy w tekście</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>1.4.13 Treść spod kursora lub fokusu</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>2.1.1 Klawiatura</td><td>Zgodne</td></tr>
+    <tr><td>2.1.2 Żadnych pułapek na klawiaturę</td><td>Zgodne</td></tr>
+    <tr><td>2.1.4 Jednoliterowe skróty klawiszowe</td><td>Zgodne</td></tr>
+    <tr><td>2.2.1 Czas (dostosowanie czasu)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>2.2.2 Pauza, zatrzymanie, ukrycie</td><td>Zgodne</td></tr>
+    <tr><td>2.3.1 Trzy błyski lub wartości poniżej progu</td><td>Zgodne</td></tr>
+    <tr><td>2.4.1 Możliwość pominięcia bloków</td><td>Zgodne</td></tr>
+    <tr><td>2.4.2 Tytuł strony</td><td>Zgodne</td></tr>
+    <tr><td>2.4.3 Kolejność fokusu</td><td>Niezgodne (częściowo - okno z powiadomieniem o zbiórce pozostaje pierwszym elementem w kolejności fokusu)</td></tr>
+    <tr><td>2.4.4 Cel linku (w kontekście)</td><td>Zgodne</td></tr>
+    <tr><td>2.4.5 Wiele sposobów</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>2.4.6 Nagłówki i etykiety</td><td>Zgodne</td></tr>
+    <tr><td>2.4.7 Widoczny fokus</td><td>Zgodne</td></tr>
+    <tr><td>2.4.11 Widoczność fokusu (minimalna) (WCAG 2.2)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>2.5.1 Gesty związane z wskazywaniem</td><td>Nie dotyczy (obsługa opiera się wyłącznie na pojedynczym kliknięciu/dotknięciu, bez gestów wielopunktowych ani opartych na ścieżce ruchu)</td></tr>
+    <tr><td>2.5.2 Rezygnacja ze wskazania</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>2.5.3 Etykieta w nazwie</td><td>Zgodne</td></tr>
+    <tr><td>2.5.4 Uruchamianie przez ruch</td><td>Nie dotyczy (serwis nie udostępnia żadnych funkcji uruchamianych ruchem urządzenia, np. potrząśnięciem lub przechyleniem)</td></tr>
+    <tr><td>2.5.7 Ruchy związane z przeciąganiem (WCAG 2.2)</td><td>Nie dotyczy (jedyny mechanizm przypominający przeciąganie - upuszczenie pliku z systemu operacyjnego na pole załączników - nie jest objęty tym kryterium, które dotyczy przeciągania zainicjowanego w treści strony, a nie poza nią; dodatkowo dostępny jest wybór pliku kliknięciem jako alternatywa)</td></tr>
+    <tr><td>2.5.8 Rozmiar celu (minimalny) (WCAG 2.2)</td><td>Niezgodne (częściowo - panel filtrów w widoku administracyjnym Django)</td></tr>
+    <tr><td>3.1.1 Język strony</td><td>Zgodne</td></tr>
+    <tr><td>3.1.2 Język fragmentu tekstu</td><td>Zgodne</td></tr>
+    <tr><td>3.2.1 Po otrzymaniu fokusu</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.2.2 Podczas wprowadzania danych</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.2.3 Konsekwentna nawigacja</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.2.4 Konsekwentna identyfikacja</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.2.6 Pomoc (WCAG 2.2)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.3.1 Identyfikacja błędu</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.3.2 Etykiety lub instrukcje</td><td>Zgodne</td></tr>
+    <tr><td>3.3.3 Sugestie korekty błędów</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.3.4 Zapobieganie błędom (kontekst prawny, finansowy, związany z danymi)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.3.7 Zbędne wprowadzanie danych (WCAG 2.2)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>3.3.8 Dostępne uwierzytelnianie (minimalne) (WCAG 2.2)</td><td>Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii asystujących.</td></tr>
+    <tr><td>4.1.1 Parsowanie kodu</td><td>Zgodne</td></tr>
+    <tr><td>4.1.2 Nazwa, rola, wartość</td><td>Niezgodne (częściowo - kontrolki sortowania w tabelach list (komponent DataTables) okresowo tracą atrybuty ARIA w trakcie wewnętrznego odświeżania biblioteki; złagodzone, lecz nie w pełni usunięte)</td></tr>
+    <tr><td>4.1.3 Komunikaty o stanie</td><td>Zgodne</td></tr>
+    <tr><td>EN 301 549, klauzula 10 (dokumenty nieobsługiwane przez sieć)</td><td>Niezgodne (niezależne od wybranego trybu wyświetlania strony)</td></tr>
+    </tbody>
+</table>
+</div>
+<p>
+    Nawet w Trybie dostępności pozostają elementy niezgodne: kolejność fokusu zakłóca
+    wyskakujące okno z powiadomieniem o zbiórce (2.4.3); kontrolki sortowania w
+    tabelach list (komponent DataTables) okresowo tracą i odzyskują atrybuty ARIA w rytmie
+    wewnętrznego odświeżania tej zewnętrznej biblioteki - złagodzone, lecz nie w pełni usunięte
+    (4.1.2); panel filtrów w widoku
+    administracyjnym Django nie spełnia minimalnego rozmiaru celu (2.5.8, kryterium WCAG 2.2); a
+    dostępność dokumentów załączanych do pism (klauzula 10 EN 301 549) nie zależy od wybranego
+    trybu wyświetlania strony i wymaga odrębnego procesu po stronie zespołu. Kryteria oznaczone
+    jako "Nie oceniono automatycznie - wymaga audytu ręcznego z użyciem technologii
+    asystujących" zostaną objęte pełnym przeglądem ręcznym, planowanym - tak jak w przypadku
+    widoku standardowego - na
+    <strong>
+        [DO UZUPEŁNIENIA: termin kolejnego przeglądu]
+    </strong>.
+</p>
+
+<h2>Przygotowanie deklaracji dostępności</h2>
+<p>
+    Deklarację sporządzono dnia: [DATETIME].<br>
+    Deklarację ostatnio poddano przeglądowi i aktualizacji dnia: [DATETIME].
+</p>
+<p>
+    Deklarację sporządzono na podstawie samooceny przeprowadzonej przez podmiot publiczny.
+    Ocenę dostępności przeprowadzono za pomocą testów automatycznych (axe-core w wersji 4.x
+    względem tagów WCAG 2.1 A/AA i WCAG 2.2 AA, reguł dostępności html-validate) oraz
+    skryptowego przeglądu nawigacji klawiaturą i zarządzania fokusem, na próbie 45 stron,
+    ról i stanów serwisu obejmującej wszystkie główne typy widoków i komponentów
+    współdzielonych.
+</p>
+
+<h2>Skróty klawiszowe</h2>
+<p>
+    Serwis nie posiada własnych, niestandardowych skrótów klawiszowych.
+</p>
+
+<h2>Informacje zwrotne i dane kontaktowe</h2>
+<p>
+    W przypadku problemów z dostępnością cyfrową serwisu prosimy o kontakt. Osobą kontaktową
+    jest
+    <strong>
+        [DO UZUPEŁNIENIA: imię i nazwisko osoby kontaktowej]
+    </strong>, adres e-mail:
+    <strong>
+        [DO UZUPEŁNIENIA: adres e-mail]
+    </strong>, telefon:
+    <strong>
+        [DO UZUPEŁNIENIA: numer telefonu]
+    </strong>. Tą samą drogą można składać wnioski o
+    udostępnienie informacji niedostępnej oraz żądania zapewnienia dostępności cyfrowej strony
+    internetowej, aplikacji mobilnej lub ich elementu.
+</p>
+<p>
+    Każdy ma prawo do wystąpienia z żądaniem zapewnienia dostępności cyfrowej strony
+    internetowej, aplikacji mobilnej lub jakiegoś ich elementu. Można także zażądać
+    udostępnienia informacji za pomocą alternatywnego sposobu dostępu, na przykład przez
+    odczytanie niedostępnego cyfrowo dokumentu, opisanie zawartości filmu bez audiodeskrypcji
+    itp. Żądanie powinno zawierać dane osoby zgłaszającej żądanie, wskazanie, o którą stronę
+    internetową lub aplikację mobilną chodzi oraz sposób kontaktu. Jeżeli osoba żądająca zgłasza
+    potrzebę otrzymania informacji za pomocą alternatywnego sposobu dostępu, powinna także
+    określić dogodny dla niej sposób przedstawienia tej informacji.
+</p>
+<p>
+    Podmiot publiczny powinien zrealizować żądanie niezwłocznie, nie później niż w ciągu
+    <strong>7 dni</strong> od dnia wystąpienia z żądaniem. Jeżeli dotrzymanie tego terminu nie
+    jest możliwe, podmiot publiczny niezwłocznie informuje o tym, kiedy realizacja żądania
+    będzie możliwa, przy czym termin ten nie może być dłuższy niż <strong>2 miesiące</strong>
+    od dnia wystąpienia z żądaniem.
+</p>
+
+<h2>Procedura odwoławcza</h2>
+<p>
+    Jeżeli zapewnienie dostępności cyfrowej nie jest możliwe, podmiot publiczny może zaproponować
+    alternatywny sposób dostępu do informacji. W przypadku, gdy podmiot publiczny odmówi
+    realizacji żądania zapewnienia dostępności lub alternatywnego sposobu dostępu do informacji,
+    a także gdy osoba żądająca nie jest zadowolona z udzielonej odpowiedzi, przysługuje jej
+    prawo do złożenia skargi do Rzecznika Praw Obywatelskich:
+    <strong>
+        [DO UZUPEŁNIENIA: adres strony Biura Rzecznika Praw Obywatelskich]
+    </strong>.
+</p>
+
+<h2>Dostępność architektoniczna</h2>
+
+<p><strong>[DO UZUPEŁNIENIA: opis dostępności architektonicznej budynku/siedziby - m.in.
+dostęp bez barier architektonicznych, winda, dostosowane toalety, miejsca parkingowe,
+możliwość wstępu z psem asystującym, dostępność tłumacza języka znaków]</strong></p>
+
+
+
+
+<h2>Dostępność alternatywna</h2>
+
+<p><strong>[DO UZUPEŁNIENIA: alternatywny sposób dostępu do pomocy prawnej dla osób, które nie
+mogą skorzystać z serwisu, np. numer telefonu lub adres, pod którym można uzyskać pomoc
+bez korzystania z serwisu internetowego]</strong></p>
+
+
+
+
+<h2>Aplikacje mobilne</h2>
+<p>
+    Podmiot nie udostępnia aplikacji mobilnych.
+</p>
+
+        </div>
+    </article>
+
+    </main>
+    <footer class="landing-frame landing-footer">
+        <nav aria-label="Informacje o poradni">
+            <a href="/mobile/strony/polityka-prywatnosci/">Prywatność</a>
+            <a href="/mobile/strony/deklaracja-dostepnosci/">Dostępność</a>
+            <a aria-label="O Watchdog Polska" href="https://siecobywatelska.pl/">
+                <span class="landing-footer-full">O Watchdog Polska</span>
+                <span class="landing-footer-short">Watchdog</span>
+            </a>
+            <form action="/ui-mode/" method="post">
+                <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]">
+                <input name="next" type="hidden" value="/mobile/strony/deklaracja-dostepnosci/">
+                
+                    <input name="mode" type="hidden" value="wcag">
+                
+                <button aria-pressed="false" title="Tryb dostępności (WCAG), wspólny z wersją klasyczną" type="submit">
+                    Tryb dostępności
+                </button>
+            </form>
+            <a aria-label="Wariant klasyczny" href="/strony/deklaracja-dostepnosci/">
+                <span class="landing-footer-full">Wariant klasyczny</span>
+                <span class="landing-footer-short">Klasyczny</span>
+            </a>
+        </nav>
+        <div class="landing-footer-details">
+            
+
+<div class="footer">
+    <div class="footer-right">Sieć Obywatelska - Watchdog Polska<br>
+        ul. Szpitalna 5/5<br>
+        00-031 Warszawa
+    </div>
+    <div class="footer-left">
+        silnik: <a href="http://jawne.info.pl">jawne.info.pl</a> |
+        [VERSION] |
+        <a href="https://github.com/watchdogpolska/poradnia">
+            <i class="fab fa-github"></i> GitHub</a> - <a href="https://github.com/watchdogpolska/poradnia/compare/[GITHUB_REVISION]...master">[GITHUB_REVISION]</a>
+    </div>
+    <div class="footer-center">Strona wykorzystuje cookies</div>
+</div>
+<div class="footer">
+        <div class="footer-center col-12 col-md-6 offset-md-3 col-lg-4 offset-lg-4">
+            
+                <img alt="" decoding="async" height="96" loading="lazy" sizes="(width <= 340px) calc(100vw - 1.25rem), 320px" src="/static/mobile/sponsor-banner-320.webp" srcset="/static/mobile/sponsor-banner-320.webp 320w, /static/mobile/sponsor-banner-600.webp 600w" width="320">
+                
+                Poradnia przygotowana została dzięki wsparciu programu Obywatele dla Demokracji,
+                finansowanego z Funduszy EOG.<br>
+            
+
+
+        </div>
+</div>
+
+        </div>
+    </footer>
+    
+        
+
+
+    <dialog aria-label="Wesprzyj naszą działalność" class="mobile-donation" data-dismiss-cookie="altPopupShown" data-donated-cookie="altAlreadyDonated" data-donation>
+        
+
+    <h1 class="h2">Wesprzyj naszą działalność!</h1>
+    <h2 class="h4">Wesprzyj działanie naszej poradni dobrowolną darowizną,<br>
+        którą wykorzystamy na rzecz ochrony prawa do informacji.</h2>
+    <h3><a href="https://siecobywatelska.pl/wspieraj" target="_blank">Przekaż darowiznę</a></h3>
+    <h4>Każda kwota ma znaczenie!</h4>
+
+
+
+
+
+        <form class="mobile-donation-actions" method="dialog">
+            
+            <button autofocus class="mobile-donation-close" type="submit">Zamknij</button>
+        </form>
+    </dialog>
+<script src="/static/mobile/donation.min.js?v=1.10.4.deps" type="module"></script>
+
+    
+    
+    
+</body>
+</html>

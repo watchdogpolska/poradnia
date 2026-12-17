@@ -1,0 +1,156 @@
+<!DOCTYPE html><html data-ui-mode="normal" lang="pl" style="font-size: 90%"><head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1" name="viewport">
+    <meta content="#a7192e" name="theme-color">
+    <title>Dodaj sygnaturę – Poradnia</title>
+    <link href="/static/images/favicon-32x26.png" rel="icon">
+    <link href="/static/mobile/shell.min.css?v=1.10.4.deps" rel="stylesheet">
+    
+        <link href="/static/mobile/donation.min.css?v=1.10.4.deps" rel="stylesheet">
+    
+    <link href="/static/mobile/forms.min.css?v=1.10.4.deps" rel="stylesheet">
+    <script defer="" src="/static/mobile/form_drafts.min.js?v=1.10.4.deps"></script>
+    <script src="/static/mobile/drafts.min.js?v=1.10.4.deps" type="module"></script>
+    
+    <script src="/static/mobile/intake.min.js?v=1.10.4.deps" type="module"></script>
+
+<style type="text/css">
+  *, *::before, *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    caret-color: transparent !important;
+    scroll-behavior: auto !important;
+  }
+</style></head>
+<body class="mobile-landing" style="background-color: #d3e20040;">
+    <a class="landing-skip" href="#main-content">Przejdź do treści głównej</a>
+    <header class="landing-header">
+        <nav aria-label="Nawigacja główna" class="landing-frame landing-nav">
+            <a aria-label="Poradnia" class="landing-brand" href="/mobile/">
+                <span class="landing-mark"><img alt="" height="22" src="/static/mobile/brand-mark.webp" width="27"></span>
+                <span class="landing-brand-word">Poradnia</span>
+            </a>
+            
+                <div class="landing-account-links">
+                    <a class="landing-account" href="/mobile/sprawy/">Moje sprawy</a>
+                    <a class="landing-account" href="/mobile/profil/">Profil</a>
+                </div>
+            
+        </nav>
+    </header>
+    <main id="main-content" tabindex="-1">
+        
+        
+<div class="landing-frame mobile-intake-page">
+    <a class="mobile-intake-back" href="/mobile/sprawy/sprawa-1/">← Wróć do sprawy</a>
+    <header class="mobile-intake-heading">
+        <h1>Dodaj sygnaturę sądową</h1>
+        <p>Wniosek o udostępnienie rejestru umów</p>
+    </header>
+    <div class="mobile-intake-card" data-mobile-intake="">
+        <form method="post">
+            <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]">
+            
+
+
+            
+
+<div class="mb-3" id="div_id_court"> <label class="form-label" for="id_court">
+                Sąd
+            </label> <select class="select form-select" id="id_court" name="court"> <option selected="" value="">---------</option> <option value="1">Wojewódzki Sąd Administracyjny w Warszawie</option>
+
+</select> </div> <div class="mb-3" id="div_id_signature"> <label class="form-label requiredField" for="id_signature">
+                Signature<span class="asteriskField">*</span> </label> <input aria-describedby="id_signature_helptext" class="textinput form-control" id="id_signature" maxlength="50" name="signature" required="" type="text"> <div class="form-text" id="id_signature_helptext">Sygnatura sądowa</div> </div>
+
+            <button class="landing-primary" type="submit">Zapisz sygnaturę</button>
+        </form>
+    </div>
+</div>
+
+    </main>
+    <footer class="landing-frame landing-footer">
+        <nav aria-label="Informacje o poradni">
+            <a href="/mobile/strony/polityka-prywatnosci/">Prywatność</a>
+            <a href="/mobile/strony/deklaracja-dostepnosci/">Dostępność</a>
+            <a aria-label="O Watchdog Polska" href="https://siecobywatelska.pl/">
+                <span class="landing-footer-full">O Watchdog Polska</span>
+                <span class="landing-footer-short">Watchdog</span>
+            </a>
+            <form action="/ui-mode/" method="post">
+                <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]">
+                <input name="next" type="hidden" value="/mobile/sprawy/sprawa-1/sygnatura/">
+                
+                    <input name="mode" type="hidden" value="wcag">
+                
+                <button aria-pressed="false" title="Tryb dostępności (WCAG), wspólny z wersją klasyczną" type="submit">
+                    Tryb dostępności
+                </button>
+            </form>
+            <a aria-label="Wariant klasyczny" href="/sprawy/sprawa-1/">
+                <span class="landing-footer-full">Wariant klasyczny</span>
+                <span class="landing-footer-short">Klasyczny</span>
+            </a>
+        </nav>
+        <div class="landing-footer-details">
+            
+
+<div class="footer">
+    <div class="footer-right">Sieć Obywatelska - Watchdog Polska<br>
+        ul. Szpitalna 5/5<br>
+        00-031 Warszawa
+    </div>
+    <div class="footer-left">
+        silnik: <a href="http://jawne.info.pl">jawne.info.pl</a> |
+        [VERSION] |
+        <a href="https://github.com/watchdogpolska/poradnia">
+            <i class="fab fa-github"></i> GitHub</a> - <a href="https://github.com/watchdogpolska/poradnia/compare/[GITHUB_REVISION]...master">[GITHUB_REVISION]</a>
+    </div>
+    <div class="footer-center">Strona wykorzystuje cookies</div>
+</div>
+<div class="footer">
+        <div class="footer-center col-12 col-md-6 offset-md-3 col-lg-4 offset-lg-4">
+            
+                <img alt="" decoding="async" height="96" loading="lazy" sizes="(width &lt;= 340px) calc(100vw - 1.25rem), 320px" src="/static/mobile/sponsor-banner-320.webp" srcset="/static/mobile/sponsor-banner-320.webp 320w, /static/mobile/sponsor-banner-600.webp 600w" width="320">
+                
+                Poradnia przygotowana została dzięki wsparciu programu Obywatele dla Demokracji,
+                finansowanego z Funduszy EOG.<br>
+            
+
+
+        </div>
+</div>
+
+        </div>
+    </footer>
+    
+        
+
+
+    <dialog aria-label="Wesprzyj naszą działalność" class="mobile-donation" data-dismiss-cookie="altPopupShown" data-donated-cookie="altAlreadyDonated" data-donation="">
+        
+
+    <h1 class="h2">Wesprzyj naszą działalność!</h1>
+    <h2 class="h4">Wesprzyj działanie naszej poradni dobrowolną darowizną,<br>
+        którą wykorzystamy na rzecz ochrony prawa do informacji.</h2>
+    <h3><a href="https://siecobywatelska.pl/wspieraj" target="_blank">Przekaż darowiznę</a></h3>
+    <h4>Każda kwota ma znaczenie!</h4>
+
+
+
+
+
+        <form class="mobile-donation-actions" method="dialog">
+            
+            <button autofocus="" class="mobile-donation-close" type="submit">Zamknij</button>
+        </form>
+    </dialog>
+<script src="/static/mobile/donation.min.js?v=1.10.4.deps" type="module"></script>
+
+    
+    
+    
+
+
+</body></html>
