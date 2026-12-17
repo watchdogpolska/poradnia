@@ -6,6 +6,7 @@ from django.db.models import Prefetch
 from django.http import HttpResponse
 from django.urls import reverse
 from django.utils.timezone import localdate, localtime
+from django.utils.translation import gettext as _
 
 from poradnia.letters.models import Attachment
 
@@ -32,9 +33,8 @@ class MobileCaseExportView(MobileCaseDetailView):
         response = HttpResponse(
             self.render_markdown(context), content_type=f"{mime_type}; charset=utf-8"
         )
-        response["Content-Disposition"] = (
-            f'{disposition}; filename="sprawa-{self.object.pk}.md"'
-        )
+        filename = _("case-%(pk)s.md") % {"pk": self.object.pk}
+        response["Content-Disposition"] = f'{disposition}; filename="{filename}"'
         response["X-Content-Type-Options"] = "nosniff"
         response["Cache-Control"] = "private, no-store"
         return response
@@ -42,10 +42,10 @@ class MobileCaseExportView(MobileCaseDetailView):
     def render_markdown(self, context):
         case = self.object
         title = escape(" ".join(case.name.split()))
-        parts = [f"# Sprawa #{case.pk} — {title}"]
+        parts = ["# " + _("Case #%(pk)s") % {"pk": case.pk} + f" — {title}"]
         signatures = context["court_signatures"]
         if signatures:
-            parts.append("## Sygnatury sądowe")
+            parts.append("## " + _("Court case numbers"))
             for entry in signatures:
                 details = (
                     f"{entry.signature} · {entry.court}"
@@ -64,10 +64,12 @@ class MobileCaseExportView(MobileCaseDetailView):
                         attachment.filename
                         for attachment in letter.attachment_set.all()
                     )
-                    parts.append("Załączniki:\n\n" + indent(filenames, "    "))
+                    parts.append(
+                        _("Case attachments:") + "\n\n" + indent(filenames, "    ")
+                    )
             elif record.event_id:
                 event = record.event
-                label = "Termin" if event.deadline else "Wydarzenie"
+                label = _("Case deadline") if event.deadline else _("Case event")
                 parts.append(f"## {label} — {localdate(event.time):%Y-%m-%d}")
                 parts.append(indent(event.text or "", "    "))
         frontmatter = yaml.safe_dump(

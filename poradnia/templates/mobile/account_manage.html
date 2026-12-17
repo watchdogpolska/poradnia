@@ -1,14 +1,14 @@
 {% extends "mobile/shell.html" %}
-{% load poradnia_tags %}
+{% load i18n poradnia_tags %}
 
-{% block title %}{% block head_title %}Konto{% endblock %} – Poradnia{% endblock %}
+{% block title %}{% block head_title %}{% trans 'Account' context 'mobile' %}{% endblock %} – Poradnia{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'account-manage.css' %}">{% endblock %}
 {% block main_content %}
     <div class="landing-frame mobile-intake-page">
         {% if request.user.is_authenticated %}
-            <a class="mobile-intake-back" href="{% url 'mobile:profile' %}">← Wróć do profilu</a>
+            <a class="mobile-intake-back" href="{% url 'mobile:profile' %}">← {% trans 'Back to profile' context 'mobile' %}</a>
         {% elif request.resolver_match.view_name != "account_login" %}
-            <a class="mobile-intake-back" href="{% url 'mobile:account_login' %}">← Wróć do logowania</a>
+            <a class="mobile-intake-back" href="{% url 'mobile:account_login' %}">← {% trans 'Back to sign in' context 'mobile' %}</a>
         {% endif %}
         <div class="mobile-intake-card mobile-account-management">
             {% block content %}{% endblock %}

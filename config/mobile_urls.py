@@ -4,6 +4,7 @@ from allauth.account.views import (
     PasswordResetView,
 )
 from django.urls import path, re_path, reverse_lazy
+from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 
 from poradnia.cases.views import MobileCaseDetailView, MobileCaseListView
@@ -98,9 +99,11 @@ urlpatterns = [
     path(
         "wyslano/",
         notice_view(
-            "Sprawdź pocztę",
-            "Na podany adres wyślemy instrukcję, jak dalej postąpić. "
-            "Jeśli wiadomość nie dotarła, sprawdź folder spam.",
+            _("Check your inbox"),
+            _(
+                "We will email you instructions on what to do next. "
+                "If the message has not arrived, check your spam folder."
+            ),
         ),
         name="submitted",
     ),
@@ -110,7 +113,7 @@ urlpatterns = [
             template_name="mobile/account.html",
             success_url=mobile_cases,
             extra_context=account_context(
-                "Zaloguj się", button="Zaloguj się", flow="login"
+                _("Sign in to Poradnia"), button=_("Sign in to Poradnia"), flow="login"
             ),
         ),
         name="account_login",
@@ -121,7 +124,9 @@ urlpatterns = [
             template_name="mobile/account.html",
             success_url=mobile_cases,
             extra_context=account_context(
-                "Załóż konto", button="Załóż konto", flow="signup"
+                _("Create a Poradnia account"),
+                button=_("Create a Poradnia account"),
+                flow="signup",
             ),
         ),
         name="signup",
@@ -129,8 +134,8 @@ urlpatterns = [
     path(
         "rejestracja/wyslano/",
         notice_view(
-            "Sprawdź pocztę",
-            "Otwórz wiadomość z Poradni i potwierdź swój adres e-mail.",
+            _("Check your inbox"),
+            _("Open the message from Poradnia and confirm your email address."),
         ),
         name="signup_sent",
     ),
@@ -139,7 +144,9 @@ urlpatterns = [
         ConfirmEmailView.as_view(
             template_name="mobile/account.html",
             extra_context=account_context(
-                "Potwierdź adres e-mail", button="Potwierdź adres", flow="confirm"
+                _("Confirm your email address"),
+                button=_("Confirm address"),
+                flow="confirm",
             ),
         ),
         name="confirm_email",
@@ -150,9 +157,9 @@ urlpatterns = [
             template_name="mobile/account.html",
             success_url=reverse_lazy("mobile:account_reset_password_done"),
             extra_context=account_context(
-                "Odzyskaj hasło",
-                intro="Podaj adres e-mail powiązany z kontem.",
-                button="Wyślij link do zmiany hasła",
+                _("Recover your password"),
+                intro=_("Enter the email address linked to your account."),
+                button=_("Send password reset link"),
             ),
         ),
         name="account_reset_password",
@@ -160,8 +167,11 @@ urlpatterns = [
     path(
         "haslo/wyslano/",
         notice_view(
-            "Sprawdź pocztę",
-            "Jeśli masz konto powiązane z tym adresem, otrzymasz link do zmiany hasła.",
+            _("Check your inbox"),
+            _(
+                "If an account is linked to this address, "
+                "you will receive a password reset link."
+            ),
         ),
         name="account_reset_password_done",
     ),
@@ -171,14 +181,17 @@ urlpatterns = [
             template_name="mobile/account.html",
             success_url=reverse_lazy("mobile:account_reset_password_from_key_done"),
             extra_context=account_context(
-                "Ustaw nowe hasło", button="Zapisz hasło", flow="reset"
+                _("Set a new password"), button=_("Save new password"), flow="reset"
             ),
         ),
         name="account_reset_password_from_key",
     ),
     path(
         "haslo/zmienione/",
-        notice_view("Hasło zostało zmienione", "Możesz zalogować się nowym hasłem."),
+        notice_view(
+            _("Your password has been changed"),
+            _("You can sign in with your new password."),
+        ),
         name="account_reset_password_from_key_done",
     ),
     path(
@@ -188,7 +201,7 @@ urlpatterns = [
             mobile_activation=True,
             success_url=mobile_login,
             extra_context=account_context(
-                "Nowy link aktywacyjny", button="Wyślij link aktywacyjny"
+                _("New activation link"), button=_("Send activation link")
             ),
         ),
         name="activate-resend",
@@ -199,9 +212,9 @@ urlpatterns = [
             template_name="mobile/account.html",
             success_url=mobile_cases,
             extra_context=account_context(
-                "Aktywuj konto",
-                intro="Ustaw hasło, aby zobaczyć swoją sprawę i odczytać odpowiedź.",
-                button="Aktywuj konto",
+                _("Activate your account"),
+                intro=_("Set a password to view your case and read the reply."),
+                button=_("Activate your account"),
                 flow="activate",
             ),
         ),

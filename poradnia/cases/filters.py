@@ -115,26 +115,26 @@ class UserCaseFilter(CrispyApplyFilterMixin, CaseFilterMixin, django_filters.Fil
 
 class MobileCaseFilter(UserCaseFilter):
     SORT_CHOICES = (
-        ("-created_on", "Najnowsze"),
-        ("created_on", "Najstarsze"),
-        ("-last_send", "Ostatnia odpowiedź"),
+        ("-created_on", _("Newest first")),
+        ("created_on", _("Oldest first")),
+        ("-last_send", _("Last reply")),
     )
     STATUS_CHOICES = (
-        ("open", "Otwarte"),
-        ("unassigned", "Nieprzydzielone"),
-        ("in_progress", "W toku"),
-        (Case.STATUS.closed, "Zamknięte"),
-        ("all", "Wszystkie"),
+        ("open", _("Open cases")),
+        ("unassigned", _("Unassigned cases")),
+        ("in_progress", _("Cases in progress")),
+        (Case.STATUS.closed, _("Closed cases")),
+        ("all", _("All cases")),
     )
-    name = django_filters.CharFilter(label="Temat sprawy", lookup_expr="icontains")
+    name = django_filters.CharFilter(label=_("Case subject"), lookup_expr="icontains")
     created_on = django_filters.DateRangeFilter(
-        label="Data zgłoszenia", empty_label="Dowolnie"
+        label=_("Submission date"), empty_label=_("Any time")
     )
     last_send = django_filters.DateRangeFilter(
-        label="Data odpowiedzi", empty_label="Dowolnie"
+        label=_("Reply date"), empty_label=_("Any time")
     )
     o = django_filters.OrderingFilter(
-        label="Sortowanie",
+        label=_("Sort order"),
         choices=SORT_CHOICES,
         empty_label=None,
         method="filter_order",

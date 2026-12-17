@@ -33,7 +33,9 @@ from django.utils import timezone
 from django.utils._os import safe_join
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django.views import View
 from django.views.generic import CreateView, TemplateView, UpdateView
 from django_filters.views import FilterView
@@ -89,16 +91,20 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if self.mobile_ui:
-            form.fields["name"].label = "Temat sprawy"
-            form.fields["name"].help_text = (
-                f"Maksymalnie {form.fields['name'].max_length} znaków. "
-                "Np. brak odpowiedzi na wniosek do urzędu."
-            )
-            form.fields["text"].label = "Opisz sprawę"
+            form.fields["name"].label = gettext("Case subject")
+            limit = form.fields["name"].max_length
+            form.fields["name"].help_text = ngettext(
+                "Maximum %(limit)d character. For example, no reply to a request "
+                "sent to a public office.",
+                "Maximum %(limit)d characters. For example, no reply to a request "
+                "sent to a public office.",
+                limit,
+            ) % {"limit": limit}
+            form.fields["text"].label = gettext("Describe your case")
             form.fields["text"].widget.attrs["rows"] = 6
             if "email_registration" in form.fields:
-                form.fields["email_registration"].help_text = (
-                    "Na ten adres wyślemy instrukcję, jak wrócić do sprawy."
+                form.fields["email_registration"].help_text = gettext(
+                    "We will email you instructions for returning to your case."
                 )
         return form
 
@@ -106,9 +112,9 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
         context = super().get_context_data(**kwargs)
         context.setdefault("attachments_form", AttachmentsFieldForm())
         if self.mobile_ui:
-            context["attachments_form"].fields[
-                "file_field"
-            ].label = "Dodaj załączniki (opcjonalnie)"
+            context["attachments_form"].fields["file_field"].label = gettext(
+                "Add attachments (optional)"
+            )
         # NewCaseForm's own crispy layout already embeds the dropzone
         # right after the "text" field - don't render it again at the
         # bottom of the form.
@@ -194,7 +200,7 @@ class LetterCreateView(
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         if self.mobile_ui:
-            form.fields["html"].label = "Treść odpowiedzi"
+            form.fields["html"].label = gettext("Reply text")
             editor = {
                 "menubar": False,
                 "toolbar": "undo redo | bold italic | bullist numlist | link",
@@ -214,9 +220,9 @@ class LetterCreateView(
         context.setdefault("attachments_form", AttachmentsFieldForm())
         if self.mobile_ui:
             context["attachments_form_embedded"] = True
-            context["attachments_form"].fields[
-                "file_field"
-            ].label = "Dodaj załączniki (opcjonalnie)"
+            context["attachments_form"].fields["file_field"].label = gettext(
+                "Add attachments (optional)"
+            )
         return context
 
     def form_valid(self, form):

@@ -18,7 +18,7 @@
                             <strong>{{ entry.address.email }}</strong>
                             <p class="email-address-status">
                                 {% if entry.address.primary %}{% trans "Primary" %} · {% endif %}
-                                {% if entry.address.verified %}Potwierdzony{% else %}Niepotwierdzony{% endif %}
+                                {% if entry.address.verified %}{% trans 'Verified' context 'mobile' %}{% else %}{% trans 'Unverified' context 'mobile' %}{% endif %}
                             </p>
                             {% if entry.can_make_primary or entry.can_remove or not entry.address.verified %}
                                 <form action="{% url 'account_email' %}" method="post" class="buttonHolder">
@@ -28,7 +28,7 @@
                                         <button class="secondaryAction" type="submit" name="action_primary">{% trans 'Make Primary' %}</button>
                                     {% endif %}
                                     {% if not entry.address.verified %}
-                                        <button class="secondaryAction" type="submit" name="action_send">{% if verification_by_code %}Wyślij kod potwierdzający{% else %}Wyślij link potwierdzający{% endif %}</button>
+                                        <button class="secondaryAction" type="submit" name="action_send">{% if verification_by_code %}{% trans 'Send verification code' context 'mobile' %}{% else %}{% trans 'Send verification link' context 'mobile' %}{% endif %}</button>
                                     {% endif %}
                                     {% if entry.can_remove %}
                                         <button class="primaryAction" type="submit" name="action_remove"

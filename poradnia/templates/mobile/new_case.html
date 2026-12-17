@@ -1,15 +1,16 @@
 {% extends "mobile/form_shell.html" %}
+{% load i18n %}
 
-{% block title %}Zgłoś sprawę – Poradnia{% endblock %}
+{% block title %}{% trans 'Submit a case' context 'mobile' %} – Poradnia{% endblock %}
 
 {% block content %}
     <div class="landing-frame mobile-intake-page">
         <a class="mobile-intake-back" href="{% url 'mobile:home' %}">
-            <span aria-hidden="true">←</span> Wróć do Poradni
+            <span aria-hidden="true">←</span> {% trans 'Back to Poradnia' context 'mobile' %}
         </a>
         <header class="mobile-intake-heading">
-            <h1>Zgłoś sprawę</h1>
-            <p class="mobile-new-case-intro">Opisz, co się stało, i napisz, w czym mamy Ci pomóc. Jeśli masz pisma, e-maile lub zdjęcia, możesz je dołączyć.</p>
+            <h1>{% trans 'Submit a case' context 'mobile' %}</h1>
+            <p class="mobile-new-case-intro">{% trans 'Describe what happened and tell us how we can help. You can attach letters, emails or photos.' %}</p>
         </header>
         <div class="mobile-intake-card" data-mobile-intake>
             {% include "mobile/letter_form_fields.html" with show_error_summary=True %}

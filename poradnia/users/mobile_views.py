@@ -11,6 +11,7 @@ from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils.translation import gettext_lazy as _
 from sorl.thumbnail import get_thumbnail
 
 from poradnia.records.models import Record
@@ -86,7 +87,7 @@ def mobile_avatar(request, user_pk, case_pk=None):
 
 class MobileProfileView(SuccessMessageMixin, UserUpdateView):
     template_name = "mobile/profile.html"
-    success_message = "Zapisano dane profilu."
+    success_message = _("Profile details saved.")
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)

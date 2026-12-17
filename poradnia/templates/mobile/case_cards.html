@@ -7,11 +7,11 @@
                     <span class="client-case-badges">
                         {% include "mobile/case_status.html" %}
                         {% if object.has_attachments %}
-                            <span class="client-case-attachments" title="Sprawa ma załączniki">{% include "mobile/paperclip.svg" %}<span class="mobile-sr-only">Sprawa ma załączniki</span></span>
+                            <span class="client-case-attachments" title="{% trans 'Case has attachments' context 'mobile' %}">{% include "mobile/paperclip.svg" %}<span class="mobile-sr-only">{% trans 'Case has attachments' context 'mobile' %}</span></span>
                         {% endif %}
                     </span>
                     {% if object.status != object.STATUS.free %}
-                        <span class="client-case-deadline">Termin: {% if object.deadline and request.user.is_staff or object.deadline.public %}<time datetime="{{ object.deadline.time|date:'Y-m-d' }}">{{ object.deadline.time|date:"d.m.Y" }}</time>{% else %}Nie wyznaczono{% endif %}</span>
+                        <span class="client-case-deadline">{% trans 'Deadline:' context 'mobile' %} {% if object.deadline and request.user.is_staff or object.deadline.public %}<time datetime="{{ object.deadline.time|date:'Y-m-d' }}">{{ object.deadline.time|date:"d.m.Y" }}</time>{% else %}{% trans 'Not set' context 'mobile' %}{% endif %}</span>
                     {% endif %}
                     <h2 class="client-case-title">{{ object.name|default:_("No title") }}</h2>
                 </div>
@@ -23,7 +23,7 @@
                     {% if object.status != object.STATUS.free %}
                         {% regroup object.caseuserobjectpermission_set.all|dictsort:"user_id" by user as team %}
                         {% if team %}
-                            <span>Zespół: {% for member in team %}{{ member.grouper.get_nicename }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                            <span>{% trans 'Team:' context 'mobile' %} {% for member in team %}{{ member.grouper.get_nicename }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
                         {% endif %}
                     {% endif %}
                     <span class="client-case-response">
@@ -31,7 +31,7 @@
                             {% trans 'Last response' %}
                             <time datetime="{{ object.last_send|date:'c' }}">{{ object.last_send|naturaltime }}</time>
                         {% else %}
-                            Czeka na odpowiedź
+                            {% trans 'Awaiting a reply' context 'mobile' %}
                         {% endif %}
                     </span>
                 </div>

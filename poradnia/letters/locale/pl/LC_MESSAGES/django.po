@@ -479,3 +479,36 @@ msgstr "Wyślij do klienta"
 
 #~ msgid "It doesn't make sense."
 #~ msgstr "To nie ma sensu."
+
+#: poradnia/letters/forms.py:216
+msgid "I agree to the processing of my data to handle my submission."
+msgstr "Zgadzam się na przetwarzanie moich danych w celu obsługi zgłoszenia."
+
+#: poradnia/letters/views/cbv.py:94
+msgid "Case subject"
+msgstr "Temat sprawy"
+
+#: poradnia/letters/views/cbv.py:103
+msgid "Describe your case"
+msgstr "Opisz sprawę"
+
+#: poradnia/letters/views/cbv.py:107
+msgid "We will email you instructions for returning to your case."
+msgstr "Na ten adres wyślemy instrukcję, jak wrócić do sprawy."
+
+#: poradnia/letters/views/cbv.py:116
+#: poradnia/letters/views/cbv.py:224
+msgid "Add attachments (optional)"
+msgstr "Dodaj załączniki (opcjonalnie)"
+
+#: poradnia/letters/views/cbv.py:203
+msgid "Reply text"
+msgstr "Treść odpowiedzi"
+
+#: poradnia/letters/views/cbv.py:97
+#, python-format
+msgid "Maximum %(limit)d character. For example, no reply to a request sent to a public office."
+msgid_plural "Maximum %(limit)d characters. For example, no reply to a request sent to a public office."
+msgstr[0] "Maksymalnie %(limit)d znak. Np. brak odpowiedzi na wniosek do urzędu."
+msgstr[1] "Maksymalnie %(limit)d znaki. Np. brak odpowiedzi na wniosek do urzędu."
+msgstr[2] "Maksymalnie %(limit)d znaków. Np. brak odpowiedzi na wniosek do urzędu."

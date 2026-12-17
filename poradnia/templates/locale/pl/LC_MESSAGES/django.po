@@ -587,3 +587,712 @@ msgstr "Brak pozycji."
 
 #~ msgid "Apply Filter"
 #~ msgstr "Zastosuj filtr"
+
+#: poradnia/templates/mobile/account.html:9
+#: poradnia/templates/mobile/account_manage.html:11
+msgctxt "mobile"
+msgid "Back to sign in"
+msgstr "Wróć do logowania"
+
+#: poradnia/templates/mobile/account.html:17
+msgid "This link is invalid, has expired or has already been used."
+msgstr "Ten link jest nieprawidłowy, wygasł lub został już użyty."
+
+#: poradnia/templates/mobile/account.html:19
+msgid "This activation link is invalid or has expired."
+msgstr "Ten link aktywacyjny jest nieprawidłowy lub wygasł."
+
+#: poradnia/templates/mobile/account.html:20
+#: poradnia/templates/mobile/account.html:23
+msgctxt "mobile"
+msgid "Request a new link"
+msgstr "Poproś o nowy link"
+
+#: poradnia/templates/mobile/account.html:22
+msgid "This password reset link is invalid or has expired."
+msgstr "Ten link do zmiany hasła jest nieprawidłowy lub wygasł."
+
+#: poradnia/templates/mobile/account.html:36
+msgctxt "mobile"
+msgid "Sign in with Google"
+msgstr "Zaloguj się przez Google"
+
+#: poradnia/templates/mobile/account.html:41
+msgid "Google sign-in is not configured in this environment."
+msgstr "Logowanie Google nie jest skonfigurowane w tym środowisku."
+
+#: poradnia/templates/mobile/account.html:43
+msgctxt "mobile"
+msgid "or use your email address"
+msgstr "lub użyj adresu e-mail"
+
+#: poradnia/templates/mobile/account.html:55
+#: poradnia/templates/account/password_change.html:22
+msgctxt "mobile"
+msgid "Forgot your password?"
+msgstr "Nie pamiętasz hasła?"
+
+#: poradnia/templates/mobile/account.html:60
+msgctxt "mobile"
+msgid "No account yet?"
+msgstr "Nie masz jeszcze konta?"
+
+#: poradnia/templates/mobile/account.html:60
+msgctxt "mobile"
+msgid "Create an account"
+msgstr "Załóż konto"
+
+#: poradnia/templates/mobile/account_manage.html:4
+msgctxt "mobile"
+msgid "Account"
+msgstr "Konto"
+
+#: poradnia/templates/mobile/account_manage.html:9
+msgctxt "mobile"
+msgid "Back to profile"
+msgstr "Wróć do profilu"
+
+#: poradnia/templates/mobile/attachment_preview.html:3
+msgctxt "mobile"
+msgid "Attachment preview"
+msgstr "Podgląd załącznika"
+
+#: poradnia/templates/mobile/attachment_preview.html:7
+#: poradnia/templates/mobile/court_case.html:7
+#: poradnia/templates/mobile/reply.html:7
+msgctxt "mobile"
+msgid "Back to case"
+msgstr "Wróć do sprawy"
+
+#: poradnia/templates/mobile/attachment_preview.html:14
+msgid "A preview is unavailable for this format. You can download the file."
+msgstr "Podgląd tego formatu jest niedostępny. Możesz pobrać plik."
+
+#: poradnia/templates/mobile/attachment_preview.html:18
+msgctxt "mobile"
+msgid "Open PDF"
+msgstr "Otwórz PDF"
+
+#: poradnia/templates/mobile/attachment_preview.html:20
+msgctxt "mobile"
+msgid "Open Markdown"
+msgstr "Otwórz Markdown"
+
+#: poradnia/templates/mobile/attachment_preview.html:22
+msgctxt "mobile"
+msgid "Download attachment"
+msgstr "Pobierz załącznik"
+
+#: poradnia/templates/mobile/attachment_preview.html:26
+msgctxt "mobile"
+msgid "Attachment text"
+msgstr "Tekst załącznika"
+
+#: poradnia/templates/mobile/attachments.html:4
+msgctxt "mobile"
+msgid "Remove"
+msgstr "Usuń"
+
+#: poradnia/templates/mobile/attachments.html:4
+msgctxt "mobile"
+msgid "Remove file"
+msgstr "Usuń plik"
+
+#: poradnia/templates/mobile/attachments.html:7
+msgctxt "mobile"
+msgid "Selected files"
+msgstr "Wybrane pliki"
+
+#: poradnia/templates/mobile/attachments.html:8
+msgctxt "mobile"
+msgid "Remove all files"
+msgstr "Usuń wszystkie pliki"
+
+#: poradnia/templates/mobile/case.html:11
+msgid "Untitled case"
+msgstr "Sprawa bez tytułu"
+
+#: poradnia/templates/mobile/case.html:9
+msgctxt "mobile"
+msgid "Back to cases"
+msgstr "Wróć do spraw"
+
+#: poradnia/templates/mobile/case.html:13
+#: poradnia/templates/mobile/case.html:52
+#: poradnia/templates/mobile/reply.html:4
+#: poradnia/templates/mobile/reply.html:9
+msgctxt "mobile"
+msgid "Reply"
+msgstr "Odpowiedz"
+
+#: poradnia/templates/mobile/case.html:18
+msgctxt "mobile"
+msgid "Open team view"
+msgstr "Otwórz widok zespołu"
+
+#: poradnia/templates/mobile/case.html:24
+msgctxt "mobile"
+msgid "Court case numbers"
+msgstr "Sygnatury sądowe"
+
+#: poradnia/templates/mobile/case.html:33
+#: poradnia/templates/mobile/court_case.html:4
+msgctxt "mobile"
+msgid "Add case number"
+msgstr "Dodaj sygnaturę"
+
+#: poradnia/templates/mobile/case.html:37
+msgctxt "mobile"
+msgid "Case messages"
+msgstr "Wiadomości w sprawie"
+
+#: poradnia/templates/mobile/case.html:47
+msgid "There are no messages in this case yet."
+msgstr "W tej sprawie nie ma jeszcze wiadomości."
+
+#: poradnia/templates/mobile/case.html:50
+msgctxt "mobile"
+msgid "Case actions"
+msgstr "Działania w sprawie"
+
+#: poradnia/templates/mobile/case.html:54
+msgctxt "mobile"
+msgid "Download Markdown"
+msgstr "Pobierz Markdown"
+
+#: poradnia/templates/mobile/case_cards.html:10
+msgctxt "mobile"
+msgid "Case has attachments"
+msgstr "Sprawa ma załączniki"
+
+#: poradnia/templates/mobile/case_cards.html:14
+msgctxt "mobile"
+msgid "Deadline:"
+msgstr "Termin:"
+
+#: poradnia/templates/mobile/case_cards.html:14
+msgctxt "mobile"
+msgid "Not set"
+msgstr "Nie wyznaczono"
+
+#: poradnia/templates/mobile/case_cards.html:26
+msgctxt "mobile"
+msgid "Team:"
+msgstr "Zespół:"
+
+#: poradnia/templates/mobile/case_cards.html:34
+msgctxt "mobile"
+msgid "Awaiting a reply"
+msgstr "Czeka na odpowiedź"
+
+#: poradnia/templates/mobile/case_event.html:3
+msgctxt "mobile"
+msgid "Deadline"
+msgstr "Termin"
+
+#: poradnia/templates/mobile/case_event.html:3
+msgctxt "mobile"
+msgid "Event"
+msgstr "Wydarzenie"
+
+#: poradnia/templates/mobile/case_letter.html:8
+msgctxt "mobile"
+msgid "Advice team"
+msgstr "Zespół poradni"
+
+#: poradnia/templates/mobile/case_status.html:3
+msgctxt "case status"
+msgid "Unassigned"
+msgstr "Nieprzydzielona"
+
+#: poradnia/templates/mobile/case_status.html:5
+#: poradnia/templates/mobile/cases.html:24
+msgctxt "mobile"
+msgid "In progress"
+msgstr "W toku"
+
+#: poradnia/templates/mobile/cases.html:4
+#: poradnia/templates/mobile/cases.html:10
+#: poradnia/templates/mobile/home.html:23
+#: poradnia/templates/mobile/shell.html:29
+msgctxt "mobile"
+msgid "My cases"
+msgstr "Moje sprawy"
+
+#: poradnia/templates/mobile/cases.html:11
+#: poradnia/templates/mobile/home.html:21
+#: poradnia/templates/mobile/new_case.html:4
+#: poradnia/templates/mobile/new_case.html:12
+msgctxt "mobile"
+msgid "Submit a case"
+msgstr "Zgłoś sprawę"
+
+#: poradnia/templates/mobile/cases.html:16
+msgctxt "mobile"
+msgid "Filters"
+msgstr "Filtry"
+
+#: poradnia/templates/mobile/cases.html:20
+msgctxt "mobile"
+msgid "Case status"
+msgstr "Status spraw"
+
+#: poradnia/templates/mobile/cases.html:22
+msgctxt "mobile"
+msgid "Open"
+msgstr "Otwarte"
+
+#: poradnia/templates/mobile/cases.html:23
+msgctxt "mobile"
+msgid "Unassigned"
+msgstr "Nieprzydzielone"
+
+#: poradnia/templates/mobile/cases.html:25
+msgctxt "mobile"
+msgid "Closed"
+msgstr "Zamknięte"
+
+#: poradnia/templates/mobile/cases.html:26
+msgctxt "mobile"
+msgid "All"
+msgstr "Wszystkie"
+
+#: poradnia/templates/mobile/cases.html:32
+msgctxt "mobile"
+msgid "Show cases"
+msgstr "Pokaż sprawy"
+
+#: poradnia/templates/mobile/cases.html:33
+msgctxt "mobile"
+msgid "Clear"
+msgstr "Wyczyść"
+
+#: poradnia/templates/mobile/cases.html:38
+msgid "Sorted by oldest. Switch to last reply"
+msgstr "Sortowanie: najstarsze. Przełącz na ostatnią odpowiedź"
+
+#: poradnia/templates/mobile/cases.html:39
+msgctxt "mobile"
+msgid "Oldest"
+msgstr "Najstarsze"
+
+#: poradnia/templates/mobile/cases.html:42
+msgid "Sorted by last reply. Switch to newest"
+msgstr "Sortowanie: ostatnia odpowiedź. Przełącz na najnowsze"
+
+#: poradnia/templates/mobile/cases.html:43
+msgctxt "mobile"
+msgid "Last reply"
+msgstr "Ostatnia odpowiedź"
+
+#: poradnia/templates/mobile/cases.html:46
+msgctxt "mobile"
+msgid "Sorted by newest. Switch to oldest"
+msgstr "Sortowanie: najnowsze. Przełącz na najstarsze"
+
+#: poradnia/templates/mobile/cases.html:47
+msgctxt "mobile"
+msgid "Newest"
+msgstr "Najnowsze"
+
+#: poradnia/templates/mobile/cases.html:55
+msgid "There are no cases in this view. You can change the status or clear the filters."
+msgstr "Nie ma spraw w tym widoku. Możesz zmienić status lub wyczyścić filtry."
+
+#: poradnia/templates/mobile/court_case.html:9
+msgctxt "mobile"
+msgid "Add a court case number"
+msgstr "Dodaj sygnaturę sądową"
+
+#: poradnia/templates/mobile/court_case.html:17
+msgctxt "mobile"
+msgid "Save case number"
+msgstr "Zapisz sygnaturę"
+
+#: poradnia/templates/mobile/document_shell.html:7
+#: poradnia/templates/mobile/new_case.html:9
+#: poradnia/templates/mobile/notice.html:11
+msgctxt "mobile"
+msgid "Back to Poradnia"
+msgstr "Wróć do Poradni"
+
+#: poradnia/templates/mobile/donation.html:7
+msgctxt "mobile"
+msgid "Donate a share of your tax"
+msgstr "Przekaż 1,5% podatku"
+
+#: poradnia/templates/mobile/donation.html:10
+msgctxt "mobile"
+msgid "Support our work"
+msgstr "Wesprzyj naszą działalność"
+
+#: poradnia/templates/mobile/donation.html:15
+msgctxt "mobile"
+msgid "I have already donated"
+msgstr "Już przekazałem/am"
+
+#: poradnia/templates/mobile/donation.html:17
+msgctxt "mobile"
+msgid "Close"
+msgstr "Zamknij"
+
+#: poradnia/templates/mobile/email_manage.html:21
+msgctxt "mobile"
+msgid "Verified"
+msgstr "Potwierdzony"
+
+#: poradnia/templates/mobile/email_manage.html:21
+msgctxt "mobile"
+msgid "Unverified"
+msgstr "Niepotwierdzony"
+
+#: poradnia/templates/mobile/email_manage.html:31
+msgctxt "mobile"
+msgid "Send verification code"
+msgstr "Wyślij kod potwierdzający"
+
+#: poradnia/templates/mobile/email_manage.html:31
+msgctxt "mobile"
+msgid "Send verification link"
+msgstr "Wyślij link potwierdzający"
+
+#: poradnia/templates/mobile/home.html:4
+msgid "Right to information advice service"
+msgstr "Poradnia prawa do informacji"
+
+#: poradnia/templates/mobile/home.html:7
+msgid "The Sieć Obywatelska Watchdog Polska advice service helps you access public information and exercise your civil rights."
+msgstr "Poradnia Sieci Obywatelskiej Watchdog Polska pomaga w dostępie do informacji publicznej i korzystaniu z praw obywatelskich."
+
+#: poradnia/templates/mobile/home.html:12
+msgctxt "mobile"
+msgid "Legal help"
+msgstr "Pomoc prawna"
+
+#: poradnia/templates/mobile/home.html:14
+msgid "We help you exercise your rights effectively"
+msgstr "Pomagamy Ci skutecznie korzystać z Twoich praw"
+
+#: poradnia/templates/mobile/home.html:15
+msgctxt "mobile"
+msgid "How do we provide legal help?"
+msgstr "Jak udzielamy pomocy prawnej?"
+
+#: poradnia/templates/mobile/home.html:16
+msgid "We provide over 2,000 legal consultations a year. We created Poradnia to help you more efficiently."
+msgstr "Udzielamy ponad 2000 konsultacji prawnych rocznie. Stworzyliśmy Poradnię, żeby sprawniej Ci pomagać."
+
+#: poradnia/templates/mobile/home.html:17
+msgid "We specialize in access to public information and influencing government decisions. Our advice draws on the experience and knowledge of our team."
+msgstr "Specjalizujemy się w dostępie do informacji publicznej i wpływaniu na decyzje władz. Udzielamy porad na podstawie doświadczenia i wiedzy zespołu."
+
+#: poradnia/templates/mobile/home.html:26
+msgid "You can submit a case without signing in."
+msgstr "Zgłoszenie możesz wysłać bez logowania."
+
+#: poradnia/templates/mobile/home.html:27
+#: poradnia/templates/mobile/shell.html:33
+msgctxt "mobile"
+msgid "Sign in"
+msgstr "Zaloguj się"
+
+#: poradnia/templates/mobile/home.html:27
+#: poradnia/templates/mobile/home.html:55
+msgctxt "mobile"
+msgid "or"
+msgstr "lub"
+
+#: poradnia/templates/mobile/home.html:27
+msgctxt "mobile"
+msgid "create an account"
+msgstr "załóż konto"
+
+#: poradnia/templates/mobile/home.html:36
+msgctxt "mobile"
+msgid "We investigate"
+msgstr "Sprawdzamy"
+
+#: poradnia/templates/mobile/home.html:37
+msgid "We examine how the rules on access to public information, filing complaints and requests, and local government oversight work in practice."
+msgstr "Sprawdzamy, jak w praktyce działają przepisy o dostępie do informacji publicznej, składaniu skarg i wniosków oraz kontroli w samorządzie."
+
+#: poradnia/templates/mobile/home.html:41
+msgctxt "mobile"
+msgid "We teach"
+msgstr "Uczymy"
+
+#: poradnia/templates/mobile/home.html:42
+msgid "We have held hundreds of meetings and training sessions on using the law and effectively influencing government action."
+msgstr "Przeprowadziliśmy kilkaset spotkań i szkoleń o tym, jak korzystać z prawa i skutecznie wpływać na działania władz."
+
+#: poradnia/templates/mobile/home.html:46
+msgctxt "mobile"
+msgid "We go to court"
+msgstr "Chodzimy do sądu"
+
+#: poradnia/templates/mobile/home.html:47
+msgid "When institutions fail to follow the law, we take them to court. We have pursued hundreds of cases and won many of them."
+msgstr "Gdy instytucje nie stosują prawa, dochodzimy go w sądzie. Przeprowadziliśmy kilkaset spraw sądowych i wiele z nich wygraliśmy."
+
+#: poradnia/templates/mobile/home.html:50
+msgctxt "mobile"
+msgid "Who are we?"
+msgstr "Kim jesteśmy?"
+
+#: poradnia/templates/mobile/home.html:51
+msgid "Sieć Obywatelska Watchdog Polska is an independent, nonpartisan, nonprofit public benefit organization. We defend the right to information."
+msgstr "Sieć Obywatelska Watchdog Polska to niezależna, apolityczna i niedochodowa organizacja pożytku publicznego. Stoimy na straży prawa do informacji."
+
+#: poradnia/templates/mobile/home.html:52
+msgid "We help citizens find out how public institutions work and influence their decisions and how they spend public funds."
+msgstr "Pomagamy obywatelkom i obywatelom dowiedzieć się, jak działają instytucje publiczne, i wpływać na ich decyzje oraz sposób wydawania środków publicznych."
+
+#: poradnia/templates/mobile/home.html:54
+msgctxt "mobile"
+msgid "Support us financially"
+msgstr "Wesprzyj nas finansowo"
+
+#: poradnia/templates/mobile/home.html:55
+msgctxt "mobile"
+msgid "get involved in our work"
+msgstr "włącz się w nasze działania"
+
+#: poradnia/templates/mobile/home.html:61
+msgctxt "mobile"
+msgid "What happens after submission?"
+msgstr "Co po wysłaniu?"
+
+#: poradnia/templates/mobile/home.html:62
+msgid "Check your email for instructions on how to return to your case and read the reply."
+msgstr "Sprawdź e-mail. Dowiesz się z niego, jak wrócić do sprawy i odczytać odpowiedź."
+
+#: poradnia/templates/mobile/home.html:63
+msgctxt "mobile"
+msgid "Terms of legal advice"
+msgstr "Regulamin poradnictwa"
+
+#: poradnia/templates/mobile/new_case.html:13
+msgid "Describe what happened and tell us how we can help. You can attach letters, emails or photos."
+msgstr "Opisz, co się stało, i napisz, w czym mamy Ci pomóc. Jeśli masz pisma, e-maile lub zdjęcia, możesz je dołączyć."
+
+#: poradnia/templates/mobile/notice.html:10
+msgctxt "mobile"
+msgid "Go to sign in"
+msgstr "Przejdź do logowania"
+
+#: poradnia/templates/mobile/profile.html:4
+#: poradnia/templates/mobile/profile.html:11
+msgctxt "mobile"
+msgid "My profile"
+msgstr "Mój profil"
+
+#: poradnia/templates/mobile/profile.html:15
+msgctxt "mobile"
+msgid "Profile details"
+msgstr "Dane profilu"
+
+#: poradnia/templates/mobile/profile.html:32
+msgctxt "mobile"
+msgid "Current file:"
+msgstr "Aktualny plik:"
+
+#: poradnia/templates/mobile/profile.html:33
+msgctxt "mobile"
+msgid "Remove avatar"
+msgstr "Usuń awatar"
+
+#: poradnia/templates/mobile/profile.html:41
+msgctxt "mobile"
+msgid "Save details"
+msgstr "Zapisz dane"
+
+#: poradnia/templates/mobile/profile.html:45
+msgctxt "mobile"
+msgid "Account and security"
+msgstr "Konto i bezpieczeństwo"
+
+#: poradnia/templates/mobile/profile.html:47
+msgctxt "mobile"
+msgid "Manage email address"
+msgstr "Zarządzaj adresem e-mail"
+
+#: poradnia/templates/mobile/profile.html:48
+msgctxt "mobile"
+msgid "Change password"
+msgstr "Zmień hasło"
+
+#: poradnia/templates/mobile/profile.html:49
+msgctxt "mobile"
+msgid "Multi-factor authentication"
+msgstr "Uwierzytelnianie wieloskładnikowe"
+
+#: poradnia/templates/mobile/profile.html:54
+msgctxt "mobile"
+msgid "Sign out"
+msgstr "Wyloguj się"
+
+#: poradnia/templates/mobile/shell.html:20
+msgctxt "mobile"
+msgid "Skip to main content"
+msgstr "Przejdź do treści głównej"
+
+#: poradnia/templates/mobile/shell.html:22
+msgctxt "mobile"
+msgid "Main navigation"
+msgstr "Nawigacja główna"
+
+#: poradnia/templates/mobile/shell.html:30
+msgctxt "mobile"
+msgid "Profile"
+msgstr "Profil"
+
+#: poradnia/templates/mobile/shell.html:48
+msgctxt "mobile"
+msgid "About the advice service"
+msgstr "Informacje o poradni"
+
+#: poradnia/templates/mobile/shell.html:49
+msgctxt "mobile"
+msgid "Privacy"
+msgstr "Prywatność"
+
+#: poradnia/templates/mobile/shell.html:50
+msgctxt "mobile"
+msgid "Accessibility"
+msgstr "Dostępność"
+
+#: poradnia/templates/mobile/shell.html:51
+#: poradnia/templates/mobile/shell.html:52
+msgctxt "mobile"
+msgid "About Watchdog Polska"
+msgstr "O Watchdog Polska"
+
+#: poradnia/templates/mobile/shell.html:63
+msgid "Accessibility mode (WCAG), shared with the classic version"
+msgstr "Tryb dostępności (WCAG), wspólny z wersją klasyczną"
+
+#: poradnia/templates/mobile/shell.html:64
+msgctxt "mobile"
+msgid "Accessibility mode"
+msgstr "Tryb dostępności"
+
+#: poradnia/templates/mobile/shell.html:67
+#: poradnia/templates/mobile/shell.html:68
+msgctxt "mobile"
+msgid "Classic version"
+msgstr "Wariant klasyczny"
+
+#: poradnia/templates/mobile/shell.html:69
+msgctxt "mobile"
+msgid "Classic"
+msgstr "Klasyczny"
+
+#: poradnia/templates/_footer_content.html:12
+msgctxt "mobile"
+msgid "powered by:"
+msgstr "silnik:"
+
+#: poradnia/templates/_footer_content.html:16
+msgctxt "mobile"
+msgid "Accessibility statement"
+msgstr "Deklaracja dostępności"
+
+#: poradnia/templates/_footer_content.html:18
+msgctxt "mobile"
+msgid "This site uses cookies"
+msgstr "Strona wykorzystuje cookies"
+
+#: poradnia/templates/_footer_content.html:18
+msgctxt "mobile"
+msgid "Mobile version"
+msgstr "Wersja mobilna"
+
+#: poradnia/templates/account/password_reset.html:11
+#: config/mobile_urls.py:160
+msgid "Recover your password"
+msgstr "Odzyskaj hasło"
+
+#: poradnia/templates/account/password_reset.html:23
+#: config/mobile_urls.py:162
+msgid "Send password reset link"
+msgstr "Wyślij link do zmiany hasła"
+
+#: poradnia/templates/account/password_reset_done.html:9
+msgctxt "mobile"
+msgid "Check your inbox"
+msgstr "Sprawdź pocztę"
+
+#: poradnia/templates/account/password_reset_from_key.html:10
+#: config/mobile_urls.py:184
+msgid "Set a new password"
+msgstr "Ustaw nowe hasło"
+
+#: poradnia/templates/account/password_reset_from_key_done.html:7
+#: config/mobile_urls.py:192
+msgid "Your password has been changed"
+msgstr "Hasło zostało zmienione"
+
+#: config/mobile_urls.py:102
+#: config/mobile_urls.py:137
+#: config/mobile_urls.py:170
+msgid "Check your inbox"
+msgstr "Sprawdź pocztę"
+
+#: config/mobile_urls.py:104
+msgid "We will email you instructions on what to do next. If the message has not arrived, check your spam folder."
+msgstr "Na podany adres wyślemy instrukcję, jak dalej postąpić. Jeśli wiadomość nie dotarła, sprawdź folder spam."
+
+#: config/mobile_urls.py:116
+#: config/mobile_urls.py:116
+msgid "Sign in to Poradnia"
+msgstr "Zaloguj się"
+
+#: config/mobile_urls.py:127
+#: config/mobile_urls.py:128
+msgid "Create a Poradnia account"
+msgstr "Załóż konto"
+
+#: config/mobile_urls.py:138
+msgid "Open the message from Poradnia and confirm your email address."
+msgstr "Otwórz wiadomość z Poradni i potwierdź swój adres e-mail."
+
+#: config/mobile_urls.py:147
+msgid "Confirm your email address"
+msgstr "Potwierdź adres e-mail"
+
+#: config/mobile_urls.py:148
+msgid "Confirm address"
+msgstr "Potwierdź adres"
+
+#: config/mobile_urls.py:161
+msgid "Enter the email address linked to your account."
+msgstr "Podaj adres e-mail powiązany z kontem."
+
+#: config/mobile_urls.py:172
+msgid "If an account is linked to this address, you will receive a password reset link."
+msgstr "Jeśli masz konto powiązane z tym adresem, otrzymasz link do zmiany hasła."
+
+#: config/mobile_urls.py:184
+msgid "Save new password"
+msgstr "Zapisz hasło"
+
+#: config/mobile_urls.py:193
+msgid "You can sign in with your new password."
+msgstr "Możesz zalogować się nowym hasłem."
+
+#: config/mobile_urls.py:204
+msgid "New activation link"
+msgstr "Nowy link aktywacyjny"
+
+#: config/mobile_urls.py:204
+msgid "Send activation link"
+msgstr "Wyślij link aktywacyjny"
+
+#: config/mobile_urls.py:215
+#: config/mobile_urls.py:217
+msgid "Activate your account"
+msgstr "Aktywuj konto"
+
+#: config/mobile_urls.py:216
+msgid "Set a password to view your case and read the reply."
+msgstr "Ustaw hasło, aby zobaczyć swoją sprawę i odczytać odpowiedź."

@@ -1,7 +1,8 @@
+{% load i18n %}
 {% if object.status == object.STATUS.free %}
-    <span class="client-case-status" data-status="unassigned">Nieprzydzielona</span>
+    <span class="client-case-status" data-status="unassigned">{% trans 'Unassigned' context 'case status' %}</span>
 {% elif object.status == object.STATUS.assigned or object.status == object.STATUS.moderated %}
-    <span class="client-case-status" data-status="in-progress">W toku</span>
+    <span class="client-case-status" data-status="in-progress">{% trans 'In progress' context 'mobile' %}</span>
 {% else %}
     <span class="client-case-status" data-status="closed">{{ object.status_display|capfirst }}</span>
 {% endif %}

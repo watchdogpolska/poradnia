@@ -1,12 +1,12 @@
 {% extends "mobile/form_shell.html" %}
-{% load crispy_forms_tags socialaccount staticfiles wcag_tags %}
+{% load i18n crispy_forms_tags socialaccount staticfiles wcag_tags %}
 
 {% block title %}{{ page_title }} – Poradnia{% endblock %}
 {% block extra_css %}{{ block.super }}<meta name="referrer" content="strict-origin">{% endblock %}
 {% block content %}
 <div class="landing-frame mobile-intake-page">
     {% if account_flow != "login" %}
-        <a class="mobile-intake-back" href="{% url 'mobile:account_login' %}">← Wróć do logowania</a>
+        <a class="mobile-intake-back" href="{% url 'mobile:account_login' %}">← {% trans 'Back to sign in' context 'mobile' %}</a>
     {% endif %}
     <header class="mobile-intake-heading">
         <h1>{{ page_title }}</h1>
@@ -14,13 +14,13 @@
     </header>
     <div class="mobile-intake-card" data-mobile-intake>
         {% if account_flow == "confirm" and not can_confirm %}
-            <p>Ten link jest nieprawidłowy, wygasł lub został już użyty.</p>
+            <p>{% trans 'This link is invalid, has expired or has already been used.' %}</p>
         {% elif account_flow == "activate" and not token_valid %}
-            <p>Ten link aktywacyjny jest nieprawidłowy lub wygasł.</p>
-            <a class="landing-primary" href="{% url 'mobile:activate-resend' uidb64=uidb64 %}">Poproś o nowy link</a>
+            <p>{% trans 'This activation link is invalid or has expired.' %}</p>
+            <a class="landing-primary" href="{% url 'mobile:activate-resend' uidb64=uidb64 %}">{% trans 'Request a new link' context 'mobile' %}</a>
         {% elif token_fail %}
-            <p>Ten link do zmiany hasła jest nieprawidłowy lub wygasł.</p>
-            <a class="landing-primary" href="{% url 'mobile:account_reset_password' %}">Poproś o nowy link</a>
+            <p>{% trans 'This password reset link is invalid or has expired.' %}</p>
+            <a class="landing-primary" href="{% url 'mobile:account_reset_password' %}">{% trans 'Request a new link' context 'mobile' %}</a>
         {% else %}
             {% if account_flow == "login" or account_flow == "signup" %}
                 {% get_providers as providers %}
@@ -33,14 +33,14 @@
                             <button class="mobile-google-button" type="button" disabled>
                         {% endif %}
                             <span class="mobile-google-mark" aria-hidden="true"><img src="{% static 'mobile/google-mark.png' %}" width="40" height="40" alt=""></span>
-                            Zaloguj się przez Google
+                            {% trans 'Sign in with Google' context 'mobile' %}
                         {% if provider.app.client_id and provider.app.secret %}
                             </a>
                         {% else %}
                             </button>
-                            <p class="mobile-google-note">Logowanie Google nie jest skonfigurowane w tym środowisku.</p>
+                            <p class="mobile-google-note">{% trans 'Google sign-in is not configured in this environment.' %}</p>
                         {% endif %}
-                        <p class="mobile-account-divider"><span>lub użyj adresu e-mail</span></p>
+                        <p class="mobile-account-divider"><span>{% trans 'or use your email address' context 'mobile' %}</span></p>
                     {% endif %}
                 {% endfor %}
             {% endif %}
@@ -52,12 +52,12 @@
                 {% with show_error_summary=True %}{% form_error_summary form %}{% endwith %}
                 {{ form|crispy }}
                 {% if account_flow == "login" %}
-                    <a class="mobile-intake-back" href="{% url 'account_reset_password' %}?widok=mobile">Nie pamiętasz hasła?</a>
+                    <a class="mobile-intake-back" href="{% url 'account_reset_password' %}?widok=mobile">{% trans 'Forgot your password?' context 'mobile' %}</a>
                 {% endif %}
                 <button type="submit" class="landing-primary">{{ submit_label }}</button>
             </form>
             {% if account_flow == "login" %}
-                <p class="mobile-signup-prompt">Nie masz jeszcze konta? <a href="{% url 'mobile:signup' %}">Załóż konto</a></p>
+                <p class="mobile-signup-prompt">{% trans 'No account yet?' context 'mobile' %} <a href="{% url 'mobile:signup' %}">{% trans 'Create an account' context 'mobile' %}</a></p>
             {% endif %}
         {% endif %}
     </div>

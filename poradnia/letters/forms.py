@@ -213,9 +213,7 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
 class MobileNewCaseForm(NewCaseForm):
     name = forms.CharField(label=_("Subject"), max_length=NAME_MAX_LENGTH)
     attachments_template = "mobile/attachments.html"
-    giodo_fallback = (
-        "Zgadzam się na przetwarzanie moich danych w celu obsługi zgłoszenia."
-    )
+    giodo_fallback = _("I agree to the processing of my data to handle my submission.")
 
 
 class AddLetterForm(SanitizedHtmlMixin, HelperMixin, PartialMixin, ModelForm):

@@ -1,30 +1,30 @@
 {% extends "mobile/shell.html" %}
-{% load poradnia_tags tinycontent_tags %}
+{% load i18n poradnia_tags tinycontent_tags %}
 
-{% block title %}Poradnia prawa do informacji{% endblock %}
+{% block title %}{% trans 'Right to information advice service' %}{% endblock %}
 {% block brand_current %} aria-current="page"{% endblock %}
 {% block extra_css %}
-    <meta name="description" content="Poradnia Sieci Obywatelskiej Watchdog Polska pomaga w dostępie do informacji publicznej i korzystaniu z praw obywatelskich.">
+    <meta name="description" content="{% trans 'The Sieć Obywatelska Watchdog Polska advice service helps you access public information and exercise your civil rights.' %}">
     <link rel="stylesheet" href="{% mobile_asset 'home.css' %}">
 {% endblock %}
 {% block content %}
     <div class="landing-frame">
-        <section class="landing-intro" aria-label="Pomoc prawna">
+        <section class="landing-intro" aria-label="{% trans 'Legal help' context 'mobile' %}">
             {% tinycontent 'home:start' %}
-                <h1>Pomagamy Ci skutecznie korzystać z Twoich praw</h1>
-                <h2>Jak udzielamy pomocy prawnej?</h2>
-                <p>Udzielamy ponad 2000 konsultacji prawnych rocznie. Stworzyliśmy Poradnię, żeby sprawniej Ci pomagać.</p>
-                <p>Specjalizujemy się w dostępie do informacji publicznej i wpływaniu na decyzje władz. Udzielamy porad na podstawie doświadczenia i wiedzy zespołu.</p>
+                <h1>{% trans 'We help you exercise your rights effectively' %}</h1>
+                <h2>{% trans 'How do we provide legal help?' context 'mobile' %}</h2>
+                <p>{% trans 'We provide over 2,000 legal consultations a year. We created Poradnia to help you more efficiently.' %}</p>
+                <p>{% trans 'We specialize in access to public information and influencing government decisions. Our advice draws on the experience and knowledge of our team.' %}</p>
             {% endtinycontent %}
             <div class="landing-home-actions">
                 <a class="landing-primary" href="{% url 'mobile:new_case' %}">
-                    Zgłoś sprawę <span aria-hidden="true">→</span>
+                    {% trans 'Submit a case' context 'mobile' %} <span aria-hidden="true">→</span>
                 </a>
-                <a class="landing-primary landing-home-secondary" href="{% url 'mobile:cases' %}">Moje sprawy</a>
+                <a class="landing-primary landing-home-secondary" href="{% url 'mobile:cases' %}">{% trans 'My cases' context 'mobile' %}</a>
             </div>
             {% if not request.user.is_authenticated %}
-                <p class="landing-note">Zgłoszenie możesz wysłać bez logowania.</p>
-                <p class="landing-case-links"><a href="{% url 'mobile:account_login' %}">Zaloguj się</a> lub <a href="{% url 'mobile:signup' %}">załóż konto</a>.</p>
+                <p class="landing-note">{% trans 'You can submit a case without signing in.' %}</p>
+                <p class="landing-case-links"><a href="{% url 'mobile:account_login' %}">{% trans 'Sign in' context 'mobile' %}</a> {% trans 'or' context 'mobile' %} <a href="{% url 'mobile:signup' %}">{% trans 'create an account' context 'mobile' %}</a>.</p>
             {% endif %}
         </section>
 
@@ -33,34 +33,34 @@
                 <div class="freatures">
                     <div class="freatures__freature">
                         <div class="freature__icon" aria-hidden="true"><i class="fa-binoculars"></i></div>
-                        <h3 class="freature__title">Sprawdzamy</h3>
-                        <p class="freature__description">Sprawdzamy, jak w praktyce działają przepisy o dostępie do informacji publicznej, składaniu skarg i wniosków oraz kontroli w samorządzie.</p>
+                        <h3 class="freature__title">{% trans 'We investigate' context 'mobile' %}</h3>
+                        <p class="freature__description">{% trans 'We examine how the rules on access to public information, filing complaints and requests, and local government oversight work in practice.' %}</p>
                     </div>
                     <div class="freatures__freature">
                         <div class="freature__icon" aria-hidden="true"><i class="fa-book"></i></div>
-                        <h3 class="freature__title">Uczymy</h3>
-                        <p class="freature__description">Przeprowadziliśmy kilkaset spotkań i szkoleń o tym, jak korzystać z prawa i skutecznie wpływać na działania władz.</p>
+                        <h3 class="freature__title">{% trans 'We teach' context 'mobile' %}</h3>
+                        <p class="freature__description">{% trans 'We have held hundreds of meetings and training sessions on using the law and effectively influencing government action.' %}</p>
                     </div>
                     <div class="freatures__freature">
                         <div class="freature__icon" aria-hidden="true"><i class="fa-building-columns"></i></div>
-                        <h3 class="freature__title">Chodzimy do sądu</h3>
-                        <p class="freature__description">Gdy instytucje nie stosują prawa, dochodzimy go w sądzie. Przeprowadziliśmy kilkaset spraw sądowych i wiele z nich wygraliśmy.</p>
+                        <h3 class="freature__title">{% trans 'We go to court' context 'mobile' %}</h3>
+                        <p class="freature__description">{% trans 'When institutions fail to follow the law, we take them to court. We have pursued hundreds of cases and won many of them.' %}</p>
                     </div>
                 </div>
-                <h2>Kim jesteśmy?</h2>
-                <p>Sieć Obywatelska Watchdog Polska to niezależna, apolityczna i niedochodowa organizacja pożytku publicznego. Stoimy na straży prawa do informacji.</p>
-                <p>Pomagamy obywatelkom i obywatelom dowiedzieć się, jak działają instytucje publiczne, i wpływać na ich decyzje oraz sposób wydawania środków publicznych.</p>
+                <h2>{% trans 'Who are we?' context 'mobile' %}</h2>
+                <p>{% trans 'Sieć Obywatelska Watchdog Polska is an independent, nonpartisan, nonprofit public benefit organization. We defend the right to information.' %}</p>
+                <p>{% trans 'We help citizens find out how public institutions work and influence their decisions and how they spend public funds.' %}</p>
                 <div class="support-notice">
-                    <p><a href="http://siecobywatelska.pl/wlacz-sie-5min/#wspieraj_siec" class="support-button">Wesprzyj nas finansowo</a></p>
-                    <p>lub <a href="http://siecobywatelska.pl/wlacz-sie-5min/#scroll">włącz się w nasze działania</a>.</p>
+                    <p><a href="http://siecobywatelska.pl/wlacz-sie-5min/#wspieraj_siec" class="support-button">{% trans 'Support us financially' context 'mobile' %}</a></p>
+                    <p>{% trans 'or' context 'mobile' %} <a href="http://siecobywatelska.pl/wlacz-sie-5min/#scroll">{% trans 'get involved in our work' context 'mobile' %}</a>.</p>
                 </div>
             {% endtinycontent %}
         </div>
 
         <section class="landing-next" aria-labelledby="landing-next-title">
-            <h2 id="landing-next-title">Co po wysłaniu?</h2>
-            <p>Sprawdź e-mail. Dowiesz się z niego, jak wrócić do sprawy i odczytać odpowiedź.</p>
-            <a href="{% url 'mobile:terms' %}">Regulamin poradnictwa</a>
+            <h2 id="landing-next-title">{% trans 'What happens after submission?' context 'mobile' %}</h2>
+            <p>{% trans 'Check your email for instructions on how to return to your case and read the reply.' %}</p>
+            <a href="{% url 'mobile:terms' %}">{% trans 'Terms of legal advice' context 'mobile' %}</a>
         </section>
     </div>
 {% endblock %}

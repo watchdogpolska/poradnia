@@ -787,3 +787,82 @@ msgstr "Usunięto wszystkie uprawnienia \"{user}\" w sprawie \"{case}\""
 
 #~ msgid "Can be notified by default"
 #~ msgstr "Może być domyślnie powiadamiany"
+
+#: poradnia/cases/filters.py:118
+msgid "Newest first"
+msgstr "Najnowsze"
+
+#: poradnia/cases/filters.py:119
+msgid "Oldest first"
+msgstr "Najstarsze"
+
+#: poradnia/cases/filters.py:120
+msgid "Last reply"
+msgstr "Ostatnia odpowiedź"
+
+#: poradnia/cases/filters.py:123
+msgid "Open cases"
+msgstr "Otwarte"
+
+#: poradnia/cases/filters.py:124
+msgid "Unassigned cases"
+msgstr "Nieprzydzielone"
+
+#: poradnia/cases/filters.py:125
+msgid "Cases in progress"
+msgstr "W toku"
+
+#: poradnia/cases/filters.py:126
+msgid "Closed cases"
+msgstr "Zamknięte"
+
+#: poradnia/cases/filters.py:127
+msgid "All cases"
+msgstr "Wszystkie"
+
+#: poradnia/cases/filters.py:129
+msgid "Case subject"
+msgstr "Temat sprawy"
+
+#: poradnia/cases/filters.py:131
+msgid "Submission date"
+msgstr "Data zgłoszenia"
+
+#: poradnia/cases/filters.py:131
+#: poradnia/cases/filters.py:134
+msgid "Any time"
+msgstr "Dowolnie"
+
+#: poradnia/cases/filters.py:134
+msgid "Reply date"
+msgstr "Data odpowiedzi"
+
+#: poradnia/cases/filters.py:137
+msgid "Sort order"
+msgstr "Sortowanie"
+
+#: poradnia/cases/views/mobile_export.py:36
+#, python-format
+msgid "case-%(pk)s.md"
+msgstr "sprawa-%(pk)s.md"
+
+#: poradnia/cases/views/mobile_export.py:45
+#, python-format
+msgid "Case #%(pk)s"
+msgstr "Sprawa #%(pk)s"
+
+#: poradnia/cases/views/mobile_export.py:48
+msgid "Court case numbers"
+msgstr "Sygnatury sądowe"
+
+#: poradnia/cases/views/mobile_export.py:68
+msgid "Case attachments:"
+msgstr "Załączniki:"
+
+#: poradnia/cases/views/mobile_export.py:72
+msgid "Case deadline"
+msgstr "Termin"
+
+#: poradnia/cases/views/mobile_export.py:72
+msgid "Case event"
+msgstr "Wydarzenie"
