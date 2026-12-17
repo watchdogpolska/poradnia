@@ -613,3 +613,11 @@ msgstr "{subject} usunięto!"
 
 #~ msgid "Kind of person "
 #~ msgstr "Rodzaj osoby"
+
+#: poradnia/advicer/views.py
+msgid "(empty)"
+msgstr "(brak)"
+
+#: poradnia/advicer/views.py
+msgid "(empty, no AI suggestion)"
+msgstr "(brak, bez sugestii AI)"

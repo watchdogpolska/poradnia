@@ -368,7 +368,13 @@ class CaseReopenView(LoginRequiredMixin, View):
         ):
             raise PermissionDenied
 
-        case.reopen(actor=request.user)
+        # A stale POST (case already reopened elsewhere) is a no-op, so only
+        # report success when this request actually reopened it.
+        if case.status == Case.STATUS.closed:
+            case.reopen(actor=request.user)
+            messages.success(
+                request, _('Successfully reopened "%(object)s".') % {"object": case}
+            )
         return redirect(case)
 
 

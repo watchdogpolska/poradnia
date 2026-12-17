@@ -222,8 +222,12 @@ class Letter(AbstractRecord):
 
         Returns a structured summary dict.
         """
-        attachments_qs = self.attachment_set.all()
-        attachments_total = attachments_qs.count()
+        # Materialise the PKs up front instead of looping over .iterator():
+        # update_text_content() calls close_old_connections() after a slow
+        # file-to-text request, and an open iterator cursor on the closed
+        # connection then fails with MySQL error 2006.
+        attachment_pks = list(self.attachment_set.values_list("pk", flat=True))
+        attachments_total = len(attachment_pks)
 
         logger.info(
             "Letter %s - attachments to update text content: %s",
@@ -236,7 +240,15 @@ class Letter(AbstractRecord):
         updated_attachment_pks = []
         failed_attachment_pks = []
 
-        for attachment in attachments_qs.iterator():
+        for attachment_pk in attachment_pks:
+            attachment = Attachment.objects.filter(pk=attachment_pk).first()
+            if attachment is None:
+                logger.info(
+                    "Letter %s - attachment pk=%s deleted before text update.",
+                    self.pk,
+                    attachment_pk,
+                )
+                continue
             ok = attachment.update_text_content()
             if ok:
                 updated += 1

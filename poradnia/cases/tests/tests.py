@@ -895,6 +895,12 @@ class CaseReopenViewTestCase(TestCase):
 
         closed = self.client.post(self.case.get_close_url(), follow=True)
         self.assertContains(closed, f'action="{self.url}"')
+        # The Reopen button sits in the toolbar row (a direct .btn child, so
+        # it floats next to the others) and submits the form via form=.
+        self.assertContains(closed, 'id="case-reopen-form"', count=1)
+        self.assertContains(
+            closed, 'type="submit" form="case-reopen-form" class="btn btn-default"'
+        )
         self.assertEqual(self.client.get(self.url).status_code, 405)
         self.case.refresh_from_db()
         self.assertEqual(self.case.status, Case.STATUS.closed)
@@ -904,6 +910,10 @@ class CaseReopenViewTestCase(TestCase):
         reopened = self.client.post(self.url, data, follow=True)
         self.assertRedirects(reopened, self.case.get_absolute_url())
         self.assertNotContains(reopened, f'action="{self.url}"')
+        self.assertEqual(
+            [str(m) for m in reopened.context["messages"]],
+            [f'Pomyślnie otwarto ponownie "{original_name}”.'],
+        )
         self.assertEqual(
             self.client.post(self.case.get_edit_url(), data).status_code, 403
         )
@@ -964,7 +974,9 @@ class CaseReopenViewTestCase(TestCase):
         self.case.save()
         modified = self.case.modified_on
 
-        self.assertRedirects(self.client.post(self.url), self.case.get_absolute_url())
+        response = self.client.post(self.url, follow=True)
+        self.assertRedirects(response, self.case.get_absolute_url())
+        self.assertEqual(list(response.context["messages"]), [])
         self.case.refresh_from_db()
         self.assertEqual(self.case.status, Case.STATUS.free)
         self.assertEqual(self.case.modified_on, modified)
