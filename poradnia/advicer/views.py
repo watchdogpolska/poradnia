@@ -1,13 +1,16 @@
 from ajax_datatable import AjaxDatatableView
+from ajax_datatable.filters import build_column_filter
 from dal import autocomplete
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import Q
+from django.db.models import BooleanField, F, Q, Value, When
+from django.db.models import Case as DjCase
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 from django.utils.translation import gettext_lazy as _
@@ -191,6 +194,44 @@ class AdviceAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableV
         },
     ]
 
+    # Columns that fall back to the advice's (non-rejected) AI suggestion when
+    # the real field is empty: column name -> (Advice field, which is also the
+    # ai_assistant_tags key; tag model; is_m2m). The fallback is both rendered
+    # (with an "AI" badge) and matched by the column filter.
+    AI_FALLBACK_COLUMNS = {
+        "scope_name": ("scope", Scope, False),
+        "issues": ("issues", Issue, True),
+        "area": ("area", Area, True),
+        "person_kind_name": ("person_kind", PersonKind, False),
+        "institution_kind_name": ("institution_kind", InstitutionKind, False),
+    }
+
+    def _ai_tag_names(self, model):
+        """{pk: name} for ``model``, loaded once per request."""
+        cache = self.__dict__.setdefault("_ai_tag_names_cache", {})
+        if model not in cache:
+            cache[model] = dict(model.objects.values_list("pk", "name"))
+        return cache[model]
+
+    def _render_ai_fallback(self, obj, key, model):
+        tags = obj.table_ai_tags
+        if obj.table_ai_rejected or not isinstance(tags, dict):
+            return ""
+        value = tags.get(key)
+        ids = value if isinstance(value, list) else [value]
+        names_by_pk = self._ai_tag_names(model)
+        names = sorted(names_by_pk[pk] for pk in ids if pk in names_by_pk)
+        if not names:
+            return ""
+        return format_html(
+            "<em>{}</em>"
+            '<sup class="ms-1 text-body-secondary fw-semibold" title="{}">AI'
+            '<span class="visually-hidden"> ({})</span></sup>',
+            ", ".join(names),
+            _("AI suggestion"),
+            _("AI suggestion"),
+        )
+
     def customize_row(self, row, obj):
         row["subject"] = obj.render_advice_link()
         row["case_name"] = (
@@ -198,7 +239,91 @@ class AdviceAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableV
         )
         row["helped"] = obj.render_helped()
         row["visible"] = obj.render_visible()
+        for column, (key, model, _is_m2m) in self.AI_FALLBACK_COLUMNS.items():
+            if not row.get(column):
+                row[column] = self._render_ai_fallback(obj, key, model)
         return
+
+    # Extra filter choices for the AI fallback columns. Values can't collide
+    # with tag names in practice (tags are named by staff in Polish).
+    EMPTY_CHOICE = "__empty__"
+    EMPTY_NO_AI_CHOICE = "__empty_no_ai__"
+
+    def list_autofilter_choices(self, request, column_spec, field, initial_value):
+        choices = super().list_autofilter_choices(
+            request, column_spec, field, initial_value
+        )
+        if column_spec["name"] in self.AI_FALLBACK_COLUMNS:
+            choices = [
+                (self.EMPTY_CHOICE, str(_("(empty)"))),
+                (self.EMPTY_NO_AI_CHOICE, str(_("(empty, no AI suggestion)"))),
+            ] + list(choices)
+        return choices
+
+    @staticmethod
+    def _field_empty_q(field, is_m2m):
+        if is_m2m:
+            return ~Q(pk__in=getattr(Advice, field).through.objects.values("advice_id"))
+        return Q(**{f"{field}__isnull": True})
+
+    @staticmethod
+    def _ai_suggests_q(key, pks, is_m2m):
+        """Q: the non-rejected AI suggestion under ``key`` names one of ``pks``."""
+        if not pks:
+            return Q(pk__in=[])
+        if is_m2m:
+            suggested = Q()
+            for pk in pks:
+                suggested |= Q(**{f"ai_assistant_tags__{key}__contains": pk})
+        else:
+            suggested = Q(**{f"ai_assistant_tags__{key}__in": pks})
+        return suggested & Q(ai_tags_request__rejected_at__isnull=True)
+
+    def _ai_column_filter(self, column_name, values):
+        """
+        Q for the AI fallback columns: the searched tag names match either the
+        real field or, when it's empty, the non-rejected AI suggestion. The
+        EMPTY_* choices match an empty real field (with/without a usable AI
+        suggestion, i.e. the same rule the cell rendering uses).
+        """
+        field, model, is_m2m = self.AI_FALLBACK_COLUMNS[column_name]
+        empty = self._field_empty_q(field, is_m2m)
+        names = [
+            v for v in values if v not in (self.EMPTY_CHOICE, self.EMPTY_NO_AI_CHOICE)
+        ]
+        result = Q(pk__in=[])
+        if self.EMPTY_CHOICE in values:
+            result |= empty
+        if self.EMPTY_NO_AI_CHOICE in values:
+            has_ai = self._ai_suggests_q(field, list(self._ai_tag_names(model)), is_m2m)
+            # Subquery, not ~has_ai: NOT over JSON lookups on a NULL
+            # ai_assistant_tags evaluates to NULL and would drop those rows.
+            result |= empty & ~Q(pk__in=Advice.objects.filter(has_ai).values("pk"))
+        if names:
+            result |= build_column_filter(
+                column_name,
+                self.column_obj(column_name),
+                self.column_spec_by_name(column_name),
+                names if len(names) > 1 else names[0],
+                False,
+            ) or Q(pk__in=[])
+            pks = list(
+                model.objects.filter(name__in=names).values_list("pk", flat=True)
+            )
+            result |= empty & self._ai_suggests_q(field, pks, is_m2m)
+        return result
+
+    def filter_queryset_by_column(self, column_name, search_value, qs):
+        if column_name not in self.AI_FALLBACK_COLUMNS:
+            return super().filter_queryset_by_column(column_name, search_value, qs)
+        # Mirrors the value splitting in AjaxDatatableView._filter_queryset.
+        if self.search_values_separator:
+            values = [
+                t.strip() for t in search_value.split(self.search_values_separator)
+            ]
+        else:
+            values = [search_value]
+        return qs.filter(self._ai_column_filter(column_name, values))
 
     def _apply_helped_filter(self, qs):
         helped_filter = []
@@ -261,6 +386,17 @@ class AdviceAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableV
             .with_formatted_datetime("created_on", timezone.get_default_timezone())
             .with_formatted_datetime("grant_on", timezone.get_default_timezone())
             .with_jst_name_str()
+            # Annotated (not read from the model fields) because the
+            # library's optimize_queryset() applies .only(), which would
+            # defer ai_assistant_tags and cost one query per row.
+            .annotate(
+                table_ai_tags=F("ai_assistant_tags"),
+                table_ai_rejected=DjCase(
+                    When(ai_tags_request__rejected_at__isnull=False, then=Value(True)),
+                    default=Value(False),
+                    output_field=BooleanField(),
+                ),
+            )
         )
 
     def get_column_defs(self, request):

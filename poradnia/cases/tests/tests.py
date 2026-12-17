@@ -649,6 +649,21 @@ class CaseDetailViewTestCase(TestCase):
         resp = self.client.get(self.object.get_absolute_url())
         self.assertNotContains(resp, 'data-advice-summary-url="')
 
+    def test_advice_tags_link_for_staff(self):
+        self._set_staff(True)
+        advice = AdviceFactory(case=self.object, subject="Tags-X")
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, f'<a href="{advice.get_absolute_url()}">Tags-X</a>')
+
+    def test_deleted_advice_tags_not_linked(self):
+        # AdviceDetail 404s on soft-deleted advice; show it as plain text.
+        self._set_staff(True)
+        advice = AdviceFactory(case=self.object, subject="Tags-Y", visible=False)
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, "Tags-Y")
+        self.assertContains(resp, "(usunięta)")
+        self.assertNotContains(resp, f'href="{advice.get_absolute_url()}"')
+
     def test_advice_summary_button_hidden_for_client(self):
         self._set_staff(False)
         AdviceFactory(case=self.object)
@@ -895,6 +910,12 @@ class CaseReopenViewTestCase(TestCase):
 
         closed = self.client.post(self.case.get_close_url(), follow=True)
         self.assertContains(closed, f'action="{self.url}"')
+        # The Reopen button sits in the toolbar row (a direct .btn child, so
+        # it floats next to the others) and submits the form via form=.
+        self.assertContains(closed, 'id="case-reopen-form"', count=1)
+        self.assertContains(
+            closed, 'type="submit" form="case-reopen-form" class="btn btn-default"'
+        )
         self.assertEqual(self.client.get(self.url).status_code, 405)
         self.case.refresh_from_db()
         self.assertEqual(self.case.status, Case.STATUS.closed)
@@ -904,6 +925,10 @@ class CaseReopenViewTestCase(TestCase):
         reopened = self.client.post(self.url, data, follow=True)
         self.assertRedirects(reopened, self.case.get_absolute_url())
         self.assertNotContains(reopened, f'action="{self.url}"')
+        self.assertEqual(
+            [str(m) for m in reopened.context["messages"]],
+            [f'Pomyślnie otwarto ponownie "{original_name}”.'],
+        )
         self.assertEqual(
             self.client.post(self.case.get_edit_url(), data).status_code, 403
         )
@@ -964,10 +989,25 @@ class CaseReopenViewTestCase(TestCase):
         self.case.save()
         modified = self.case.modified_on
 
-        self.assertRedirects(self.client.post(self.url), self.case.get_absolute_url())
+        response = self.client.post(self.url, follow=True)
+        self.assertRedirects(response, self.case.get_absolute_url())
+        self.assertEqual(list(response.context["messages"]), [])
         self.case.refresh_from_db()
         self.assertEqual(self.case.status, Case.STATUS.free)
         self.assertEqual(self.case.modified_on, modified)
+
+    def test_reopen_on_an_open_case_is_a_no_op(self):
+        # The view only calls reopen() on closed cases, so call it directly
+        # to cover the model's own guard.
+        self.case.status = Case.STATUS.free
+        self.case.save()
+        modified_by, modified_on = self.case.modified_by, self.case.modified_on
+
+        self.case.reopen(actor=self.user)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.free)
+        self.assertEqual(self.case.modified_by, modified_by)
+        self.assertEqual(self.case.modified_on, modified_on)
 
 
 # user notification skipped, so skipping the test, code left for potential future use
