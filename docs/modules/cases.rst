@@ -104,7 +104,10 @@ Moduł wykorzystuje następujące uprawnienia umożliwiający określone akcje o
 * Może dodawać wpisy (``cases.can_add_record``) - dodawać rekordy (listy, wydarzenia) w sprawie,
 * Może zmieniać własne wpisy (``cases.can_change_own_record``) - edytować samodzielnie utworzone rekordy w sprawie,
 * Może zmieniać wszystkie wpisy (``cases.can_change_all_record``) - edytować cudze rekordy w sprawie,
-* Może zamknąć sprawę (``cases.can_close_case``) - oznaczyć sprawę jako zamkniętą,
+* Może zamknąć sprawę (``cases.can_close_case``) - oznaczyć sprawę jako zamkniętą.
+  Członek zespołu z tym uprawnieniem w danej sprawie i dostępem do jej szczegółów
+  może ją też wznowić przyciskiem „Otwórz” bez prawa do edycji. Sprawa wraca
+  do statusu „przypisana”, jeśli ma osobę przypisaną, a w przeciwnym razie do „moderowana”,
 * Może wybierać klienta (``cases.can_select_client``) - podczas tworzenia nowej sprawy przez WWW może sam wybrać klienta, które jest globalne,
 * Może edytować sprawę (``cases.can_change_case``) - modyfikować tytuł sprawy i jej inne opcje.
 

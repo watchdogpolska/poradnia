@@ -113,9 +113,16 @@
                         <a class="btn btn-primary" href="{{ object.get_edit_url }}"><i
                                 class="fa-solid fa-pen-to-square"></i> {% trans 'Edit' %}</a>
                     {% endif %}
-                    {% if 'can_close_case' in case_perms and object.status != object.STATUS.closed %}
-                        <a class="btn btn-default" href="{{ object.get_close_url }}"><i
-                                class="fa-regular fa-circle-xmark"></i> {% trans 'Close' %}</a>
+                    {% if 'can_close_case' in case_perms %}
+                        {% if object.status != object.STATUS.closed %}
+                            <a class="btn btn-default" href="{{ object.get_close_url }}"><i
+                                    class="fa-regular fa-circle-xmark"></i> {% trans 'Close' %}</a>
+                        {% elif user.is_staff %}
+                            {# A direct .btn child (like Close) so _case.scss floats it into the same row; it submits #case-reopen-form below the toolbar. #}
+                            <button type="submit" form="case-reopen-form" class="btn btn-default">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> {% trans 'Reopen' %}
+                            </button>
+                        {% endif %}
                     {% endif %}
                     {% if 'delete_case' in case_perms and user.is_staff %}
                         <a class="btn btn-default" href="{% url 'admin:cases_case_delete' object_id=object.pk %}"><i
@@ -169,6 +176,11 @@
                         </div>
                     {% endif %}
                 </div>
+                {% if 'can_close_case' in case_perms and object.status == object.STATUS.closed and user.is_staff %}
+                    <form id="case-reopen-form" method="post" action="{% url 'cases:reopen' pk=object.pk %}" hidden>
+                        {% csrf_token %}
+                    </form>
+                {% endif %}
                 <h1 class="case-header-title{% if user.is_staff and object.handled %} success{% endif %}">{{ object.name }}
                     <span class="case-header-number">#{{ object.pk }}</span>
                     {{ object|advice_summary_button:request.user }}</h1>
@@ -230,7 +242,7 @@
                                     <td><i class="fas fa-chart-area"></i> {% trans 'Advice tags' %}</td>
                                     <td>
                                         {% if object.advice %}
-                                            <a href="{{ object.advice.get_absolute_url }}">{{ object.advice }}</a>
+                                            {{ object.advice.render_advice_link }}
                                         {% else %}
                                             <a href="{% url 'advicer:create' %}?case={{ object.pk }}"><i
                                                     class="fas fa-pencil"></i> {% trans 'Create new advice tags' %}</a>

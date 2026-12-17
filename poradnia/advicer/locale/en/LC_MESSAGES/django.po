@@ -365,3 +365,11 @@ msgstr ""
 #, python-brace-format
 msgid "{subject} deleted!"
 msgstr ""
+
+#: poradnia/advicer/views.py
+msgid "(empty)"
+msgstr ""
+
+#: poradnia/advicer/views.py
+msgid "(empty, no AI suggestion)"
+msgstr ""

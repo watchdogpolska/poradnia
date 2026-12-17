@@ -8,8 +8,10 @@ from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.db.models import ProtectedError
 from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.html import escape
@@ -37,6 +39,7 @@ from .factories import (
     PersonKindFactory,
     ScopeFactory,
 )
+from .views import AdviceAjaxDatatableView
 
 
 class PermissionMixin:
@@ -500,6 +503,40 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
         self.assertContains(resp, "DIP: odrzucono &lt;b&gt;bo&lt;/b&gt; brak wniosku")
         self.assertNotContains(resp, "<b>bo</b>")
 
+    def test_scope_reason_dict_format_rendered_as_list(self):
+        self._attach_tags_request(
+            json.dumps(
+                {
+                    "scope": 1,
+                    "scope_check": {
+                        "team_said_out_of_scope": False,
+                        "excluded_scopes": {
+                            "Inne": "Nie wskazano <b>skargi</b>.",
+                            "SLAPP": "  Nie opisano pozwu.  ",
+                            "Pusty": "   ",
+                            "Liczba": 5,
+                            "  ": "bez nazwy",
+                        },
+                    },
+                }
+            )
+        )
+        self.login()
+        resp = self.client.get(self.url)
+        self.assertContains(resp, 'data-bs-target="#aiScopeReasonModal"', count=1)
+        self.assertContains(resp, 'id="aiScopeReasonModal"', count=1)
+        modal = self._scope_reason_modal(resp)
+        self.assertIn(
+            "<strong>Inne</strong> — Nie wskazano &lt;b&gt;skargi&lt;/b&gt;.", modal
+        )
+        self.assertIn("<strong>SLAPP</strong> — Nie opisano pozwu.</li>", modal)
+        self.assertLess(modal.index("Inne"), modal.index("SLAPP"))
+        self.assertEqual(modal.count("<li"), 2)
+        self.assertNotIn("Pusty", modal)
+        self.assertNotIn("Liczba", modal)
+        self.assertNotIn("bez nazwy", modal)
+        self.assertNotIn("<b>skargi</b>", modal)
+
     def _scope_reason_modal(self, resp):
         html = resp.content.decode()
         start = html.index('id="aiScopeReasonModal"')
@@ -612,6 +649,9 @@ class AdviceDetailTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
             json.dumps({"scope": 1}),
             json.dumps({"scope_check": {"team_said_out_of_scope": True}}),
             json.dumps({"scope_check": {"excluded_scopes": "   "}}),
+            json.dumps({"scope_check": {"excluded_scopes": {}}}),
+            json.dumps({"scope_check": {"excluded_scopes": {"SLAPP": " "}}}),
+            json.dumps({"scope_check": {"excluded_scopes": ["SLAPP"]}}),
             json.dumps({"scope_check": "DIP"}),
         ):
             with self.subTest(response=response):
@@ -1434,21 +1474,16 @@ class AssignAdviceScopesCommandTestCase(TestCase):
         self.assertScope(advice, self.dip)
 
 
-class AdviceAjaxDatatableScopeTestCase(TestCase):
+class AdviceAjaxDatatableRowsMixin:
     url = reverse_lazy("advicer:advice_table_ajax_data")
-
-    def setUp(self):
-        self.user = StaffFactory()
-        assign_perm("advicer.can_view_all_advices", self.user)
-        self.client.login(username=self.user.username, password="pass")
-        AdviceFactory(scope=ScopeFactory(name="scope-column"), advicer=self.user)
-        AdviceFactory(advicer=self.user)
 
     def get_columns(self):
         resp = self.client.post(self.url, {"action": "initialize"})
         return resp.json()["columns"]
 
-    def get_rows(self, scope_search=""):
+    def get_rows(self, scope_search="", searches=None):
+        if searches is None:
+            searches = {"scope_name": scope_search}
         data = {
             "draw": 1,
             "start": 0,
@@ -1475,12 +1510,54 @@ class AdviceAjaxDatatableScopeTestCase(TestCase):
             data[f"columns[{index}][searchable]"] = "true"
             data[f"columns[{index}][orderable]"] = "true"
             data[f"columns[{index}][search][regex]"] = "false"
-            data[f"columns[{index}][search][value]"] = (
-                scope_search if column["name"] == "scope_name" else ""
-            )
+            data[f"columns[{index}][search][value]"] = searches.get(column["name"], "")
         resp = self.client.post(self.url, data)
         self.assertEqual(resp.status_code, 200)
         return resp.json()["data"]
+
+
+class AdviceLinkTestCase(TestCase):
+    def test_visible_advice_links_to_detail(self):
+        advice = AdviceFactory(subject="Shown")
+        self.assertEqual(
+            advice.render_advice_link(),
+            f'<a href="{advice.get_absolute_url()}">Shown</a>',
+        )
+
+    def test_deleted_advice_is_plain_text(self):
+        # AdviceDetail 404s on visible=False, so no link may point there.
+        advice = AdviceFactory(subject="Gone", visible=False)
+        html = advice.render_advice_link()
+        self.assertNotIn("<a ", html)
+        self.assertNotIn(advice.get_absolute_url(), html)
+        self.assertIn("Gone", html)
+        self.assertIn("(usunięta)", html)
+
+
+class AdviceAjaxDatatableDeletedRowTestCase(AdviceAjaxDatatableRowsMixin, TestCase):
+    def setUp(self):
+        self.user = StaffFactory()
+        assign_perm("advicer.can_view_all_advices", self.user)
+        self.client.login(username=self.user.username, password="pass")
+        self.shown = AdviceFactory(subject="shown-row", advicer=self.user)
+        self.gone = AdviceFactory(subject="gone-row", advicer=self.user, visible=False)
+
+    def test_deleted_row_listed_without_link(self):
+        subjects = [row["subject"] for row in self.get_rows()]
+        shown = next(s for s in subjects if "shown-row" in s)
+        gone = next(s for s in subjects if "gone-row" in s)
+        self.assertIn(f'href="{self.shown.get_absolute_url()}"', shown)
+        self.assertNotIn("<a ", gone)
+        self.assertIn("(usunięta)", gone)
+
+
+class AdviceAjaxDatatableScopeTestCase(AdviceAjaxDatatableRowsMixin, TestCase):
+    def setUp(self):
+        self.user = StaffFactory()
+        assign_perm("advicer.can_view_all_advices", self.user)
+        self.client.login(username=self.user.username, password="pass")
+        AdviceFactory(scope=ScopeFactory(name="scope-column"), advicer=self.user)
+        AdviceFactory(advicer=self.user)
 
     def test_scope_column_has_filter_choices(self):
         column = next(c for c in self.get_columns() if c["name"] == "scope_name")
@@ -1494,3 +1571,221 @@ class AdviceAjaxDatatableScopeTestCase(TestCase):
     def test_filter_by_scope(self):
         rows = self.get_rows("scope-column")
         self.assertEqual([row["scope_name"] for row in rows], ["scope-column"])
+
+
+class AdviceAjaxDatatableAiFallbackTestCase(AdviceAjaxDatatableRowsMixin, TestCase):
+    """
+    Empty scope/issues/area/person kind/institution kind cells fall back to the
+    advice's non-rejected AI suggestion (with an "AI" badge), and the column
+    filters match that fallback too.
+    """
+
+    BADGE = "AI<span class"  # superscript marker + hidden text
+
+    def setUp(self):
+        self.user = StaffFactory()
+        assign_perm("advicer.can_view_all_advices", self.user)
+        self.client.login(username=self.user.username, password="pass")
+        self.scope = ScopeFactory(name="Zakres <x>")
+        self.other_scope = ScopeFactory(name="Inny zakres")
+        self.issue_a = IssueFactory(name="Problem B")
+        self.issue_b = IssueFactory(name="Problem A")
+        self.area = AreaFactory(name="Dziedzina")
+        self.person_kind = PersonKindFactory(name="Osoba")
+        self.institution_kind = InstitutionKindFactory(name="Instytucja")
+        self.ai_tags = {
+            "scope": self.scope.pk,
+            "issues": [self.issue_a.pk, self.issue_b.pk],
+            "area": [self.area.pk],
+            "person_kind": self.person_kind.pk,
+            "institution_kind": self.institution_kind.pk,
+        }
+
+    def make_advice(self, subject, rejected=False, with_request=True, **kwargs):
+        tags_request = None
+        if with_request:
+            tags_request = N8nCaseTagsRequest.objects.create(
+                request_id=f"req-{subject}",
+                environment="TEST",
+                question="q",
+                rejected_at=timezone.now() if rejected else None,
+            )
+        advice = AdviceFactory(
+            subject=subject,
+            advicer=self.user,
+            ai_assistant_tags=self.ai_tags,
+            ai_tags_request=tags_request,
+            **kwargs,
+        )
+        return advice
+
+    def rows_by_subject(self, searches=None):
+        return {
+            re.sub(r"<[^>]+>", "", row["subject"]): row
+            for row in self.get_rows(searches=searches or {})
+        }
+
+    def test_empty_fields_show_ai_suggestion_with_badge(self):
+        self.make_advice("ai-only")
+        row = self.rows_by_subject()["ai-only"]
+        self.assertIn("Zakres &lt;x&gt;", row["scope_name"])
+        self.assertNotIn("<x>", row["scope_name"])
+        self.assertIn("Problem A, Problem B", row["issues"])
+        self.assertIn("Dziedzina", row["area"])
+        self.assertIn("Osoba", row["person_kind_name"])
+        self.assertIn("Instytucja", row["institution_kind_name"])
+        for column in AdviceAjaxDatatableView.AI_FALLBACK_COLUMNS:
+            self.assertIn(self.BADGE, row[column], column)
+            self.assertIn("Sugestia AI", row[column], column)
+
+    def test_real_values_win_over_ai_suggestion(self):
+        advice = self.make_advice(
+            "real",
+            scope=self.other_scope,
+            person_kind=PersonKindFactory(name="Prawdziwa osoba"),
+        )
+        advice.issues.add(IssueFactory(name="Prawdziwy problem"))
+        row = self.rows_by_subject()["real"]
+        self.assertEqual(row["scope_name"], "Inny zakres")
+        self.assertEqual(row["issues"], "Prawdziwy problem")
+        self.assertEqual(row["person_kind_name"], "Prawdziwa osoba")
+        # Columns still empty keep the fallback.
+        self.assertIn(self.BADGE, row["area"])
+        self.assertIn(self.BADGE, row["institution_kind_name"])
+
+    def test_rejected_suggestion_not_shown(self):
+        self.make_advice("rejected", rejected=True)
+        row = self.rows_by_subject()["rejected"]
+        for column in AdviceAjaxDatatableView.AI_FALLBACK_COLUMNS:
+            self.assertFalse(row[column], column)
+
+    def test_suggestion_without_tags_request_shown(self):
+        self.make_advice("no-request", with_request=False)
+        row = self.rows_by_subject()["no-request"]
+        self.assertIn(self.BADGE, row["scope_name"])
+
+    def test_filters_match_real_value_or_ai_fallback(self):
+        self.make_advice("ai-only")
+        self.make_advice("rejected", rejected=True)
+        real = self.make_advice("real", scope=self.scope)
+        real.issues.add(self.issue_a)
+        real.area.add(self.area)
+        real.person_kind = self.person_kind
+        real.institution_kind = self.institution_kind
+        real.save()
+        # Real value set to something else: the AI suggestion is ignored.
+        other = self.make_advice(
+            "other",
+            scope=self.other_scope,
+            person_kind=PersonKindFactory(name="Inna osoba"),
+            institution_kind=InstitutionKindFactory(name="Inna instytucja"),
+        )
+        other.issues.add(IssueFactory(name="Inny problem"))
+        other.area.add(AreaFactory(name="Inna dziedzina"))
+        AdviceFactory(subject="untagged", advicer=self.user)
+
+        searches = {
+            "scope_name": "Zakres <x>",
+            "issues": "Problem B",
+            "area": "Dziedzina",
+            "person_kind_name": "Osoba",
+            "institution_kind_name": "Instytucja",
+        }
+        for column, value in searches.items():
+            with self.subTest(column=column):
+                rows = self.rows_by_subject({column: value})
+                self.assertEqual(set(rows), {"ai-only", "real"})
+
+    def test_filter_with_multiple_values(self):
+        self.make_advice("ai-only")
+        AdviceFactory(subject="real", advicer=self.user, scope=self.other_scope)
+        AdviceFactory(subject="untagged", advicer=self.user)
+        rows = self.rows_by_subject({"scope_name": "Zakres <x>|Inny zakres"})
+        self.assertEqual(set(rows), {"ai-only", "real"})
+
+    def test_filter_without_separator_treats_value_literally(self):
+        self.make_advice("ai-only")
+        AdviceFactory(subject="real", advicer=self.user, scope=self.other_scope)
+        with patch.object(AdviceAjaxDatatableView, "search_values_separator", ""):
+            self.assertEqual(
+                set(self.rows_by_subject({"scope_name": "Inny zakres"})), {"real"}
+            )
+            self.assertEqual(
+                set(self.rows_by_subject({"scope_name": "Zakres <x>|Inny zakres"})),
+                set(),
+            )
+
+    def test_non_ai_column_filter_uses_default_filtering(self):
+        self.make_advice("ai-only")
+        AdviceFactory(subject="other", advicer=self.user)
+        self.assertEqual(set(self.rows_by_subject({"subject": "ai-on"})), {"ai-only"})
+
+    def test_columns_offer_empty_choices_first(self):
+        columns = {c["name"]: c for c in self.get_columns()}
+        for name in AdviceAjaxDatatableView.AI_FALLBACK_COLUMNS:
+            with self.subTest(column=name):
+                choices = [list(c) for c in columns[name]["choices"]]
+                self.assertEqual(
+                    choices[:2],
+                    [
+                        ["__empty__", "(brak)"],
+                        ["__empty_no_ai__", "(brak, bez sugestii AI)"],
+                    ],
+                )
+
+    def _empty_filter_fixtures(self):
+        self.make_advice("ai-only")
+        self.make_advice("rejected", rejected=True)
+        filled = self.make_advice(
+            "filled",
+            scope=self.scope,
+            person_kind=self.person_kind,
+            institution_kind=self.institution_kind,
+        )
+        filled.issues.add(self.issue_a)
+        filled.area.add(self.area)
+        AdviceFactory(subject="untagged", advicer=self.user)
+        AdviceFactory(
+            subject="empty-ai-tags",
+            advicer=self.user,
+            ai_assistant_tags={"scope": None, "issues": [], "area": []},
+        )
+
+    def test_filter_empty_matches_empty_field_with_or_without_ai(self):
+        self._empty_filter_fixtures()
+        for column in AdviceAjaxDatatableView.AI_FALLBACK_COLUMNS:
+            with self.subTest(column=column):
+                rows = self.rows_by_subject({column: "__empty__"})
+                self.assertEqual(
+                    set(rows), {"ai-only", "rejected", "untagged", "empty-ai-tags"}
+                )
+
+    def test_filter_empty_no_ai_matches_blank_cells_only(self):
+        self._empty_filter_fixtures()
+        for column in AdviceAjaxDatatableView.AI_FALLBACK_COLUMNS:
+            with self.subTest(column=column):
+                rows = self.rows_by_subject({column: "__empty_no_ai__"})
+                self.assertEqual(set(rows), {"rejected", "untagged", "empty-ai-tags"})
+                for row in rows.values():
+                    self.assertFalse(row[column])
+
+    def test_filter_empty_combined_with_value(self):
+        self._empty_filter_fixtures()
+        AdviceFactory(subject="other", advicer=self.user, scope=self.other_scope)
+        rows = self.rows_by_subject({"scope_name": "__empty_no_ai__|Inny zakres"})
+        self.assertEqual(set(rows), {"rejected", "untagged", "empty-ai-tags", "other"})
+
+    def test_query_count_does_not_grow_with_rows(self):
+        self.make_advice("first")
+        self.get_columns()  # warm-up outside the measured block
+        with CaptureQueriesContext(connection) as one_row:
+            self.get_rows(searches={})
+        for subject in ("second", "third", "fourth"):
+            self.make_advice(subject)
+        with CaptureQueriesContext(connection) as four_rows:
+            self.get_rows(searches={})
+        self.assertEqual(len(four_rows), len(one_row))
+
+    def test_filter_unknown_value_matches_nothing(self):
+        self.make_advice("ai-only")
+        self.assertEqual(self.rows_by_subject({"scope_name": "Brak takiego"}), {})
