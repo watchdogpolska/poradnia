@@ -16,7 +16,7 @@
     {% block extra_css %}{% endblock %}
     {% block mobile_scripts %}{% endblock %}
 </head>
-<body class="mobile-landing">
+<body class="mobile-landing"{% app_mode_style %}>
     <a class="landing-skip" href="#main-content">Przejdź do treści głównej</a>
     <header class="landing-header">
         <nav class="landing-frame landing-nav" aria-label="Nawigacja główna">

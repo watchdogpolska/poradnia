@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.models import Permission
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from guardian.shortcuts import get_user_perms
@@ -135,16 +136,24 @@ def app_mode():
 
 
 @register.simple_tag
+def app_mode_style():
+    """
+    app_mode_style tag returns a style attribute with the background color that
+    sets dev and demo apart from production, where it returns nothing
+    """
+    if settings.APP_MODE == "PROD":
+        return ""
+    color = "#d3e20040" if settings.APP_MODE == "DEV" else "#60e20040"
+    return format_html(' style="background-color: {};"', color)
+
+
+@register.simple_tag
 def app_main_style():
     """
     app_main_style tag used to differentiate dev, demo and production environments
     use "DEV", "DEMO" and "PROD" values in env variable APP_MODE
     """
-    if settings.APP_MODE == "PROD":
-        return mark_safe('<div class="main">')
-    elif settings.APP_MODE == "DEV":
-        return mark_safe('<div class="main" style="background-color: #d3e20040;">)')
-    return mark_safe('<div class="main" style="background-color: #60e20040;">)')
+    return format_html('<div class="main"{}>', app_mode_style())
 
 
 @register.simple_tag

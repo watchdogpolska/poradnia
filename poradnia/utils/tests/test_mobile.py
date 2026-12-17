@@ -2,7 +2,7 @@ import re
 
 from django.template import Context, Template
 from django.templatetags.static import static
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from poradnia import get_version
@@ -20,6 +20,23 @@ class MobileAssetTests(SimpleTestCase):
                 self.assertEqual(
                     template.render(Context(context)), f"{url}?v={get_version()}"
                 )
+
+
+class AppModeTests(TestCase):
+    def test_both_versions_mark_the_environment(self):
+        for mode, style in (
+            ("DEV", ' style="background-color: #d3e20040;"'),
+            ("DEMO", ' style="background-color: #60e20040;"'),
+            ("PROD", ""),
+        ):
+            with self.subTest(mode=mode), override_settings(APP_MODE=mode):
+                self.assertContains(
+                    self.client.get(reverse("mobile:home")),
+                    f'<body class="mobile-landing"{style}>',
+                )
+                response = self.client.get(reverse("home"))
+                self.assertContains(response, f'<div class="main"{style}>')
+                self.assertNotContains(response, f'<div class="main"{style}>)')
 
 
 class MobilePublicPagesTests(TestCase):
