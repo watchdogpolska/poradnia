@@ -1,4 +1,4 @@
-__version__ = "1.10.9"
+__version__ = "1.10.11"
 
 
 # Compatibility to eg. django-rest-framework
