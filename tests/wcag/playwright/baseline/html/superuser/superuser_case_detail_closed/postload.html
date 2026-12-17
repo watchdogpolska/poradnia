@@ -307,6 +307,15 @@
                         <a class="btn btn-primary" href="/sprawy/sprawa-4/edytuj/"><i class="fa-solid fa-pen-to-square"></i> Edytuj</a>
                     
                     
+                        
+                            <form action="/sprawy/sprawa-4/otworz/" method="post">
+                                <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]">
+                                <button class="btn btn-default" type="submit">
+                                    <i aria-hidden="true" class="fa-solid fa-rotate-left"></i> Otwórz
+                                </button>
+                            </form>
+                        
+                    
                     
                         <a class="btn btn-default" href="/admin/cases/case/4/delete/"><i class="fas fa-trash-can"></i> Usuń</a>
                     
