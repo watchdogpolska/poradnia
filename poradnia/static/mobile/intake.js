@@ -6,32 +6,23 @@ const errorSummary = container?.querySelector(".alert-danger[role='alert']");
 const fields = [
   ...(form?.querySelectorAll('input[type="text"], textarea') ?? []),
 ];
-const draftKey = form ? "form-" + form.dataset.formSave : null;
-if (draftKey && !errorSummary) {
-  try {
-    const saved = new Map(
-      (JSON.parse(localStorage.getItem(draftKey)) ?? []).map(
-        ({ name, value }) => [name, value],
-      ),
-    );
-    fields.forEach((field) => {
-      if (saved.has(field.name)) field.value = saved.get(field.name);
-    });
-  } catch {
-    // Storage can be disabled or a previous draft can be malformed.
-  }
+if (form && !errorSummary) {
+  const saved = new Map(
+    window.formDrafts.load(form).map(({ name, value }) => [name, value]),
+  );
+  fields.forEach((field) => {
+    if (saved.has(field.name)) field.value = saved.get(field.name);
+  });
 }
 
 function saveDraft() {
-  try {
-    const values = fields.map(({ name, value }) => ({ name, value }));
-    localStorage.setItem(draftKey, JSON.stringify(values));
-  } catch {
-    // The form still works when browser storage is unavailable.
-  }
+  window.formDrafts.save(
+    form,
+    fields.map(({ name, value }) => ({ name, value })),
+  );
 }
 
-if (draftKey) form.addEventListener("input", saveDraft);
+if (form) form.addEventListener("input", saveDraft);
 if (errorSummary) {
   errorSummary.tabIndex = -1;
   errorSummary.focus();

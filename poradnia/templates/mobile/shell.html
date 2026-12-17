@@ -14,6 +14,8 @@
         <link rel="stylesheet" href="{% mobile_asset 'donation.css' %}">
     {% endif %}
     {% block extra_css %}{% endblock %}
+    <script defer src="{% mobile_asset 'form_drafts.js' %}"></script>
+    <script type="module" src="{% mobile_asset 'drafts.js' %}"></script>
     {% block mobile_scripts %}{% endblock %}
 </head>
 <body class="mobile-landing"{% app_mode_style %}>

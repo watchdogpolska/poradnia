@@ -302,7 +302,7 @@
                                 <form method="post" class="{{ row.form.helper.form_class }}" 
                                     enctype="multipart/form-data"
                                     action="{{ row.form.helper.form_action }}" 
-                                    data-form-save="form-{{ key }}-{{ object.pk }}"
+                                    data-form-save="{{ request.user.pk|default:'anonymous' }}-{{ key }}-{{ object.pk }}"
                                 >
                                     {% form_error_summary row.form %}
                                     {% crispy row.form %}
