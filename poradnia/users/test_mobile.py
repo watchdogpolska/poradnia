@@ -161,6 +161,26 @@ class MobileAccountLayoutTests(TestCase):
                 self.client.get(url)
                 self.assertDesktop(self.client.get(self.login_url))
 
+    def test_background_request_keeps_mobile_layout(self):
+        self.client.get(reverse("mobile:account_login"))
+        self.client.get(reverse("home"), headers={"sec-fetch-mode": "cors"})
+        self.assertMobile(self.client.get(self.login_url))
+
+    def test_switching_the_login_page_keeps_the_destination(self):
+        response = self.client.get(reverse("mobile:account_login") + "?next=/sprawy/")
+        self.assertContains(response, "?next=%2Fsprawy%2F&amp;widok=desktop")
+        response = self.client.get(
+            self.login_url + "?next=/mobile/sprawy/&widok=desktop"
+        )
+        self.assertContains(response, "/mobile/logowanie/?next=%2Fmobile%2Fsprawy%2F")
+        for name, target in (
+            ("mobile:signup", reverse("account_signup")),
+            ("account_signup", reverse("mobile:signup")),
+        ):
+            with self.subTest(name=name):
+                response = self.client.get(reverse(name) + "?next=/sprawy/")
+                self.assertContains(response, f'href="{target}?next=%2Fsprawy%2F"')
+
     def test_password_change_after_desktop_login_uses_desktop_layout(self):
         user = UserFactory(password="a-Very-Str0ng-Pass")
         EmailAddress.objects.create(
@@ -186,9 +206,12 @@ class MobileAccountLayoutTests(TestCase):
         self.assertContains(response, 'data-ui-mode="wcag"')
 
     def test_google_sign_in_keeps_mobile_layout(self):
-        self.client.get(reverse("mobile:account_login"))
-        self.client.get(reverse("google_callback"))
-        self.assertMobile(self.client.get(self.login_url))
+        for name in ("mobile:account_login", "mobile:signup"):
+            with self.subTest(name=name):
+                self.client.cookies.clear()
+                self.client.get(reverse(name))
+                self.client.get(reverse("google_callback"))
+                self.assertMobile(self.client.get(self.login_url))
 
     def test_mobile_layout_does_not_repeat_the_page_title(self):
         response = self.client.get(f"{self.login_url}?widok=mobile")

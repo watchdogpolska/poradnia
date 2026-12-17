@@ -39,7 +39,7 @@ class MobileAccountLayoutMiddleware:
     def process_view(self, request, view, args, kwargs):
         match = request.resolver_match
         name = match.view_name
-        if name == "mobile:account_login":
+        if name in {"mobile:account_login", "mobile:signup"}:
             if not request.session.get("mobile_account_layout"):
                 request.session["mobile_account_layout"] = True
         elif is_account_settings_view(name) or name == "account_login":
@@ -55,6 +55,8 @@ class MobileAccountLayoutMiddleware:
             match.url_name  # unnamed routes serve files (media, favicon), not pages
             and match.namespace != "mobile"
             and name not in LAYOUT_NEUTRAL_VIEWS
+            # Background requests of a desktop page open in another tab.
+            and request.headers.get("Sec-Fetch-Mode", "navigate") == "navigate"
         ):
             request.session.pop("mobile_account_layout", None)
 

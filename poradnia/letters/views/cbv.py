@@ -33,9 +33,8 @@ from django.utils import timezone
 from django.utils._os import safe_join
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext
+from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import ngettext
 from django.views import View
 from django.views.generic import CreateView, TemplateView, UpdateView
 from django_filters.views import FilterView

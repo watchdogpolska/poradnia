@@ -26,21 +26,36 @@ def mobile_asset(context, filename):
     return f"{url}?v={get_version()}"
 
 
+def alternate_account_url(request, view_name):
+    """Switch the version of an account page, keeping parameters such as "next"."""
+    params = request.GET.copy()
+    params.pop("widok", None)
+    mobile_layout = getattr(request, "mobile_account_page", False)
+    if view_name in {"mobile:account_login", "mobile:account_reset_password"}:
+        path = reverse(view_name.removeprefix("mobile:"))
+        params["widok"] = "desktop"
+    elif view_name == "mobile:signup":
+        path = reverse("account_signup")
+    elif view_name == "account_signup":
+        path = reverse("mobile:signup")
+    elif view_name == "account_login" and not mobile_layout:
+        path = reverse("mobile:account_login")
+    elif view_name == "account_login" or is_account_settings_view(view_name):
+        path = request.path
+        params["widok"] = "desktop" if mobile_layout else "mobile"
+    else:
+        return None
+    return f"{path}?{params.urlencode()}" if params else path
+
+
 @register.simple_tag
 def alternate_interface_url(request):
     match = getattr(request, "resolver_match", None)
     view_name = match.view_name if match else ""
     kwargs = match.kwargs if match else {}
-    if view_name in {"mobile:account_login", "mobile:account_reset_password"}:
-        return f"{reverse(view_name.removeprefix('mobile:'))}?widok=desktop"
-    if is_account_settings_view(view_name) or (
-        view_name == "account_login" and getattr(request, "mobile_account_page", False)
-    ):
-        params = request.GET.copy()
-        params["widok"] = (
-            "desktop" if getattr(request, "mobile_account_page", False) else "mobile"
-        )
-        return f"{request.path}?{params.urlencode()}"
+    account_url = alternate_account_url(request, view_name)
+    if account_url:
+        return account_url
     if view_name in {"mobile:case", "cases:detail"}:
         target = "cases:detail" if view_name.startswith("mobile:") else "mobile:case"
         return reverse(target, kwargs={"pk": kwargs["pk"]})
@@ -67,9 +82,7 @@ def alternate_interface_url(request):
         "cases:table": "mobile:cases",
         "mobile:new_case": "letters:add",
         "letters:add": "mobile:new_case",
-        "account_login": "mobile:account_login",
-        "mobile:signup": "account_signup",
-        "account_signup": "mobile:signup",
+        "letters:home": "mobile:new_case",
         "account_reset_password": "mobile:account_reset_password",
         "privacy": "mobile:privacy",
         "mobile:privacy": "privacy",

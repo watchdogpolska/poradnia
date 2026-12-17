@@ -116,3 +116,9 @@ class MobilePublicPagesTests(TestCase):
         mobile = self.client.get(reverse("mobile:accessibility_statement"))
         self.assertNotContains(mobile, "w lewym górnym rogu każdej strony")
         self.assertContains(mobile, "znajduje się w stopce każdej")
+
+    def test_desktop_new_case_page_links_to_the_mobile_form(self):
+        response = self.client.get("/listy/")
+        self.assertContains(
+            response, f'<a href="{reverse("mobile:new_case")}">Wersja mobilna</a>'
+        )

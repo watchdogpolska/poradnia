@@ -12,7 +12,7 @@ from PIL import Image
 from poradnia.cases.factories import CaseFactory
 from poradnia.cases.models import Case
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
-from poradnia.letters.models import Letter
+from poradnia.letters.models import Attachment, Letter
 from poradnia.users.factories import UserFactory
 
 turnstile_ok = patch("turnstile.fields.TurnstileField.validate", return_value=True)
@@ -81,6 +81,9 @@ class MobileNewCaseTests(TestCase):
             fetch_redirect_response=False,
         )
         self.assertEqual(case.client, user)
+        attachment = Attachment.objects.get(letter__case=case)
+        with attachment.attachment.open() as uploaded:
+            self.assertEqual(uploaded.read(), b"%PDF-1.4 test")
 
 
 class MobileCaseTests(TestCase):
