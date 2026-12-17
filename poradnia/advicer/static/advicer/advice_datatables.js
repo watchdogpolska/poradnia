@@ -23,6 +23,12 @@ document.addEventListener("DOMContentLoaded", function () {
       if (select) {
         select.style.boxSizing = "border-box";
         select.style.width = "100%";
+        // The library's "no filter" option is blank; next to the "(brak)"
+        // options that reads as "empty value", so label it explicitly.
+        const allOption = select.querySelector('option[value=""]');
+        if (allOption && !allOption.textContent.trim()) {
+          allOption.textContent = "(wszystkie)";
+        }
       }
       // The library renders filter controls without an accessible name.
       const control = input || select;
