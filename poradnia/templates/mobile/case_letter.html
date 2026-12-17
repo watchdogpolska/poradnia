@@ -15,7 +15,7 @@
             {{ letter.sanitized_html }}
         {% else %}
             {{ letter.text|format_text }}
-            {% if letter.signature and letter.created_by_id != request.user.pk %}<blockquote>{{ letter.signature|linebreaks }}</blockquote>{% endif %}
+            {% if letter.signature %}<blockquote>{{ letter.signature|linebreaks }}</blockquote>{% endif %}
         {% endif %}
     </div>
     {% if letter.attachment_set.all %}

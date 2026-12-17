@@ -121,6 +121,17 @@ class MobileCaseTests(TestCase):
         self.assertContains(response, signature)
         self.assertContains(response, letter.sanitized_html())
 
+    def test_own_plain_text_letter_shows_its_signature(self):
+        LetterFactory(
+            case=self.case,
+            created_by=self.user,
+            html="",
+            text="Dzień dobry",
+            signature="Podpis z e-maila",
+        )
+        response = self.client.get(reverse("mobile:case", kwargs={"pk": self.case.pk}))
+        self.assertContains(response, "Podpis z e-maila")
+
 
 class MobileAttachmentPreviewTests(TestCase):
     def setUp(self):
