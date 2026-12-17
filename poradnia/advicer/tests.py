@@ -1668,6 +1668,23 @@ class AdviceAjaxDatatableAiFallbackTestCase(AdviceAjaxDatatableRowsMixin, TestCa
         rows = self.rows_by_subject({"scope_name": "Zakres <x>|Inny zakres"})
         self.assertEqual(set(rows), {"ai-only", "real"})
 
+    def test_filter_without_separator_treats_value_literally(self):
+        self.make_advice("ai-only")
+        AdviceFactory(subject="real", advicer=self.user, scope=self.other_scope)
+        with patch.object(AdviceAjaxDatatableView, "search_values_separator", ""):
+            self.assertEqual(
+                set(self.rows_by_subject({"scope_name": "Inny zakres"})), {"real"}
+            )
+            self.assertEqual(
+                set(self.rows_by_subject({"scope_name": "Zakres <x>|Inny zakres"})),
+                set(),
+            )
+
+    def test_non_ai_column_filter_uses_default_filtering(self):
+        self.make_advice("ai-only")
+        AdviceFactory(subject="other", advicer=self.user)
+        self.assertEqual(set(self.rows_by_subject({"subject": "ai-on"})), {"ai-only"})
+
     def test_columns_offer_empty_choices_first(self):
         columns = {c["name"]: c for c in self.get_columns()}
         for name in AdviceAjaxDatatableView.AI_FALLBACK_COLUMNS:
