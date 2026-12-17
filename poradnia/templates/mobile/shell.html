@@ -60,8 +60,8 @@
                 {% else %}
                     <input type="hidden" name="mode" value="wcag">
                 {% endif %}
-                <button type="submit" aria-pressed="{% if ui_mode == 'wcag' %}true{% else %}false{% endif %}">
-                    Kontrast{% if ui_mode == "wcag" %} <span aria-hidden="true">✓</span>{% endif %}
+                <button type="submit" aria-pressed="{% if ui_mode == 'wcag' %}true{% else %}false{% endif %}" title="Tryb dostępności (WCAG), wspólny z wersją klasyczną">
+                    Tryb dostępności{% if ui_mode == "wcag" %} <span aria-hidden="true">✓</span>{% endif %}
                 </button>
             </form>
             <a href="{% block desktop_version_url %}{% alternate_interface_url request %}{% endblock %}" aria-label="Wariant klasyczny">

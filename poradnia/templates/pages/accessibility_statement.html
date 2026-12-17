@@ -29,8 +29,10 @@
 {% if document_layout %}
 <h3>Dostępność wersji mobilnej</h3>
 <p>
-    Mobilna Poradnia ma osobny układ. Przycisk <strong>Kontrast</strong> w stopce zwiększa
-    kontrast tekstu, tła i obramowań. Wybór jest zapamiętywany w przeglądarce.
+    Mobilna Poradnia ma osobny układ. Przycisk <strong>Tryb dostępności</strong> w stopce
+    zwiększa kontrast tekstu, tła i obramowań. To ustawienie jest wspólne z Trybem dostępności
+    (WCAG) wersji klasycznej: włączenie go w jednej wersji włącza go także w drugiej. Wybór
+    jest zapamiętywany w przeglądarce.
     W stopce możesz też wybrać <strong>Wariant klasyczny</strong>.
 </p>
 <p>
@@ -47,7 +49,7 @@
     <strong>widoku standardowego</strong> (poza Trybem dostępności) i powstała na podstawie
     automatycznego (axe-core, html-validate) audytu dostępności serwisu:
 </p>
-<div class="table-responsive"{% if document_layout %} role="region" aria-label="Lista niezgodności z WCAG" tabindex="0"{% endif %}>
+<div class="table-responsive" role="region" aria-label="Lista niezgodności z WCAG" tabindex="0">
 <table class="table table-condensed">
     <caption class="visually-hidden">Lista niezgodności z WCAG 2.1 w widoku standardowym</caption>
     <thead>
@@ -86,14 +88,24 @@
 </p>
 
 <h2>Jak włączyć Tryb dostępności (WCAG)</h2>
+{% if document_layout %}
+<p>
+    W wersji mobilnej przycisk <strong>Tryb dostępności</strong> znajduje się w stopce każdej
+    strony. Gdy tryb jest włączony, przycisk jest oznaczony znakiem ✓. Ponowne naciśnięcie
+    przywraca widok standardowy. Wybrany tryb jest zapamiętywany w przeglądarce i obowiązuje
+    także w wersji klasycznej.
+</p>
+{% else %}
 <p>
     Przycisk włączający Tryb dostępności znajduje się w lewym górnym rogu każdej strony
     serwisu, w tym samym miejscu niezależnie od przewijania treści strony. W widoku
     standardowym przycisk nosi etykietę <strong>"Włącz wersję dostępną"</strong>. Po jego
     aktywowaniu serwis przełącza się w Tryb dostępności, a ten sam przycisk zmienia etykietę na
     <strong>"Przełącz na wersję standardową"</strong>, umożliwiając powrót do widoku
-    standardowego w każdej chwili. Wybrany tryb jest zapamiętywany w przeglądarce.
+    standardowego w każdej chwili. Wybrany tryb jest zapamiętywany w przeglądarce i obowiązuje
+    także w wersji mobilnej.
 </p>
+{% endif %}
 <p>
     Serwis celowo nie udostępnia własnych przycisków zmiany rozmiaru czcionki (np. "A", "A+",
     "A++"), znanych z niektórych stron administracji publicznej. Zamiast tego spełnienie
@@ -122,7 +134,7 @@
     serwisu - nie jest to niezależna certyfikacja ani potwierdzenie zgodności w każdym
     możliwym przypadku użycia.
 </p>
-<div class="table-responsive"{% if document_layout %} role="region" aria-label="Status zgodności z WCAG" tabindex="0"{% endif %}>
+<div class="table-responsive" role="region" aria-label="Status zgodności z WCAG" tabindex="0">
 <table class="table table-condensed">
     <caption class="visually-hidden">Status zgodności z WCAG 2.1 i WCAG 2.2 w Trybie dostępności</caption>
     <thead>

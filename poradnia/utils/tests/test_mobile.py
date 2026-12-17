@@ -97,3 +97,22 @@ class MobilePublicPagesTests(TestCase):
                 self.assertTrue(
                     used & {"_donate_message.html", "_donate_alternative_message.html"}
                 )
+
+    def test_accessibility_mode_is_shared_with_desktop(self):
+        mobile_home = reverse("mobile:home")
+        response = self.client.get(mobile_home)
+        self.assertContains(response, 'aria-pressed="false"')
+        response = self.client.post(
+            reverse("ui_mode_switch"), {"mode": "wcag", "next": mobile_home}
+        )
+        self.assertRedirects(response, mobile_home, fetch_redirect_response=False)
+        self.assertEqual(response.cookies["ui_mode"].value, "wcag")
+        self.assertContains(self.client.get(mobile_home), 'aria-pressed="true"')
+        self.assertContains(self.client.get(reverse("home")), 'data-ui-mode="wcag"')
+
+    def test_accessibility_statement_describes_the_right_switch(self):
+        desktop = self.client.get(reverse("accessibility_statement"))
+        self.assertContains(desktop, "w lewym górnym rogu każdej strony")
+        mobile = self.client.get(reverse("mobile:accessibility_statement"))
+        self.assertNotContains(mobile, "w lewym górnym rogu każdej strony")
+        self.assertContains(mobile, "znajduje się w stopce każdej")
