@@ -11,7 +11,7 @@ from PIL import Image
 
 from poradnia.cases.factories import CaseFactory
 from poradnia.cases.models import Case
-from poradnia.letters.factories import AttachmentFactory
+from poradnia.letters.factories import AttachmentFactory, LetterFactory
 from poradnia.letters.models import Letter
 from poradnia.users.factories import UserFactory
 
@@ -106,6 +106,17 @@ class MobileCaseTests(TestCase):
         self.assertTrue(
             Letter.objects.filter(case=self.case, text__contains="Dziękuję").exists()
         )
+
+    def test_own_letter_is_shown_in_full(self):
+        signature = f"<b>{self.user.get_nicename()}</b>"
+        letter = LetterFactory(
+            case=self.case,
+            created_by=self.user,
+            html=f"<p>Dzień dobry<br><br>{signature}<br></p>",
+        )
+        response = self.client.get(reverse("mobile:case", kwargs={"pk": self.case.pk}))
+        self.assertContains(response, signature)
+        self.assertContains(response, letter.sanitized_html())
 
 
 class MobileAttachmentPreviewTests(TestCase):

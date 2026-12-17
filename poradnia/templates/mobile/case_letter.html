@@ -12,7 +12,7 @@
     <h2>{{ letter }}</h2>
     <div class="letter-message-body">
         {% if letter.html %}
-            {{ letter|mobile_letter_body:request.user }}
+            {{ letter.sanitized_html }}
         {% else %}
             {{ letter.text|format_text }}
             {% if letter.signature and letter.created_by_id != request.user.pk %}<blockquote>{{ letter.signature|linebreaks }}</blockquote>{% endif %}
