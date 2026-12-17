@@ -51,8 +51,7 @@ class SingleObjectPermissionMixin(RaisePermissionRequiredMixin):
         return self.object
 
 
-class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView):
-    template_name = "cases/case_detail.html"
+class CaseRecordsMixin(SingleObjectPermissionMixin, SelectRelatedMixin):
     model = Case
     select_related = ["created_by", "modified_by", "advice", "deadline"]
     select_record_related = [
@@ -62,9 +61,7 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
         "event__created_by",
         "event",
         "event__modified_by",
-        "event",
     ]
-    # prefetch_record_related = ["letter__attachment_set"]
     permission_required = ["cases.can_view"]
     accept_global_perms = True
 
@@ -88,6 +85,27 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
             .prefetch_related(*self.get_prefetch_record_related())
             .all()
         )
+
+    def get_court_signatures(self):
+        signatures = self.object.courtcase_set.select_related("court")
+        if not self.request.user.is_staff:
+            signatures = signatures.filter(created_by=self.request.user)
+        return signatures.order_by("pk")
+
+
+class MobileCaseDetailView(CaseRecordsMixin, DetailView):
+    template_name = "mobile/case.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            record_list=self.get_record_list(),
+            court_signatures=self.get_court_signatures(),
+            **kwargs,
+        )
+
+
+class CaseDetailView(CaseRecordsMixin, DetailView):
+    template_name = "cases/case_detail.html"
 
     def get_forms(self):
         forms = OrderedDict()
@@ -128,11 +146,6 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
 
         context["forms"] = self.get_forms()
         context["record_list"] = self.get_record_list()
-        if context.get("mobile_ui"):
-            signatures = self.object.courtcase_set.select_related("court")
-            if not self.request.user.is_staff:
-                signatures = signatures.filter(created_by=self.request.user)
-            context["court_signatures"] = signatures.order_by("pk")
         context["casegroup_form"] = CaseGroupPermissionForm(
             case=self.object, user=self.request.user
         )

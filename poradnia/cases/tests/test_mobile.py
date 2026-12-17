@@ -99,6 +99,7 @@ class MobileCaseTests(TestCase):
         )
         EventFactory(case=self.case, public=True, text="Termin w sądzie")
         self.signature = CourtCaseFactory(case=self.case, created_by=self.user)
+        self.other_signature = CourtCaseFactory(case=self.case)
         self.client.force_login(self.user)
 
     def get(self, name, **kwargs):
@@ -115,7 +116,42 @@ class MobileCaseTests(TestCase):
         ):
             self.assertContains(response, f'href="{reverse(name, kwargs=kwargs)}"')
         self.assertContains(response, self.signature.signature)
+        self.assertNotContains(response, self.other_signature.signature)
         self.assertNotContains(response, "Notatka zespołu")
+
+    def assert_case_queries(self, name, expected):
+        # Warm shared caches before counting full requests.
+        self.get(name)
+        for letters, attachments in ((1, 1), (6, 3)):
+            with self.subTest(letters=letters, attachments=attachments):
+                case = CaseFactory(client=self.user)
+                CourtCaseFactory(case=case, created_by=self.user)
+                messages = LetterFactory.create_batch(
+                    letters, case=case, created_by=self.user
+                )
+                files = [
+                    AttachmentFactory(
+                        letter=letter, attachment__filename=f"{letter.pk}-{i}.jpg"
+                    )
+                    for letter in messages
+                    for i in range(attachments)
+                ]
+
+                with self.assertNumQueries(expected):
+                    response = self.get(name, pk=case.pk)
+                for letter in messages:
+                    self.assertContains(response, letter.text)
+                for attachment in files:
+                    self.assertContains(response, attachment.filename)
+
+    def test_case_page_query_count(self):
+        # Session/user (2), global/object permissions (4), case, records,
+        # attachments and signatures (4), template permissions (2).
+        self.assert_case_queries("mobile:case", 12)
+
+    def test_export_query_count(self):
+        # Same ten shared queries, plus the team and client.
+        self.assert_case_queries("mobile:case_export", 12)
 
     def test_export_downloads_markdown_with_frontmatter(self):
         response = self.get("mobile:case_export")
@@ -161,6 +197,10 @@ class MobileCaseTests(TestCase):
             self.get("mobile:case_export").content.decode().split("---\n", 2)[1]
         )
         self.assertIn("handled", data)
+        self.assertIn(
+            self.other_signature.signature,
+            [entry["signature"] for entry in data["court_signatures"]],
+        )
         self.assertIn("Notatka zespołu", [r.get("text") for r in data["records"]])
 
     def test_export_of_foreign_case_is_denied(self):

@@ -9,11 +9,14 @@ from django.utils.timezone import localdate, localtime
 
 from poradnia.letters.models import Attachment
 
-from .cases import CaseDetailView
+from .cases import MobileCaseDetailView
 
 
-class MobileCaseExportView(CaseDetailView):
+class MobileCaseExportView(MobileCaseDetailView):
     preview = False
+
+    def get_court_signatures(self):
+        return super().get_court_signatures().select_related("created_by")
 
     def get_prefetch_record_related(self):
         attachments = (
@@ -112,7 +115,7 @@ class MobileCaseExportView(CaseDetailView):
                     "court": entry.court.name if entry.court else None,
                     "added_by": entry.created_by.get_nicename(),
                 }
-                for entry in context["court_signatures"].select_related("created_by")
+                for entry in context["court_signatures"]
             ],
             "records": records,
         }

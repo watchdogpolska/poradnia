@@ -6,7 +6,7 @@ from allauth.account.views import (
 from django.urls import path, re_path, reverse_lazy
 from django.views.generic import TemplateView
 
-from poradnia.cases.views import CaseDetailView, MobileCaseListView
+from poradnia.cases.views import MobileCaseDetailView, MobileCaseListView
 from poradnia.cases.views.mobile_export import MobileCaseExportView
 from poradnia.judgements.mobile_views import MobileCourtCaseCreateView
 from poradnia.letters.forms import MobileNewCaseForm
@@ -229,11 +229,7 @@ urlpatterns = [
     ),
     path(
         "sprawy/sprawa-<int:pk>/",
-        CaseDetailView.as_view(
-            template_name="mobile/case.html",
-            login_url=mobile_login,
-            extra_context=mobile_context,
-        ),
+        MobileCaseDetailView.as_view(login_url=mobile_login),
         name="case",
     ),
     path(
@@ -248,16 +244,12 @@ urlpatterns = [
     ),
     path(
         "sprawy/sprawa-<int:pk>/eksport/md/",
-        MobileCaseExportView.as_view(
-            login_url=mobile_login, extra_context=mobile_context
-        ),
+        MobileCaseExportView.as_view(login_url=mobile_login),
         name="case_export",
     ),
     path(
         "sprawy/sprawa-<int:pk>/eksport/md/tekst/",
-        MobileCaseExportView.as_view(
-            preview=True, login_url=mobile_login, extra_context=mobile_context
-        ),
+        MobileCaseExportView.as_view(preview=True, login_url=mobile_login),
         name="case_export_text",
     ),
     path(
