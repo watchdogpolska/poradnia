@@ -996,6 +996,19 @@ class CaseReopenViewTestCase(TestCase):
         self.assertEqual(self.case.status, Case.STATUS.free)
         self.assertEqual(self.case.modified_on, modified)
 
+    def test_reopen_on_an_open_case_is_a_no_op(self):
+        # The view only calls reopen() on closed cases, so call it directly
+        # to cover the model's own guard.
+        self.case.status = Case.STATUS.free
+        self.case.save()
+        modified_by, modified_on = self.case.modified_by, self.case.modified_on
+
+        self.case.reopen(actor=self.user)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.free)
+        self.assertEqual(self.case.modified_by, modified_by)
+        self.assertEqual(self.case.modified_on, modified_on)
+
 
 # user notification skipped, so skipping the test, code left for potential future use
 # class CaseCloseFormTestCase(TestCase):
