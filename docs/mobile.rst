@@ -1,0 +1,21 @@
+Mobile interface
+================
+
+The mobile interface is served under ``/mobile/``.
+
+Smoke test
+----------
+
+1. In a private browser window, enable a 390 px-wide mobile viewport.
+   Open ``/mobile/`` and choose **Zgłoś sprawę**.
+2. Submit a synthetic question with a unique ``example.com`` address and a
+   small image. Check the on-screen confirmation and the activation email in
+   Maildump.
+3. Open the mobile activation link and set a password. Verify you land in
+   **Moje sprawy** and can see the case title, status, and attachment.
+4. Open the case, choose **Odpowiedz**, send a reply, and reload the case.
+   Confirm that the reply appears in the conversation.
+5. In a private window, use ``/mobile/logowanie/`` and **Nie pamiętasz hasła?**.
+   Open the reset link in Maildump, set a password, and sign in again.
+6. Repeat at 320 px and with the built-in WCAG mode. Check keyboard focus,
+   form errors, and that long case subjects fit without horizontal scrolling.
