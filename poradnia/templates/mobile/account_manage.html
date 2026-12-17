@@ -1,8 +1,8 @@
 {% extends "mobile/shell.html" %}
-{% load staticfiles %}
+{% load poradnia_tags %}
 
 {% block title %}{% block head_title %}Konto{% endblock %} – Poradnia{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/account-manage.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'account-manage.css' %}">{% endblock %}
 {% block main_content %}
     <div class="landing-frame mobile-intake-page">
         {% if request.user.is_authenticated %}

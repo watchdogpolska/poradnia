@@ -1,8 +1,8 @@
 {% extends "mobile/shell.html" %}
-{% load guardian_tags staticfiles %}
+{% load guardian_tags poradnia_tags %}
 
 {% block title %}{{ object|truncatechars:52 }} – Poradnia{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/cases.css' %}?v=12">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'cases.css' %}">{% endblock %}
 {% block content %}
 {% get_obj_perms request.user for object as "case_perms" %}
 <div class="landing-frame mobile-intake-page">

@@ -1,19 +1,19 @@
 {% extends "mobile/shell.html" %}
-{% load poradnia_tags staticfiles tinycontent_tags %}
+{% load poradnia_tags tinycontent_tags %}
 
 {% block title %}Poradnia prawa do informacji{% endblock %}
 {% block brand_current %} aria-current="page"{% endblock %}
 {% block extra_css %}
     <meta name="description" content="Poradnia Sieci Obywatelskiej Watchdog Polska pomaga w dostępie do informacji publicznej i korzystaniu z praw obywatelskich.">
-    <link rel="stylesheet" href="{% static 'mobile/home.css' %}">
-    <link rel="stylesheet" href="{% static 'mobile/donation.css' %}">
+    <link rel="stylesheet" href="{% mobile_asset 'home.css' %}">
+    <link rel="stylesheet" href="{% mobile_asset 'donation.css' %}">
 {% endblock %}
 {% block after_footer %}
     {% show_donate_popup as tax_campaign %}
     {% show_alternative_donate_popup as donation_campaign %}
     {% if tax_campaign or donation_campaign %}
         {% include "mobile/donation.html" %}
-        <script type="module" src="{% static 'mobile/donation.js' %}"></script>
+        <script type="module" src="{% mobile_asset 'donation.js' %}"></script>
     {% endif %}
 {% endblock %}
 

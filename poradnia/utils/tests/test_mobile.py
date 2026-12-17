@@ -1,8 +1,39 @@
-from django.test import TestCase
+import re
+
+from django.template import Context, Template
+from django.templatetags.static import static
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+
+from poradnia import get_version
+
+
+class MobileAssetTests(SimpleTestCase):
+    def test_mobile_asset_uses_minified_files_unless_debug(self):
+        template = Template("{% load poradnia_tags %}{% mobile_asset 'cases.css' %}")
+        for context, filename in [
+            ({}, "cases.min.css"),
+            ({"debug": True}, "cases.css"),
+        ]:
+            with self.subTest(context=context):
+                url = static(f"mobile/{filename}")
+                self.assertEqual(
+                    template.render(Context(context)), f"{url}?v={get_version()}"
+                )
 
 
 class MobilePublicPagesTests(TestCase):
+    def test_mobile_styles_and_scripts_are_versioned(self):
+        response = self.client.get(reverse("mobile:new_case"))
+        urls = re.findall(
+            r"""(?:href|src)=["']([^"']*/mobile/[^"'?]+\.(?:css|js)(?:\?[^"']*)?)["']""",
+            response.content.decode(),
+        )
+        self.assertTrue(any(".css" in url for url in urls))
+        self.assertTrue(any(".js" in url for url in urls))
+        for url in urls:
+            self.assertEqual(url.partition("?")[2], f"v={get_version()}")
+
     def test_anonymous_pages_use_mobile_templates(self):
         pages = {
             "mobile:home": "mobile/home.html",

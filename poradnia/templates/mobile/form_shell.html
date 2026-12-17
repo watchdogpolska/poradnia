@@ -1,7 +1,7 @@
 {% extends "mobile/shell.html" %}
-{% load staticfiles %}
+{% load poradnia_tags %}
 
-{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/forms.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'forms.css' %}">{% endblock %}
 {% block mobile_scripts %}
-    <script type="module" src="{% static 'mobile/intake.js' %}"></script>
+    <script type="module" src="{% mobile_asset 'intake.js' %}"></script>
 {% endblock %}

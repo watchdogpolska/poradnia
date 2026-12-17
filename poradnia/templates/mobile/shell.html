@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#a7192e">
     <title>{% block title %}Poradnia{% endblock %}</title>
     <link rel="icon" href="{% static 'images/favicon-32x26.png' %}">
-    <link rel="stylesheet" href="{% static 'mobile/shell.css' %}?v=2">
+    <link rel="stylesheet" href="{% mobile_asset 'shell.css' %}">
     {% block extra_css %}{% endblock %}
     {% block mobile_scripts %}{% endblock %}
 </head>

@@ -4,6 +4,7 @@ from datetime import datetime
 from django import template
 from django.conf import settings
 from django.contrib.auth.models import Permission
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
@@ -13,6 +14,15 @@ from poradnia import get_version
 from poradnia.utils.middleware import is_account_settings_view
 
 register = template.Library()
+
+
+@register.simple_tag(takes_context=True)
+def mobile_asset(context, filename):
+    if not context.get("debug"):
+        name, extension = filename.rsplit(".", 1)
+        filename = f"{name}.min.{extension}"
+    url = static(f"mobile/{filename}")
+    return f"{url}?v={get_version()}"
 
 
 @register.simple_tag

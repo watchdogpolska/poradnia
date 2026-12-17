@@ -3,6 +3,13 @@ Mobile interface
 
 The mobile interface is served under ``/mobile/``.
 
+Styles and scripts
+------------------
+
+Edit mobile styles in ``poradnia/assets/scss/mobile/`` and scripts in
+``poradnia/assets/js/mobile/``. Run ``make gulp`` to build plain and minified
+files in ``poradnia/static/mobile/``.
+
 Smoke test
 ----------
 

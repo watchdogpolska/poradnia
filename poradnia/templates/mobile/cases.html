@@ -1,9 +1,9 @@
 {% extends "mobile/shell.html" %}
-{% load crispy_forms_tags querystring_tags staticfiles wcag_tags %}
+{% load crispy_forms_tags querystring_tags poradnia_tags wcag_tags %}
 
 {% block title %}Moje sprawy – Poradnia{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'mobile/cases.css' %}?v=12">{% endblock %}
-{% block mobile_scripts %}<script type="module" src="{% static 'mobile/case-filters.js' %}"></script>{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'cases.css' %}">{% endblock %}
+{% block mobile_scripts %}<script type="module" src="{% mobile_asset 'case-filters.js' %}"></script>{% endblock %}
 {% block content %}
 <div class="landing-frame mobile-intake-page">
     <header class="mobile-intake-heading mobile-case-heading">

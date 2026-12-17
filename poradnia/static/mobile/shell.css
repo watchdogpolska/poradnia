@@ -14,34 +14,43 @@
   font-size: 0.925rem;
   line-height: 1.55;
 }
+
 /* Browser defaults used by the mobile templates and Django form markup. */
 .mobile-landing *,
 .mobile-landing *::before,
 .mobile-landing *::after {
   box-sizing: border-box;
 }
+
 :where(.mobile-landing :is(h1, h2, h3, p, ul, ol, dl, pre)) {
   margin-block-start: 0;
 }
+
 :where(.mobile-landing p) {
   margin-block-end: 1rem;
 }
+
 :where(.mobile-landing :is(button, input, select, textarea)) {
   font: inherit;
 }
+
 :where(.mobile-landing a) {
   color: var(--landing-red);
 }
+
 .mobile-landing .list-unstyled {
   padding-inline-start: 0;
   list-style: none;
 }
+
 .mobile-landing .mb-0 {
   margin-block-end: 0;
 }
+
 .mobile-landing :is(.mb-3, .alert) {
   margin-block-end: 1rem;
 }
+
 .mobile-landing .alert {
   padding: 0.75rem 1rem;
   border: 1px solid var(--landing-line);
@@ -49,26 +58,32 @@
   background: var(--landing-surface);
   overflow-wrap: anywhere;
 }
+
 .mobile-landing .alert-danger {
   border-color: var(--landing-red);
   background: #fff0f2;
   color: #752236;
 }
+
 .mobile-landing .alert-success {
   border-color: #46735b;
   background: #f0faf4;
   color: #28523d;
 }
+
 .mobile-landing .alert > :last-child {
   margin-block-end: 0;
 }
+
 .landing-messages {
   margin-block-start: 1rem;
 }
+
 .mobile-landing :is(a, button, summary, input, select, textarea):focus-visible {
   outline: 3px solid #134f83;
   outline-offset: 3px;
 }
+
 .landing-frame {
   width: min(100% - 2rem, 46rem);
   margin-inline: auto;
@@ -83,6 +98,7 @@
   padding: 0.75rem 1rem;
   background: var(--landing-surface);
 }
+
 .landing-skip:focus {
   transform: translateY(0);
 }
@@ -131,10 +147,12 @@
   font-size: 0.95rem;
   text-underline-offset: 0.2em;
 }
+
 .landing-account-links {
   display: flex;
   flex-wrap: wrap;
 }
+
 /* The logo keeps its accessible name when the wordmark is hidden. */
 @media (width <= 22rem) {
   .landing-brand-word {
@@ -152,6 +170,7 @@
   border-radius: 1.25rem;
   background: linear-gradient(132deg, #fff 20%, #f7e8e4 100%);
 }
+
 .landing-intro h1 {
   margin: 0 0 0.8rem;
   font-size: clamp(1.75rem, 6vw, 2.85rem);
@@ -182,16 +201,19 @@
   font-weight: 750;
   text-decoration: none;
 }
+
 .landing-primary:hover,
 .landing-primary:active {
   background: #801225;
   color: #fff;
 }
+
 .landing-next h2 {
   margin-bottom: 0.75rem;
   font-size: clamp(1.4rem, 4vw, 1.85rem);
   font-weight: 750;
 }
+
 .landing-next {
   margin-block: 1.65rem;
   padding: 1rem;
@@ -199,6 +221,7 @@
   border-radius: 0.875rem;
   background: var(--landing-surface);
 }
+
 .landing-next p {
   margin-bottom: 0.3rem;
 }
@@ -220,6 +243,7 @@
   border-top: 1px solid var(--landing-line);
   font-size: 0.875rem;
 }
+
 .landing-footer nav {
   display: flex;
   align-items: center;
@@ -227,12 +251,15 @@
   overflow-x: auto;
   gap: 0 clamp(0.35rem, 1.65vw, 1rem);
 }
+
 .landing-footer form {
   margin: 0;
 }
+
 .landing-footer-short {
   display: none;
 }
+
 /* The five footer controls share a row, with short labels on small screens. */
 @media (width < 40rem) {
   .landing-footer {
@@ -263,6 +290,7 @@
   padding: 0;
   background: none;
 }
+
 .landing-footer-details {
   display: flex;
   flex-wrap: wrap;
@@ -270,12 +298,15 @@
   margin-block: 0.5rem 1rem;
   color: var(--landing-muted);
 }
+
 .landing-footer-details address {
   font-style: normal;
 }
+
 .landing-footer-details p {
   margin: 0;
 }
+
 .landing-footer-details a {
   display: inline;
 }
@@ -284,6 +315,7 @@
   margin-top: 1rem;
   color: var(--landing-muted);
 }
+
 .landing-sponsors img {
   display: block;
   max-width: min(100%, 20rem);
@@ -309,6 +341,7 @@
 .mobile-intake-heading {
   margin-block: 0.35rem 1.25rem;
 }
+
 .mobile-intake-heading h1 {
   margin-bottom: 0.45rem;
   font-size: clamp(2rem, 7vw, 3.25rem);
@@ -317,11 +350,13 @@
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
+
 .mobile-intake-heading p {
   max-width: 55ch;
   margin-bottom: 0;
   color: var(--landing-muted);
 }
+
 .mobile-intake-card {
   min-width: 0;
   padding: clamp(1rem, 4vw, 2rem);
@@ -330,6 +365,7 @@
   border-radius: 1rem;
   background: var(--landing-surface);
 }
+
 /* Rules for the controls and validation output emitted by crispy forms. */
 .mobile-landing :is(.form-control, .form-select) {
   display: block;
@@ -342,16 +378,19 @@
   background: var(--landing-surface);
   color: var(--landing-ink);
 }
+
 .mobile-landing :is(.form-label, .mb-3 > label) {
   display: inline-block;
   margin-block-end: 0.35rem;
   font-weight: 650;
 }
+
 .mobile-landing .form-check {
   display: flex;
   align-items: flex-start;
   gap: 0.45rem;
 }
+
 .mobile-landing .form-check-input {
   flex: 0 0 auto;
   width: 1rem;
@@ -359,30 +398,37 @@
   margin: 0.25em 0 0;
   accent-color: var(--landing-red);
 }
+
 .mobile-landing :is(.form-text, .invalid-feedback, .errorlist) {
   margin-block-start: 0.3rem;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
+
 .mobile-landing :is(.invalid-feedback, .errorlist) {
   color: var(--landing-red);
 }
+
 .mobile-landing .is-invalid {
   border-color: var(--landing-red);
 }
+
 .mobile-extracted-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 .mobile-attachment-image {
   display: block;
   max-width: 100%;
   height: auto;
 }
+
 .mobile-attachment-actions {
   display: grid;
   justify-items: start;
 }
+
 @media (width >= 36rem) {
   .landing-primary {
     width: auto;
@@ -390,13 +436,14 @@
   }
 }
 /* The accessibility toggle uses the same component styles with higher contrast. */
-html[data-ui-mode="wcag"] .mobile-landing {
+html[data-ui-mode=wcag] .mobile-landing {
   --landing-paper: #fff;
   --landing-ink: #171717;
   --landing-muted: #333;
   --landing-red: #8d1022;
   --landing-line: #777;
 }
-html[data-ui-mode="wcag"] .mobile-landing .landing-intro {
+
+html[data-ui-mode=wcag] .mobile-landing .landing-intro {
   background: var(--landing-surface);
 }
