@@ -1,4 +1,4 @@
-from crispy_forms.layout import HTML, Fieldset, Layout
+from crispy_forms.layout import HTML, Field, Fieldset, Layout
 from dal import autocomplete, forward
 from django.db.models import Q
 from django.forms import ModelForm
@@ -20,6 +20,14 @@ from .models import Advice, Scope
 # know to filter by it (the advice list filter uses the same endpoints
 # unfiltered).
 SCOPE_FORWARD = ["scope", forward.Const(True, "scope_filtered")]
+
+# Renders the field with an info button next to its label that opens the
+# list of tag helpers for the choices it offers (advicer:tag_helpers).
+TAG_HELPER_FIELD_TEMPLATE = "advicer/_field_with_tag_helper.html"
+
+
+def tag_helper_field(name):
+    return Field(name, template=TAG_HELPER_FIELD_TEMPLATE)
 
 
 class AdviceForm(
@@ -61,7 +69,7 @@ class AdviceForm(
             Fieldset(
                 _("Statistic data"),
                 "case",
-                "scope",
+                tag_helper_field("scope"),
                 HTML(
                     format_html(
                         '<div id="advice-scope-status" class="visually-hidden" '
@@ -72,10 +80,10 @@ class AdviceForm(
                         ),
                     )
                 ),
-                "issues",
-                "area",
-                "person_kind",
-                "institution_kind",
+                tag_helper_field("issues"),
+                tag_helper_field("area"),
+                tag_helper_field("person_kind"),
+                tag_helper_field("institution_kind"),
                 "jst",
                 "helped",
                 "interesting_case",

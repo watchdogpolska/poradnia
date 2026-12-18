@@ -120,6 +120,10 @@ msgstr ""
 msgid "cases missing"
 msgstr ""
 
+#: poradnia/dashboard/reports.py
+msgid "of which AI suggestions"
+msgstr ""
+
 msgid "Issues report"
 msgstr ""
 

@@ -175,6 +175,54 @@ class N8nCaseTagsRequest(models.Model):
         verbose_name = _("Case tags request")
         verbose_name_plural = _("Case tags requests")
 
+    def _raw_excluded_scopes(self):
+        """
+        ``response["scope_check"]["excluded_scopes"]`` as stored verbatim by
+        the callback, or None when the response is absent or malformed.
+        """
+        if not self.response:
+            return None
+        try:
+            data = json.loads(self.response)
+        except (TypeError, ValueError):
+            return None
+        scope_check = data.get("scope_check") if isinstance(data, dict) else None
+        if not isinstance(scope_check, dict):
+            return None
+        return scope_check.get("excluded_scopes")
+
+    @property
+    def excluded_scopes(self):
+        """
+        n8n's free-text reasoning for the scopes it ruled out (legacy format:
+        a single string). Returns "" when absent, blank, malformed or in the
+        per-scope dict format (see ``excluded_scope_reasons``).
+        """
+        value = self._raw_excluded_scopes()
+        if not isinstance(value, str):
+            return ""
+        return value.strip()
+
+    @property
+    def excluded_scope_reasons(self):
+        """
+        n8n's per-scope reasoning (current format: a ``{scope name: reason}``
+        object), as a list of ``(scope name, reason)`` pairs in n8n's order.
+        Entries with a blank name or a blank/non-string reason are skipped.
+        Returns [] for the legacy string format or when absent/malformed.
+        """
+        value = self._raw_excluded_scopes()
+        if not isinstance(value, dict):
+            return []
+        reasons = []
+        for name, reason in value.items():
+            if not isinstance(reason, str):
+                continue
+            name, reason = str(name).strip(), reason.strip()
+            if name and reason:
+                reasons.append((name, reason))
+        return reasons
+
     def send_tags_request(self):
         """
         Send this case's client messages content and the active tag lists to the

@@ -360,15 +360,22 @@ class Advice(models.Model):
         verbose_name_plural = _("Tags")
 
     def __str__(self):
-        return self.subject or _("Tag #%d") % (self.pk)
+        return self.subject or self.ai_subject or _("Tag #%d") % (self.pk)
 
     def get_absolute_url(self):
         return reverse("advicer:detail", kwargs={"pk": self.pk})
 
     def render_advice_link(self):
+        # Soft-deleted advice is still listed (advice table "V." filter, case
+        # pages) but AdviceDetail only serves visible rows, so a link would 404.
+        if not self.visible:
+            return format_html(
+                '{} <span class="text-body-secondary">({})</span>',
+                str(self),
+                _("deleted"),
+            )
         url = self.get_absolute_url()
-        label = self.subject or _("Tag #%d") % (self.pk)
-        return format_html('<a href="{}">{}</a>', url, label)
+        return format_html('<a href="{}">{}</a>', url, str(self))
 
     def render_helped(self):
         if self.helped is None:
@@ -394,6 +401,30 @@ class Advice(models.Model):
     @property
     def ai_summary(self):
         return self._ai_tag("summary")
+
+    def _ai_tag_helpers(self, key, model):
+        """(name, tag_helper) pairs for the AI-chosen value(s) under ``key``."""
+        value = self._ai_tag(key)
+        if value is None or value == []:
+            return []
+        ids = value if isinstance(value, list) else [value]
+        return list(model.objects.filter(pk__in=ids).values_list("name", "tag_helper"))
+
+    @property
+    def ai_issues_helpers(self):
+        return self._ai_tag_helpers("issues", Issue)
+
+    @property
+    def ai_area_helpers(self):
+        return self._ai_tag_helpers("area", Area)
+
+    @property
+    def ai_person_kind_helpers(self):
+        return self._ai_tag_helpers("person_kind", PersonKind)
+
+    @property
+    def ai_institution_kind_helpers(self):
+        return self._ai_tag_helpers("institution_kind", InstitutionKind)
 
     @property
     def ai_issues(self):
@@ -431,6 +462,13 @@ class Advice(models.Model):
         if pk is None:
             return None
         return Scope.objects.filter(pk=pk).values_list("name", flat=True).first()
+
+    @property
+    def ai_scope_tag_helper(self):
+        pk = self._ai_tag("scope")
+        if pk is None:
+            return None
+        return Scope.objects.filter(pk=pk).values_list("tag_helper", flat=True).first()
 
     @property
     def ai_jst(self):

@@ -54,6 +54,15 @@ class NewCaseMixin(CaseMixin):
         resp = self.client.get(self.url)
         self.assertEqual(list(resp.context_data["form"].fields.keys()), self.fields)
 
+    def test_new_case_enqueues_new_case_pipeline(self, mock: MagicMock):
+        with (
+            patch("poradnia.cases.tasks.process_new_case_pipeline_task.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.post()
+        letter = self.get_letter().get()
+        delay.assert_called_once_with(letter.case_id, letter.pk)
+
 
 @patch("turnstile.fields.TurnstileField.validate", return_value=True)
 class NewCaseAnonymousTestCase(NewCaseMixin, TestCase):
@@ -117,7 +126,12 @@ class NewCaseAnonymousTestCase(NewCaseMixin, TestCase):
         self, mock: MagicMock
     ):
         UserFactory(email=self.post_data["newcase-email_registration"])
-        resp = self.post()
+        with (
+            patch("poradnia.cases.tasks.process_new_case_pipeline_task.delay") as delay,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            resp = self.post()
+        delay.assert_not_called()
         self.assertRedirects(resp, reverse("home"))
         self.assertEqual(self.get_case().count(), 0)
         self.assertEqual(self.get_letter().count(), 0)

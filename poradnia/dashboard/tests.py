@@ -14,6 +14,7 @@ from poradnia.advicer.factories import (
     PersonKindFactory,
     ScopeFactory,
 )
+from poradnia.ai_assistant.models import N8nCaseTagsRequest
 from poradnia.cases.factories import CaseFactory
 from poradnia.events.factories import EventFactory
 from poradnia.judgements.factories import (
@@ -221,6 +222,112 @@ class AreasAndPersonKindSmokeTestCase(TestCase):
         report = reports.person_kind_report(2024)
         self.assertEqual(report["rows"][-1]["kind_name"], str(reports.ANY_TOTAL_LABEL))
         self.assertTrue(report["rows"][-1]["pinned"])
+
+
+class AiTagsFallbackReportTestCase(TestCase):
+    """Advice tags fall back to the pending AI suggestion in ai_assistant_tags."""
+
+    def advice(self, tags_request=None, **kwargs):
+        case = CaseFactory()
+        set_created_on(case, "2024-09-01")
+        return AdviceFactory(case=case, ai_tags_request=tags_request, **kwargs)
+
+    def tags_request(self, **kwargs):
+        return N8nCaseTagsRequest.objects.create(
+            request_id=f"req-{N8nCaseTagsRequest.objects.count()}",
+            environment="DEV",
+            question="q",
+            **kwargs,
+        )
+
+    def rows(self, report, name_column):
+        return {row[name_column]: row for row in report["rows"]}
+
+    def test_fk_advice_value_wins_over_ai(self):
+        own, suggested = ScopeFactory(), ScopeFactory()
+        self.advice(scope=own, ai_assistant_tags={"scope": suggested.pk})
+
+        rows = self.rows(reports.scopes_report(2024), "scope_name")
+
+        self.assertEqual(rows[own.name]["cases_assigned"], 1)
+        self.assertEqual(rows[own.name]["cases_assigned_ai"], 0)
+        self.assertNotIn(suggested.name, rows)
+
+    def test_fk_falls_back_to_pending_ai_suggestion(self):
+        kind = InstitutionKindFactory()
+        self.advice(
+            tags_request=self.tags_request(),
+            ai_assistant_tags={"institution_kind": kind.pk},
+        )
+        self.advice()
+
+        rows = self.rows(reports.institution_kind_report(2024), "kind_name")
+
+        self.assertEqual(rows[kind.name]["cases_assigned"], 1)
+        self.assertEqual(rows[kind.name]["cases_assigned_ai"], 1)
+        self.assertEqual(rows[kind.name]["cases_missing"], 1)
+        any_total = rows[str(reports.ANY_TOTAL_LABEL)]
+        self.assertEqual(any_total["cases_assigned"], 1)
+        self.assertEqual(any_total["cases_assigned_ai"], 1)
+        self.assertEqual(any_total["cases_missing"], 1)
+
+    def test_m2m_falls_back_only_when_advice_has_none(self):
+        own, suggested = IssueFactory(), IssueFactory()
+        with_own = self.advice(ai_assistant_tags={"issues": [suggested.pk]})
+        with_own.issues.add(own)
+        self.advice(ai_assistant_tags={"issues": [suggested.pk, own.pk]})
+
+        rows = self.rows(reports.issues_report(2024), "issue_name")
+
+        self.assertEqual(rows[own.name]["cases_assigned"], 2)
+        self.assertEqual(rows[own.name]["cases_assigned_ai"], 1)
+        self.assertEqual(rows[suggested.name]["cases_assigned"], 1)
+        self.assertEqual(rows[suggested.name]["cases_assigned_ai"], 1)
+        any_total = rows[str(reports.ANY_TOTAL_LABEL)]
+        self.assertEqual(any_total["cases_assigned"], 2)
+        self.assertEqual(any_total["cases_assigned_ai"], 1)
+
+    def test_accepted_or_rejected_suggestions_are_ignored(self):
+        area = AreaFactory()
+        now = timezone.now()
+        self.advice(
+            tags_request=self.tags_request(accepted_at=now),
+            ai_assistant_tags={"area": [area.pk]},
+        )
+        self.advice(
+            tags_request=self.tags_request(rejected_at=now),
+            ai_assistant_tags={"area": [area.pk]},
+        )
+
+        rows = self.rows(reports.areas_report(2024), "area_name")
+
+        self.assertNotIn(area.name, rows)
+        self.assertEqual(rows[str(reports.ANY_TOTAL_LABEL)]["cases_assigned"], 0)
+
+    def test_invalid_or_deleted_ai_ids_are_skipped(self):
+        kind = PersonKindFactory()
+        deleted = PersonKindFactory()
+        deleted_pk = deleted.pk
+        deleted.delete()
+        for value in (deleted_pk, True, str(kind.pk), [kind.pk], None):
+            self.advice(ai_assistant_tags={"person_kind": value})
+        self.advice(ai_assistant_tags={"issues": kind.pk})  # wrong shape for M2M
+        self.advice(ai_assistant_tags=["not", "a", "dict"])
+
+        person_rows = reports.person_kind_report(2024)["rows"]
+        issue_rows = reports.issues_report(2024)["rows"]
+
+        self.assertEqual(len(person_rows), 1)  # only ANY / TOTAL
+        self.assertEqual(person_rows[0]["cases_assigned"], 0)
+        self.assertEqual(person_rows[0]["cases_missing"], 7)
+        self.assertEqual(issue_rows[-1]["cases_assigned"], 0)
+
+    def test_description_mentions_ai_fallback(self):
+        report = reports.scopes_report(2024)
+        self.assertTrue(report["description"].endswith(reports.AI_FALLBACK_NOTE))
+        self.assertIn(
+            "cases_assigned_ai", [column["key"] for column in report["columns"]]
+        )
 
 
 class CourtSessionsReportTestCase(TestCase):

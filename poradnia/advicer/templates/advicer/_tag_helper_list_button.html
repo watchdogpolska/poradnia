@@ -1,0 +1,12 @@
+{% load i18n %}{% comment %}
+Info button opening the list of tag helpers for an AdviceForm field.
+advice_form.js fetches data-tag-helper-url (adding the selected scope).
+Context: field (BoundField).
+{% endcomment %}{% trans 'Tag helper' as tag_helper_label %}<button
+    type="button"
+    class="btn btn-sm btn-default align-middle"
+    title="{{ tag_helper_label }}: {{ field.label }}"
+    aria-label="{{ tag_helper_label }}: {{ field.label }}"
+    aria-haspopup="dialog"
+    data-tag-helper-url="{% url 'advicer:tag_helpers' field=field.name %}"
+><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>

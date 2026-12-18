@@ -45,6 +45,10 @@ class DatatableCellEscapingTestCase(TestCase):
     def test_advice_link(self):
         self.assertEscaped(AdviceFactory(subject=PAYLOAD).render_advice_link())
 
+    def test_advice_link_ai_subject(self):
+        advice = AdviceFactory(subject="", ai_assistant_tags={"subject": PAYLOAD})
+        self.assertEscaped(advice.render_advice_link())
+
     def test_event_link_escapes_but_keeps_line_breaks(self):
         html = EventFactory(text=PAYLOAD + "\nsecond").render_event_link
         self.assertEscaped(html)

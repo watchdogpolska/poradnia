@@ -1,0 +1,47 @@
+{% load crispy_forms_field %}{% comment %}
+Based on crispy_bootstrap5 bootstrap5/field.html (crispy-bootstrap5==2026.9, see
+requirements/base.txt), trimmed to the path AdviceForm's scope/issues/area/
+person_kind/institution_kind fields take - a visible, labelled <select> - and with
+the tag-helper info button added next to the label. Not for hidden, checkbox, radio,
+file or fieldset fields. Each {# ... #} line stands in for a crispy branch these
+fields never take, so the rendered whitespace stays identical to crispy's.
+{% endcomment %}
+
+{# not hidden #}
+    {# not a checkbox: no checkbox wrapper #}
+    <div id="div_{{ field.auto_id }}" class="mb-3{% if 'form-horizontal' in form_class %} row{% endif %}{% if wrapper_class %} {{ wrapper_class }}{% endif %}{% if field.css_classes %} {{ field.css_classes }}{% endif %}">
+        {% if field.label and form_show_labels %}
+            {# not a fieldset: no <legend> #}
+            {# The label column holds the <label> and, as its sibling (never inside it, so the field's accessible name is unchanged), the tag-helper button. #}
+            <div class="{% if label_class %}{{ label_class }}{% endif %}">
+                <label
+                    {% if field.id_for_label %}for="{{ field.id_for_label }}"{% endif %} class="{% if 'form-horizontal' in form_class %}col-form-label pt-0{% else %}form-label{% endif %}{% if field.field.required %} requiredField{% endif %}">
+                    {{ field.label }}{% if field.field.required %}<span class="asteriskField">*</span>{% endif %}
+                </label>
+                {% include 'advicer/_tag_helper_list_button.html' %}
+            </div>
+            {# end label #}
+        {% endif %}
+
+        {# not a radio/checkbox list #}
+
+        {# select #}
+            {# not a checkbox #}
+                {% if field_class %}<div class="{{ field_class }}">{% endif %}
+                    {# not a file #}
+                        {% if field.errors %}
+                            {% crispy_field field 'class' 'form-select is-invalid' %}
+                        {% else %}
+                            {% crispy_field field 'class' 'form-select' %}
+                        {% endif %}
+                    {# end select #}
+                    {# not a file #}
+                        {% include 'bootstrap5/layout/help_text_and_errors.html' %}
+                    {# end help text #}
+                {% if field_class %}</div>{% endif %}
+            {# end control #}
+        {# end select #}
+        {# not a fieldset #}
+    </div>
+    {# not a checkbox #}
+{# end #}

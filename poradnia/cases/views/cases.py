@@ -1,18 +1,22 @@
+import logging
 from collections import OrderedDict
 
 from ajax_datatable import AjaxDatatableView
 from dal import autocomplete
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
+from django.views import View
 from django.views.generic import TemplateView, UpdateView
 from django.views.generic.detail import DetailView
 from django_filters.views import FilterView
@@ -37,6 +41,8 @@ from poradnia.utils.view_mixins import (
     SelectRelatedMixin,
     UserFormKwargsMixin,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class SingleObjectPermissionMixin(RaisePermissionRequiredMixin):
@@ -351,6 +357,27 @@ class CaseCloseView(RaisePermissionRequiredMixin, UserFormKwargsMixin, UpdateVie
         return redirect(obj)
 
 
+class CaseReopenView(LoginRequiredMixin, View):
+    @transaction.atomic
+    def post(self, request, pk):
+        case = get_object_or_404(
+            Case.objects.for_user(request.user).select_for_update(), pk=pk
+        )
+        if not request.user.is_staff or not request.user.has_perm(
+            "cases.can_close_case", case
+        ):
+            raise PermissionDenied
+
+        # A stale POST (case already reopened elsewhere) is a no-op, so only
+        # report success when this request actually reopened it.
+        if case.status == Case.STATUS.closed:
+            case.reopen(actor=request.user)
+            messages.success(
+                request, _('Successfully reopened "%(object)s".') % {"object": case}
+            )
+        return redirect(case)
+
+
 class CaseMergeView(RaisePermissionRequiredMixin, UserFormKwargsMixin, UpdateView):
     form_class = CaseMergeForm
     permission_required = ["cases.can_merge_case"]
@@ -446,7 +473,13 @@ class CaseRequestAiTagsView(SingleObjectPermissionMixin, DetailView):
     http_method_names = ["post"]
 
     def post(self, request, *args, **kwargs):
-        success = self.object.request_ai_tags_for_case()
+        try:
+            success = self.object.request_ai_tags_for_case()
+        except ImproperlyConfigured:
+            logger.exception(
+                "AI tagging is not configured (case pk=%s)", self.object.pk
+            )
+            success = False
         if success:
             messages.success(
                 request,

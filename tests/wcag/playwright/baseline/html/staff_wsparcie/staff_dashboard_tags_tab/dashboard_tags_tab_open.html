@@ -571,7 +571,7 @@
     <div class="dashboard-table-header">
         <h2 class="dashboard-table-title h4">Raport zakresów poradnictwa</h2>
         
-            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych zakresów poradnictwa oraz liczba spraw bez przypisanego zakresu.</p>
+            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych zakresów poradnictwa oraz liczba spraw bez przypisanego zakresu. Jeśli porada nie ma tego tagu, liczona jest sugestia asystenta AI oczekująca na przegląd (kolumna „w tym sugestie AI”); sugestie zaakceptowane lub odrzucone nie są brane pod uwagę.</p>
         
     </div>
     <div class="table-responsive">
@@ -585,11 +585,27 @@
                     
                         <th data-sort-key="cases_assigned">przypisane sprawy</th>
                     
+                        <th data-sort-key="cases_assigned_ai">w tym sugestie AI</th>
+                    
                         <th data-sort-key="cases_missing">sprawy bez przypisania</th>
                     
                 </tr>
             </thead>
             <tbody>
+                
+                    <tr>
+                        
+                            <td>1</td>
+                        
+                            <td>Dostęp do informacji publicznej</td>
+                        
+                            <td>1</td>
+                        
+                            <td>1</td>
+                        
+                            <td>64</td>
+                        
+                    </tr>
                 
                     <tr class="dashboard-total-row" data-pinned="1">
                         
@@ -597,9 +613,11 @@
                         
                             <td>DOWOLNA / SUMA</td>
                         
-                            <td>0</td>
+                            <td>1</td>
                         
-                            <td>65</td>
+                            <td>1</td>
+                        
+                            <td>64</td>
                         
                     </tr>
                 
@@ -614,7 +632,7 @@
     <div class="dashboard-table-header">
         <h2 class="dashboard-table-title h4">Raport zagadnień</h2>
         
-            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych zagadnień oraz liczba spraw, do których nie przypisano żadnego zagadnienia.</p>
+            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych zagadnień oraz liczba spraw, do których nie przypisano żadnego zagadnienia. Jeśli porada nie ma tego tagu, liczona jest sugestia asystenta AI oczekująca na przegląd (kolumna „w tym sugestie AI”); sugestie zaakceptowane lub odrzucone nie są brane pod uwagę.</p>
         
     </div>
     <div class="table-responsive">
@@ -627,6 +645,8 @@
                         <th data-sort-key="issue_name">nazwa</th>
                     
                         <th data-sort-key="cases_assigned">przypisane sprawy</th>
+                    
+                        <th data-sort-key="cases_assigned_ai">w tym sugestie AI</th>
                     
                         <th data-sort-key="cases_missing">sprawy bez przypisania</th>
                     
@@ -642,6 +662,8 @@
                         
                             <td>1</td>
                         
+                            <td>0</td>
+                        
                             <td>64</td>
                         
                     </tr>
@@ -653,6 +675,8 @@
                             <td>DOWOLNA / SUMA</td>
                         
                             <td>1</td>
+                        
+                            <td>0</td>
                         
                             <td>64</td>
                         
@@ -669,7 +693,7 @@
     <div class="dashboard-table-header">
         <h2 class="dashboard-table-title h4">Raport obszarów</h2>
         
-            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych obszarów tematycznych oraz liczba spraw bez przypisanego obszaru.</p>
+            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych obszarów tematycznych oraz liczba spraw bez przypisanego obszaru. Jeśli porada nie ma tego tagu, liczona jest sugestia asystenta AI oczekująca na przegląd (kolumna „w tym sugestie AI”); sugestie zaakceptowane lub odrzucone nie są brane pod uwagę.</p>
         
     </div>
     <div class="table-responsive">
@@ -682,6 +706,8 @@
                         <th data-sort-key="area_name">nazwa</th>
                     
                         <th data-sort-key="cases_assigned">przypisane sprawy</th>
+                    
+                        <th data-sort-key="cases_assigned_ai">w tym sugestie AI</th>
                     
                         <th data-sort-key="cases_missing">sprawy bez przypisania</th>
                     
@@ -697,6 +723,8 @@
                         
                             <td>1</td>
                         
+                            <td>0</td>
+                        
                             <td>64</td>
                         
                     </tr>
@@ -708,6 +736,8 @@
                             <td>DOWOLNA / SUMA</td>
                         
                             <td>1</td>
+                        
+                            <td>0</td>
                         
                             <td>64</td>
                         
@@ -724,7 +754,7 @@
     <div class="dashboard-table-header">
         <h2 class="dashboard-table-title h4">Raport rodzajów podmiotów zobowiązanych</h2>
         
-            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych rodzajów podmiotów zobowiązanych oraz liczba spraw bez takiego przypisania.</p>
+            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych rodzajów podmiotów zobowiązanych oraz liczba spraw bez takiego przypisania. Jeśli porada nie ma tego tagu, liczona jest sugestia asystenta AI oczekująca na przegląd (kolumna „w tym sugestie AI”); sugestie zaakceptowane lub odrzucone nie są brane pod uwagę.</p>
         
     </div>
     <div class="table-responsive">
@@ -737,6 +767,8 @@
                         <th data-sort-key="kind_name">nazwa</th>
                     
                         <th data-sort-key="cases_assigned">przypisane sprawy</th>
+                    
+                        <th data-sort-key="cases_assigned_ai">w tym sugestie AI</th>
                     
                         <th data-sort-key="cases_missing">sprawy bez przypisania</th>
                     
@@ -752,6 +784,8 @@
                         
                             <td>1</td>
                         
+                            <td>0</td>
+                        
                             <td>64</td>
                         
                     </tr>
@@ -763,6 +797,8 @@
                             <td>DOWOLNA / SUMA</td>
                         
                             <td>1</td>
+                        
+                            <td>0</td>
                         
                             <td>64</td>
                         
@@ -779,7 +815,7 @@
     <div class="dashboard-table-header">
         <h2 class="dashboard-table-title h4">Raport rodzajów osób</h2>
         
-            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych rodzajów osób, których dotyczyła porada, oraz liczba spraw bez takiego przypisania.</p>
+            <p class="dashboard-table-description">Liczba spraw przypisanych do poszczególnych rodzajów osób, których dotyczyła porada, oraz liczba spraw bez takiego przypisania. Jeśli porada nie ma tego tagu, liczona jest sugestia asystenta AI oczekująca na przegląd (kolumna „w tym sugestie AI”); sugestie zaakceptowane lub odrzucone nie są brane pod uwagę.</p>
         
     </div>
     <div class="table-responsive">
@@ -792,6 +828,8 @@
                         <th data-sort-key="kind_name">nazwa</th>
                     
                         <th data-sort-key="cases_assigned">przypisane sprawy</th>
+                    
+                        <th data-sort-key="cases_assigned_ai">w tym sugestie AI</th>
                     
                         <th data-sort-key="cases_missing">sprawy bez przypisania</th>
                     
@@ -807,6 +845,8 @@
                         
                             <td>1</td>
                         
+                            <td>0</td>
+                        
                             <td>64</td>
                         
                     </tr>
@@ -818,6 +858,8 @@
                             <td>DOWOLNA / SUMA</td>
                         
                             <td>1</td>
+                        
+                            <td>0</td>
                         
                             <td>64</td>
                         
