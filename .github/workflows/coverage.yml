@@ -8,9 +8,11 @@ name: Coverage
 # unit tests, not e2e or WCAG checks.
 on:
   push:
-    # Dependabot branches only ever exist for their PR, which web.yml covers.
+    # Bot branches only ever exist for their PR, which web.yml covers.
     branches-ignore:
       - "dependabot/**"
+      - "renovate/**"
+      - "pre-commit-ci-update-config"
 
 concurrency:
   group: coverage-${{ github.ref }}
