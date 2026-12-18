@@ -21,6 +21,12 @@ const RULES = [
     replacement: "[VERSION]",
   },
   {
+    // Cache-busting query added by {% mobile_asset %}; changes every release.
+    label: "Mobile asset version (?v=1.10.11)",
+    re: /\?v=\d+\.\d+\.\d+(?:[.+-][0-9A-Za-z]+)*/g,
+    replacement: "?v=[VERSION]",
+  },
+  {
     label: "ISO-ish date/datetime (YYYY-MM-DD[ T]HH:MM[:SS[.ffffff]])",
     re: /\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?/g,
     replacement: "[DATETIME]",
