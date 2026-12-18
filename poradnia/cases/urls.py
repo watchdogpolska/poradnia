@@ -16,6 +16,7 @@ urlpatterns = [
     ),
     path("sprawa-<int:pk>/edytuj/", views.CaseUpdateView.as_view(), name="edit"),
     path("sprawa-<int:pk>/zamknij/", views.CaseCloseView.as_view(), name="close"),
+    path("sprawa-<int:pk>/otworz/", views.CaseReopenView.as_view(), name="reopen"),
     path("sprawa-<int:pk>/scal/", views.CaseMergeView.as_view(), name="merge"),
     path(
         "sprawa-<int:pk>/szukaj-artykulow/",

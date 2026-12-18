@@ -157,6 +157,20 @@ class CaseRequestAiTagsViewTestCase(TestCase):
         self.assertEqual(len(msgs), 1)
         self.assertIn(self.case.name, str(msgs[0]))
 
+    @override_settings(N8N_CASE_TAGS_WEBHOOK="", N8N_CASE_TAGS_WEBHOOK_TOKEN="")
+    def test_error_message_is_set_when_tagging_not_configured(self):
+        self._grant_permission()
+        self.client.login(username="john", password="pass")
+        with self.assertLogs("poradnia.cases.views.cases", level="ERROR"):
+            response = self._post()
+        self.assertRedirects(
+            response, self.case.get_absolute_url(), fetch_redirect_response=False
+        )
+        msgs = list(get_messages(response.wsgi_request))
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0].level_tag, "error")
+        self.assertFalse(N8nCaseTagsRequest.objects.filter(case=self.case).exists())
+
     @patch("poradnia.cases.models.Case.request_ai_tags_for_case", return_value=False)
     def test_error_message_is_set_when_tagging_fails(self, mock_tag):
         self._grant_permission()

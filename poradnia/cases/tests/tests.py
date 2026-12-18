@@ -4,6 +4,7 @@ from pathlib import Path
 
 import django
 from django.contrib.admin.sites import AdminSite
+from django.contrib.auth.models import Group
 from django.core import mail
 from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory
@@ -28,7 +29,12 @@ from poradnia.cases.factories import (
 )
 from poradnia.cases.filters import StaffCaseFilter
 from poradnia.cases.forms import CaseCloseForm
-from poradnia.cases.models import Case, DeleteCaseProxy, PermissionGroup
+from poradnia.cases.models import (
+    Case,
+    DeleteCaseProxy,
+    PermissionGroup,
+    delete_files_for_cases,
+)
 from poradnia.cases.views import CaseListView
 from poradnia.events.factories import EventFactory
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
@@ -434,6 +440,40 @@ class CaseTestCase(TestCase):
         # Then
         self._check_file_delete(attachment, False)
 
+    def test_cleanup_proxy_bulk_delete_of_several_cases(self):
+        # Several cases, each with several letters and attachments, deleted in
+        # one queryset like the admin "delete selected" action does.
+        attachments = []
+        for _ in range(3):
+            case = CaseFactory()
+            for _ in range(2):
+                letter = LetterFactory(case=case)
+                attachments.extend(AttachmentFactory.create_batch(2, letter=letter))
+        paths = [Path(a.attachment.path) for a in attachments]
+        paths += {Path(a.letter.eml.path) for a in attachments}
+        self.assertTrue(all(p.exists() for p in paths))
+        case_pks = {a.letter.case_id for a in attachments}
+
+        DeleteCaseProxy.objects.filter(pk__in=case_pks).delete()
+
+        self.assertFalse(Case.objects.filter(pk__in=case_pks).exists())
+        self.assertEqual([p for p in paths if p.exists()], [])
+
+    def test_delete_files_for_cases_does_not_write_rows(self):
+        # Removing the files must not save the Attachment/Letter rows: they are
+        # deleted with the case, and when another request already deleted them
+        # the save fell back to an INSERT that failed on the letter FK.
+        attachment = AttachmentFactory()
+        case = attachment.letter.case
+        paths = [Path(attachment.attachment.path), Path(attachment.letter.eml.path)]
+
+        with self.assertNumQueries(2):  # the two SELECTs, no UPDATE/INSERT
+            delete_files_for_cases([case])
+
+        self.assertEqual([p for p in paths if p.exists()], [])
+        attachment.refresh_from_db()
+        self.assertTrue(attachment.attachment.name)
+
 
 class CaseRenderStatusTestCase(TestCase):
     """render_status()'s normal-mode output must stay byte-identical
@@ -608,6 +648,21 @@ class CaseDetailViewTestCase(TestCase):
         self._set_staff(True)
         resp = self.client.get(self.object.get_absolute_url())
         self.assertNotContains(resp, 'data-advice-summary-url="')
+
+    def test_advice_tags_link_for_staff(self):
+        self._set_staff(True)
+        advice = AdviceFactory(case=self.object, subject="Tags-X")
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, f'<a href="{advice.get_absolute_url()}">Tags-X</a>')
+
+    def test_deleted_advice_tags_not_linked(self):
+        # AdviceDetail 404s on soft-deleted advice; show it as plain text.
+        self._set_staff(True)
+        advice = AdviceFactory(case=self.object, subject="Tags-Y", visible=False)
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, "Tags-Y")
+        self.assertContains(resp, "(usunięta)")
+        self.assertNotContains(resp, f'href="{advice.get_absolute_url()}"')
 
     def test_advice_summary_button_hidden_for_client(self):
         self._set_staff(False)
@@ -838,6 +893,121 @@ class CaseCloseViewTestCase(PermissionStatusMixin, TestCase):
         resp = self.client.post(self.url, {"notify": True}, follow=True)
         self.object.refresh_from_db()
         self.assertEqual(self.object.status, Case.STATUS.closed)
+
+
+class CaseReopenViewTestCase(TestCase):
+    def setUp(self):
+        self.case = CaseFactory(status=Case.STATUS.closed)
+        self.url = reverse("cases:reopen", args=[self.case.pk])
+        self.user = UserFactory(is_staff=True)
+        self.client.force_login(self.user)
+
+    def test_staff_can_close_and_reopen_without_editing(self):
+        assign_perm("cases.can_view", self.user, self.case)
+        assign_perm("cases.can_close_case", self.user, self.case)
+        self.case.status = Case.STATUS.moderated
+        self.case.save()
+
+        closed = self.client.post(self.case.get_close_url(), follow=True)
+        self.assertContains(closed, f'action="{self.url}"')
+        # The Reopen button sits in the toolbar row (a direct .btn child, so
+        # it floats next to the others) and submits the form via form=.
+        self.assertContains(closed, 'id="case-reopen-form"', count=1)
+        self.assertContains(
+            closed, 'type="submit" form="case-reopen-form" class="btn btn-default"'
+        )
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.closed)
+
+        original_name = self.case.name
+        data = {"name": "Changed subject", "status": Case.STATUS.free}
+        reopened = self.client.post(self.url, data, follow=True)
+        self.assertRedirects(reopened, self.case.get_absolute_url())
+        self.assertNotContains(reopened, f'action="{self.url}"')
+        self.assertEqual(
+            [str(m) for m in reopened.context["messages"]],
+            [f'Pomyślnie otwarto ponownie "{original_name}”.'],
+        )
+        self.assertEqual(
+            self.client.post(self.case.get_edit_url(), data).status_code, 403
+        )
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.moderated)
+        self.assertEqual(self.case.name, original_name)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_global_view_and_local_close_restore_assigned_status(self):
+        assign_perm("cases.can_view", self.user)
+        assign_perm("cases.can_close_case", self.user, self.case)
+        assign_perm("cases.can_send_to_client", UserFactory(is_staff=True), self.case)
+
+        self.assertRedirects(self.client.post(self.url), self.case.get_absolute_url())
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.assigned)
+        self.assertEqual(self.case.modified_by, self.user)
+
+    def test_group_only_permissions_do_not_release_the_case(self):
+        group = Group.objects.create(name="Case team")
+        self.user.groups.add(group)
+        assign_perm("cases.can_view", group, self.case)
+        assign_perm("cases.can_close_case", group, self.case)
+
+        self.assertRedirects(self.client.post(self.url), self.case.get_absolute_url())
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.moderated)
+
+    def test_close_permission_without_case_access(self):
+        assign_perm("cases.can_close_case", self.user, self.case)
+        response = self.client.post(self.url)
+        self.assertNotContains(response, self.case.name, status_code=404)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.closed)
+
+    def test_global_or_other_case_close_permission_does_not_apply(self):
+        assign_perm("cases.can_view", self.user, self.case)
+        assign_perm("cases.can_close_case", self.user)
+        assign_perm("cases.can_close_case", self.user, CaseFactory())
+        self.assert_reopen_denied()
+
+    def test_client_cannot_reopen_even_with_close_permission(self):
+        assign_perm("cases.can_close_case", self.case.client, self.case)
+        self.client.force_login(self.case.client)
+        self.assert_reopen_denied()
+
+    def assert_reopen_denied(self):
+        detail = self.client.get(self.case.get_absolute_url())
+        self.assertNotContains(detail, f'action="{self.url}"')
+        self.assertEqual(self.client.post(self.url).status_code, 403)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.closed)
+
+    def test_stale_post_does_not_change_an_open_case(self):
+        assign_perm("cases.can_view", self.user, self.case)
+        assign_perm("cases.can_close_case", self.user, self.case)
+        self.case.status = Case.STATUS.free
+        self.case.save()
+        modified = self.case.modified_on
+
+        response = self.client.post(self.url, follow=True)
+        self.assertRedirects(response, self.case.get_absolute_url())
+        self.assertEqual(list(response.context["messages"]), [])
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.free)
+        self.assertEqual(self.case.modified_on, modified)
+
+    def test_reopen_on_an_open_case_is_a_no_op(self):
+        # The view only calls reopen() on closed cases, so call it directly
+        # to cover the model's own guard.
+        self.case.status = Case.STATUS.free
+        self.case.save()
+        modified_by, modified_on = self.case.modified_by, self.case.modified_on
+
+        self.case.reopen(actor=self.user)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.free)
+        self.assertEqual(self.case.modified_by, modified_by)
+        self.assertEqual(self.case.modified_on, modified_on)
 
 
 # user notification skipped, so skipping the test, code left for potential future use

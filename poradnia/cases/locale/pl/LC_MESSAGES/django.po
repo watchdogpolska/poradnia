@@ -109,6 +109,10 @@ msgstr "Grupa uprawnień"
 msgid "Close"
 msgstr "Zamknij"
 
+#: poradnia/cases/templates/cases/case_detail.html:124
+msgid "Reopen"
+msgstr "Otwórz"
+
 #: poradnia/cases/forms.py:124
 msgid "Destination case"
 msgstr "Docelowa sprawa"
@@ -866,3 +870,8 @@ msgstr "Termin"
 #: poradnia/cases/views/mobile_export.py:72
 msgid "Case event"
 msgstr "Wydarzenie"
+
+#: poradnia/cases/views/cases.py
+#, python-format
+msgid "Successfully reopened \"%(object)s\"."
+msgstr "Pomyślnie otwarto ponownie \"%(object)s”."

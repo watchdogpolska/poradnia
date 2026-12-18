@@ -33,6 +33,12 @@ COURT_CASES_LABEL = _("Court cases")
 COURT_SESSIONS_LABEL = _("Court sessions")
 EVENTS_LABEL = _("Events")
 
+AI_FALLBACK_NOTE = (
+    " Jeśli porada nie ma tego tagu, liczona jest sugestia asystenta AI "
+    "oczekująca na przegląd (kolumna „w tym sugestie AI”); sugestie "
+    "zaakceptowane lub odrzucone nie są brane pod uwagę."
+)
+
 CASE_LETTER_BUCKETS = (
     ("cases_le_5", _("cases <= 5"), 0, 5),
     ("cases_6_10", _("cases 6-10"), 6, 10),
@@ -218,35 +224,81 @@ def staff_letters_report(year):
     }
 
 
-def _m2m_case_breakdown(
-    year, m2m_field, related_model, id_column, name_column, title, description
+def _ai_tag_ids(tags, field, many):
+    """Integer ids stored under ``field``: a list for M2M fields, a single
+    value for FKs. Anything else (bools, strings, wrong shape) is dropped."""
+    if not isinstance(tags, dict):
+        return set()
+    value = tags.get(field)
+    if many:
+        values = value if isinstance(value, list) else []
+    else:
+        values = [value]
+    return {v for v in values if isinstance(v, int) and not isinstance(v, bool)}
+
+
+def _effective_case_tags(year, field):
+    """Map case_id -> (set of related ids, from_ai) for the year's cases.
+
+    The Advice's own value wins; only when it is empty is the pending AI
+    suggestion used instead (the whole value, never merged item by item).
+    AI ids aren't FK-checked, so callers must drop ids that no longer exist.
+    """
+    many = Advice._meta.get_field(field).many_to_many
+    advices = Advice.objects.filter(case__created_on__year=year, case__isnull=False)
+
+    result = {}
+    staff_pairs = advices.filter(**{f"{field}__isnull": False}).values_list(
+        "case_id", f"{field}__id" if many else f"{field}_id"
+    )
+    for case_id, related_id in staff_pairs:
+        result.setdefault(case_id, (set(), False))[0].add(related_id)
+
+    # Only suggestions still awaiting review: an accepted one was already
+    # copied onto the Advice (so an empty field now was cleared on purpose),
+    # and rejecting keeps ai_assistant_tags but marks the suggestion wrong.
+    ai_rows = advices.filter(
+        ai_assistant_tags__isnull=False,
+        ai_tags_request__accepted_at__isnull=True,
+        ai_tags_request__rejected_at__isnull=True,
+    ).values_list("case_id", "ai_assistant_tags")
+    for case_id, tags in ai_rows:
+        if case_id in result:
+            continue
+        ids = _ai_tag_ids(tags, field, many)
+        if ids:
+            result[case_id] = (ids, True)
+    return result
+
+
+def _case_breakdown(
+    year, field, related_model, id_column, name_column, title, description
 ):
     total_cases = Case.objects.filter(created_on__year=year).count()
+    case_tags = _effective_case_tags(year, field)
 
-    pairs = (
-        Advice.objects.filter(case__created_on__year=year, case__isnull=False)
-        .values_list("case_id", f"{m2m_field}__id")
-        .distinct()
-    )
+    all_ids = set().union(*(ids for ids, _from_ai in case_tags.values()))
+    names = dict(related_model.objects.filter(id__in=all_ids).values_list("id", "name"))
 
     cases_by_related = defaultdict(set)
+    ai_cases_by_related = defaultdict(set)
     any_cases = set()
-    for case_id, related_id in pairs:
-        if related_id is None:
-            continue
-        cases_by_related[related_id].add(case_id)
-        any_cases.add(case_id)
-
-    names = dict(
-        related_model.objects.filter(id__in=cases_by_related.keys()).values_list(
-            "id", "name"
-        )
-    )
+    any_ai_cases = set()
+    for case_id, (ids, from_ai) in case_tags.items():
+        for related_id in ids:
+            if related_id not in names:  # AI id of a since-deleted row
+                continue
+            cases_by_related[related_id].add(case_id)
+            any_cases.add(case_id)
+            if from_ai:
+                ai_cases_by_related[related_id].add(case_id)
+                any_ai_cases.add(case_id)
 
     columns = [
         {"key": id_column, "label": _("id")},
         {"key": name_column, "label": _("name")},
         {"key": "cases_assigned", "label": _("cases assigned")},
+        {"key": "cases_assigned_ai", "label": _("of which AI suggestions")},
         {"key": "cases_missing", "label": _("cases missing")},
     ]
 
@@ -256,96 +308,34 @@ def _m2m_case_breakdown(
         rows.append(
             {
                 id_column: related_id,
-                name_column: names.get(related_id, ""),
+                name_column: names[related_id],
                 "cases_assigned": cases_assigned,
+                "cases_assigned_ai": len(ai_cases_by_related[related_id]),
                 "cases_missing": total_cases - cases_assigned,
             }
         )
 
-    any_assigned = len(any_cases)
     rows.append(
         {
             id_column: "",
             name_column: str(ANY_TOTAL_LABEL),
-            "cases_assigned": any_assigned,
-            "cases_missing": total_cases - any_assigned,
+            "cases_assigned": len(any_cases),
+            "cases_assigned_ai": len(any_ai_cases),
+            "cases_missing": total_cases - len(any_cases),
             "pinned": True,
         }
     )
 
     return {
         "title": title,
-        "description": description,
-        "columns": columns,
-        "rows": rows,
-    }
-
-
-def _fk_case_breakdown(
-    year, fk_field, related_model, id_column, name_column, title, description
-):
-    total_cases = Case.objects.filter(created_on__year=year).count()
-
-    grouped = (
-        Advice.objects.filter(
-            case__created_on__year=year,
-            case__isnull=False,
-            **{f"{fk_field}__isnull": False},
-        )
-        .values(f"{fk_field}_id", f"{fk_field}__name")
-        .annotate(cases_assigned=Count("case_id", distinct=True))
-        .order_by(f"{fk_field}_id")
-    )
-
-    columns = [
-        {"key": id_column, "label": _("id")},
-        {"key": name_column, "label": _("name")},
-        {"key": "cases_assigned", "label": _("cases assigned")},
-        {"key": "cases_missing", "label": _("cases missing")},
-    ]
-
-    rows = []
-    for entry in grouped:
-        cases_assigned = entry["cases_assigned"]
-        rows.append(
-            {
-                id_column: entry[f"{fk_field}_id"],
-                name_column: entry[f"{fk_field}__name"],
-                "cases_assigned": cases_assigned,
-                "cases_missing": total_cases - cases_assigned,
-            }
-        )
-
-    any_assigned = (
-        Advice.objects.filter(
-            case__created_on__year=year,
-            case__isnull=False,
-            **{f"{fk_field}__isnull": False},
-        )
-        .values("case_id")
-        .distinct()
-        .count()
-    )
-    rows.append(
-        {
-            id_column: "",
-            name_column: str(ANY_TOTAL_LABEL),
-            "cases_assigned": any_assigned,
-            "cases_missing": total_cases - any_assigned,
-            "pinned": True,
-        }
-    )
-
-    return {
-        "title": title,
-        "description": description,
+        "description": description + AI_FALLBACK_NOTE,
         "columns": columns,
         "rows": rows,
     }
 
 
 def scopes_report(year):
-    return _fk_case_breakdown(
+    return _case_breakdown(
         year,
         "scope",
         Scope,
@@ -360,7 +350,7 @@ def scopes_report(year):
 
 
 def issues_report(year):
-    return _m2m_case_breakdown(
+    return _case_breakdown(
         year,
         "issues",
         Issue,
@@ -375,7 +365,7 @@ def issues_report(year):
 
 
 def areas_report(year):
-    return _m2m_case_breakdown(
+    return _case_breakdown(
         year,
         "area",
         Area,
@@ -390,7 +380,7 @@ def areas_report(year):
 
 
 def institution_kind_report(year):
-    return _fk_case_breakdown(
+    return _case_breakdown(
         year,
         "institution_kind",
         InstitutionKind,
@@ -405,7 +395,7 @@ def institution_kind_report(year):
 
 
 def person_kind_report(year):
-    return _fk_case_breakdown(
+    return _case_breakdown(
         year,
         "person_kind",
         PersonKind,

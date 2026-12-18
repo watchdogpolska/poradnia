@@ -254,7 +254,7 @@ describe("advices", () => {
     cy.closeDonatePopup();
     cy.visit("/porady/nowa/");
 
-    const issuesField = () => cy.contains("div", "Zagadnienia");
+    const issuesField = () => cy.get("#div_id_issues");
 
     // No scope selected: the issue autocomplete offers nothing.
     issuesField().within(() => {
@@ -265,7 +265,7 @@ describe("advices", () => {
       cy.contains("issueDip").should("not.exist");
     });
 
-    cy.contains("div", "Zakres poradnictwa").find("select").select("scopeDip");
+    cy.get("#div_id_scope").find("select").select("scopeDip");
     issuesField().within(() => {
       cy.get("autocomplete-select-input input")
         .clear()
@@ -277,9 +277,7 @@ describe("advices", () => {
     });
 
     // Switching scope clears the selection and announces it.
-    cy.contains("div", "Zakres poradnictwa")
-      .find("select")
-      .select("scopeSlapp");
+    cy.get("#div_id_scope").find("select").select("scopeSlapp");
     issuesField().find("[slot=deck] [data-value]").should("not.exist");
     cy.get("#advice-scope-status").should("contain", "wyczyszczone");
   });

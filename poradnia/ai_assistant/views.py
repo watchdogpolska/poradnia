@@ -811,7 +811,35 @@ def _similar_case_lines(entry):
     return lines
 
 
-def _format_similar_cases_text(entries, similar_request):
+SIMILARITY_CONDITIONS_TITLE = "Warunki podobieństwa"
+SIMILARITY_CONDITION_FIELDS = (
+    ("stage", "Etap"),
+    ("problem", "Problem"),
+    ("client_goal", "Cel klienta"),
+)
+
+
+def _similarity_conditions(problems):
+    """Return the problems n8n extracted as ``[[(label, value), ...], ...]``.
+
+    ``problems`` comes from n8n without validation of its items, so non-dict
+    items and empty values are skipped.
+    """
+    conditions = []
+    for problem in problems or []:
+        if not isinstance(problem, dict):
+            continue
+        fields = [
+            (label, str(problem[key]))
+            for key, label in SIMILARITY_CONDITION_FIELDS
+            if problem.get(key) not in (None, "")
+        ]
+        if fields:
+            conditions.append(fields)
+    return conditions
+
+
+def _format_similar_cases_text(entries, similar_request, problems=None):
     header, not_found = _similar_cases_summary(similar_request)
     parts = [header]
     if not entries:
@@ -820,18 +848,46 @@ def _format_similar_cases_text(entries, similar_request):
         lines = [f"- #{entry['case_id']} – {entry['name']} ({entry['url']})"]
         lines.extend(f"  {line}" for line in _similar_case_lines(entry))
         parts.append("\n".join(lines))
+    conditions = _similarity_conditions(problems)
+    if conditions:
+        parts.append(SIMILARITY_CONDITIONS_TITLE)
+        for number, fields in enumerate(conditions, start=1):
+            lines = [f"Warunek {number}:"]
+            lines.extend(f"- {label}: {value}" for label, value in fields)
+            parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
 
-def _format_similar_cases_html(entries, similar_request):
+def _format_similar_cases_html(entries, similar_request, problems=None):
     """Render the similar-cases letter HTML from data; every value escaped."""
     header, not_found = _similar_cases_summary(similar_request)
     parts = [f"<p><strong>{escape(header)}</strong></p>"]
     if not entries:
         parts.append(f"<p>{escape(not_found)}</p>")
-        return "\n".join(parts)
+    else:
+        parts.extend(_similar_cases_list_html(entries))
+    parts.extend(_similarity_conditions_html(problems))
+    return "\n".join(parts)
 
-    parts.append("<ul>")
+
+def _similarity_conditions_html(problems):
+    conditions = _similarity_conditions(problems)
+    if not conditions:
+        return []
+    parts = [f"<p><strong>{escape(SIMILARITY_CONDITIONS_TITLE)}</strong></p>"]
+    for number, fields in enumerate(conditions, start=1):
+        parts.append(f"<p>Warunek {number}:</p>")
+        parts.append("<ul>")
+        parts.extend(
+            f"  <li><strong>{escape(label)}:</strong> {escape(value)}</li>"
+            for label, value in fields
+        )
+        parts.append("</ul>")
+    return parts
+
+
+def _similar_cases_list_html(entries):
+    parts = ["<ul>"]
     for entry in entries:
         parts.append("  <li>")
         parts.append(
@@ -849,7 +905,7 @@ def _format_similar_cases_html(entries, similar_request):
             parts.append("    <br><strong>Uwaga:</strong> ten sam klient")
         parts.append("  </li>")
     parts.append("</ul>")
-    return "\n".join(parts)
+    return parts
 
 
 def _create_similar_cases_letter(similar_request, response_text, response_html):
@@ -954,8 +1010,13 @@ class N8nSimilarCasesCallbackView(View):
                 similar_request, payload["similar_cases"]
             )
             entries = _enrich_similar_cases(kept, cases_by_id)
-            response_text = _format_similar_cases_text(entries, similar_request)
-            response_html = _format_similar_cases_html(entries, similar_request)
+            problems = payload.get("problems")
+            response_text = _format_similar_cases_text(
+                entries, similar_request, problems
+            )
+            response_html = _format_similar_cases_html(
+                entries, similar_request, problems
+            )
 
             similar_request.similar_cases = kept
             similar_request.candidates = {

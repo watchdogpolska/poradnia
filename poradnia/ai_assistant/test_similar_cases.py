@@ -1193,6 +1193,51 @@ class N8nSimilarCasesCallbackViewTestCase(TestCase):
         closed_at = newer.status_changed.date().isoformat()
         self.assertIn(f"Zamknięta:</strong> {closed_at}", letter.html)
         self.assertIn(f"Zamknięta: {closed_at}", letter.text)
+        self.assertTrue(
+            letter.text.endswith(
+                "Warunki podobieństwa\n\n"
+                "Warunek 1:\n- Etap: s\n- Problem: p\n- Cel klienta: g"
+            )
+        )
+        self.assertTrue(
+            letter.html.endswith(
+                "<p><strong>Warunki podobieństwa</strong></p>\n"
+                "<p>Warunek 1:</p>\n<ul>\n"
+                "  <li><strong>Etap:</strong> s</li>\n"
+                "  <li><strong>Problem:</strong> p</li>\n"
+                "  <li><strong>Cel klienta:</strong> g</li>\n</ul>"
+            )
+        )
+
+    def test_similarity_conditions_omitted_without_problems(self):
+        for problems in (None, [], ["not a dict", {"stage": ""}]):
+            with self.subTest(problems=problems):
+                self.similar_request.letter = None
+                self.similar_request.save()
+                self._post(self._payload([], problems=problems))
+                letter = self._refresh().letter
+                self.assertNotIn("Warunki podobieństwa", letter.text)
+                self.assertNotIn("Warunki podobieństwa", letter.html)
+
+    def test_similarity_conditions_shown_with_zero_entries_and_partial_keys(self):
+        self._post(
+            self._payload(
+                [],
+                problems=[
+                    {"stage": "przed sądem", "problem": "brak odpowiedzi"},
+                    {"client_goal": "uzyskać informację"},
+                ],
+            )
+        )
+        letter = self._refresh().letter
+        self.assertIn(
+            "Warunki podobieństwa\n\n"
+            "Warunek 1:\n- Etap: przed sądem\n- Problem: brak odpowiedzi\n\n"
+            "Warunek 2:\n- Cel klienta: uzyskać informację",
+            letter.text,
+        )
+        self.assertIn("<p>Warunek 2:</p>", letter.html)
+        self.assertIn("<strong>Cel klienta:</strong> uzyskać informację", letter.html)
 
     def test_advisor_is_advicer_or_first_staff_with_permission(self):
         from guardian.shortcuts import assign_perm
@@ -1288,9 +1333,15 @@ class N8nSimilarCasesCallbackViewTestCase(TestCase):
     def test_values_are_escaped(self):
         match = self._match(name="<script>alert(1)</script>")
         self._post(
-            self._payload([self._entry(match, reason='<img src=x onerror="x()">')])
+            self._payload(
+                [self._entry(match, reason='<img src=x onerror="x()">')],
+                problems=[{"problem": "<b>p</b>", "stage": "<i>s</i>"}],
+            )
         )
         letter = self._refresh().letter
+        self.assertNotIn("<b>p</b>", letter.html)
+        self.assertNotIn("<i>s</i>", letter.html)
+        self.assertIn("&lt;b&gt;p&lt;/b&gt;", letter.html)
         self.assertNotIn("<script>", letter.html)
         self.assertNotIn("<img", letter.html)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", letter.html)
