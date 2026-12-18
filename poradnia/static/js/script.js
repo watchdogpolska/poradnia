@@ -20309,103 +20309,6 @@ return pattern;
 })));
 //# sourceMappingURL=patternomaly.js.map
 
-// Drafts of forms with data-form-save, shared by the desktop and mobile versions.
-// They can hold confidential legal questions, so they live only in the current
-// tab and are removed once the form is sent or the user logs out.
-(function () {
-  var PREFIX = "form-";
-  var PENDING = "form-draft-pending";
-
-  function read(key) {
-    try {
-      return JSON.parse(sessionStorage.getItem(key));
-    } catch (e) {
-      return null; // Storage can be disabled or the draft malformed.
-    }
-  }
-
-  function write(key, value) {
-    try {
-      sessionStorage.setItem(key, JSON.stringify(value));
-    } catch (e) {
-      // The form still works without a draft.
-    }
-  }
-
-  function remove(key) {
-    try {
-      sessionStorage.removeItem(key);
-    } catch (e) {}
-  }
-
-  function clearAll(type) {
-    try {
-      var storage = window[type];
-      Object.keys(storage).forEach(function (key) {
-        if (key.indexOf(PREFIX) === 0) {
-          storage.removeItem(key);
-        }
-      });
-    } catch (e) {}
-  }
-
-  function keyOf(form) {
-    return PREFIX + form.getAttribute("data-form-save");
-  }
-
-  // Accepted forms answer with a redirect. Validation errors, server errors and
-  // failed connections do not, so their drafts stay.
-  function settleSubmitted() {
-    var pending = read(PENDING);
-    if (!pending) {
-      return;
-    }
-    if (
-      location.pathname.indexOf("/konta/") === 0 ||
-      document.querySelector('input[type="password"]')
-    ) {
-      // The session expired: keep the draft until the form is sent again.
-      remove(PENDING);
-      return;
-    }
-    var navigation = performance.getEntriesByType("navigation")[0];
-    if (
-      navigation &&
-      navigation.type === "navigate" &&
-      navigation.redirectCount > 0
-    ) {
-      remove(pending.key);
-    }
-    remove(PENDING);
-  }
-
-  // On window, to run after handlers that may cancel the submission.
-  window.addEventListener("submit", function (event) {
-    var form = event.target;
-    if (event.defaultPrevented) {
-      return;
-    }
-    if (form.hasAttribute("data-form-save")) {
-      write(PENDING, { key: keyOf(form) });
-    } else if (/\/logout\/$/.test(form.action)) {
-      clearAll("sessionStorage");
-    }
-  });
-
-  // Earlier versions kept drafts in localStorage and never removed them.
-  clearAll("localStorage");
-
-  window.formDrafts = {
-    load: function (form) {
-      return read(keyOf(form)) || [];
-    },
-    save: function (form, values) {
-      write(keyOf(form), values);
-    },
-    settleSubmitted: settleSubmitted,
-  };
-})();
-
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".datetimeinput").forEach(function (item) {
     new Pikaday({
@@ -20436,20 +20339,52 @@ if (document.readyState === "loading") {
 }
 
 function initFormSave() {
+  function storageAvailable(type) {
+    try {
+      var storage = window[type],
+        x = "__storage_test__";
+      storage.setItem(x, x);
+      storage.removeItem(x);
+      return true;
+    } catch (e) {
+      return (
+        e instanceof DOMException &&
+        // everything except Firefox
+        (e.code === 22 ||
+          // Firefox
+          e.code === 1014 ||
+          // test name field too, because code might not be present
+          // everything except Firefox
+          e.name === "QuotaExceededError" ||
+          // Firefox
+          e.name === "NS_ERROR_DOM_QUOTA_REACHED") &&
+        // acknowledge QuotaExceededError only if there's something already stored
+        window[type].length !== 0
+      );
+    }
+  }
+
+  if (!storageAvailable("localStorage")) {
+    return;
+  }
+
   function findByName(inputs, name) {
     return inputs.find(function (el) {
       return el.name == name;
     });
   }
 
-  function loadInitalData(inputs, form) {
+  function loadInitalData(inputs, saveKey) {
     try {
-      formDrafts.load(form).forEach(function (inputData) {
-        var input = findByName(inputs, inputData.name);
-        if (input) {
-          input.value = inputData.value;
-        }
-      });
+      var formData = JSON.parse(localStorage.getItem(saveKey));
+      if (formData) {
+        formData.forEach(function (inputData) {
+          var input = findByName(inputs, inputData.name);
+          if (input) {
+            input.value = inputData.value;
+          }
+        });
+      }
     } catch (e) {}
   }
 
@@ -20459,24 +20394,24 @@ function initFormSave() {
     });
   }
 
-  function setupListeners(inputs, form) {
+  function setupListeners(inputs, saveKey) {
     inputs.forEach(function (input) {
       input.addEventListener("input", function () {
-        formDrafts.save(form, serializeForm(inputs));
+        var formData = serializeForm(inputs);
+        localStorage.setItem(saveKey, JSON.stringify(formData));
       });
     });
   }
 
-  formDrafts.settleSubmitted();
-
   var forms = Array.from(document.querySelectorAll("[data-form-save]"));
 
   forms.forEach(function (element) {
+    var saveKey = "form-" + element.getAttribute("data-form-save");
     var inputs = Array.from(
       element.querySelectorAll('input:not([type="hidden"]), textarea'),
     );
-    loadInitalData(inputs, element);
-    setupListeners(inputs, element);
+    loadInitalData(inputs, saveKey);
+    setupListeners(inputs, saveKey);
   });
 }
 

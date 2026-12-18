@@ -1,35 +1,14 @@
 const container = document.querySelector("[data-mobile-intake]");
-const form = container?.querySelector("form[data-form-save]");
 const errorSummary = container?.querySelector(".alert-danger[role='alert']");
 
-// Reuse saved drafts while leaving bound values and validation errors intact.
-const fields = [
-  ...(form?.querySelectorAll('input[type="text"], textarea') ?? []),
-];
-if (form && !errorSummary) {
-  const saved = new Map(
-    window.formDrafts.load(form).map(({ name, value }) => [name, value]),
-  );
-  fields.forEach((field) => {
-    if (saved.has(field.name)) field.value = saved.get(field.name);
-  });
-}
-
-function saveDraft() {
-  window.formDrafts.save(
-    form,
-    fields.map(({ name, value }) => ({ name, value })),
-  );
-}
-
-if (form) form.addEventListener("input", saveDraft);
 if (errorSummary) {
   errorSummary.tabIndex = -1;
   errorSummary.focus();
 }
 
 const reply =
-  container?.matches("[data-focus-reply]") && form?.querySelector("textarea");
+  container?.matches("[data-focus-reply]") &&
+  container.querySelector("textarea");
 if (reply) {
   const focusEditor = (editor) => {
     if (errorSummary) return;
@@ -37,10 +16,7 @@ if (reply) {
     editor.selection.setCursorLocation(editor.getBody(), 0);
   };
   const registerEditor = (editor) => {
-    editor.on("input change undo redo", () => {
-      editor.save();
-      saveDraft();
-    });
+    editor.on("input change undo redo", () => editor.save());
     if (editor.initialized) focusEditor(editor);
     else editor.once("init", () => focusEditor(editor));
   };
