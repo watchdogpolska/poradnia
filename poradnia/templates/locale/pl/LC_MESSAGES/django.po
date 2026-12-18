@@ -1188,22 +1188,22 @@ msgid "Classic"
 msgstr "Klasyczny"
 
 #: poradnia/templates/_footer_content.html:12
-msgctxt "mobile"
+msgctxt "footer"
 msgid "powered by:"
 msgstr "silnik:"
 
 #: poradnia/templates/_footer_content.html:16
-msgctxt "mobile"
+msgctxt "footer"
 msgid "Accessibility statement"
 msgstr "Deklaracja dostępności"
 
 #: poradnia/templates/_footer_content.html:18
-msgctxt "mobile"
+msgctxt "footer"
 msgid "This site uses cookies"
 msgstr "Strona wykorzystuje cookies"
 
 #: poradnia/templates/_footer_content.html:18
-msgctxt "mobile"
+msgctxt "footer"
 msgid "Mobile version"
 msgstr "Wersja mobilna"
 
