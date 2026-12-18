@@ -1,13 +1,16 @@
 name: Coverage
 
-# Uploads unit-test coverage for master/dev to Codecov, so the README badge
-# and PR comparisons have base-branch data. PRs get their coverage from
-# web.yml; this workflow only runs the unit tests, not e2e or WCAG checks.
+# Uploads unit-test coverage to Codecov on every push, so the README badge
+# and PR comparisons have base-branch data for any branch a PR can target
+# (master, dev, dev_ext, mobile, ...). Without a report for its own base,
+# Codecov compares a PR against an older ancestor and the project delta is
+# wrong. PRs get their coverage from web.yml; this workflow only runs the
+# unit tests, not e2e or WCAG checks.
 on:
   push:
-    branches:
-      - master
-      - dev
+    # Dependabot branches only ever exist for their PR, which web.yml covers.
+    branches-ignore:
+      - "dependabot/**"
 
 concurrency:
   group: coverage-${{ github.ref }}
