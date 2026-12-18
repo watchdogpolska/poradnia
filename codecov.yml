@@ -1,0 +1,33 @@
+# Codecov configuration. Coverage itself is measured by coverage.py with
+# django_coverage_plugin (templates count as code), see .coveragerc - files
+# that should not count are excluded there, not here.
+#
+# Uploads: web.yml on every PR, coverage.yml on every push except
+# dependabot branches. When a base commit still has no report (e.g. its
+# upload failed), Codecov compares against the newest ancestor that has one.
+
+coverage:
+  # Shown in the PR comment and the Codecov UI.
+  precision: 2
+  round: down
+  range: "80...100"
+
+  status:
+    # Changed lines must be covered. A fixed number instead of the default
+    # ("auto" = the base branch's project coverage), which drifts with the
+    # base report - e.g. #2470 got a 68.36% target from a stale base.
+    patch:
+      default:
+        target: 90%
+
+    # Whole-project coverage is shown for information only. Its delta is
+    # unreliable when the base report is stale (see above), so it never
+    # blocks a PR.
+    project:
+      default:
+        target: auto
+        threshold: 1%
+        informational: true
+
+comment:
+  layout: "condensed_header, diff, files"
