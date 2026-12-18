@@ -21,8 +21,8 @@ const RULES = [
     replacement: "[VERSION]",
   },
   {
-    label: "ISO-ish date/datetime (YYYY-MM-DD[ T]HH:MM[:SS])",
-    re: /\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2})?)?/g,
+    label: "ISO-ish date/datetime (YYYY-MM-DD[ T]HH:MM[:SS[.ffffff]])",
+    re: /\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?/g,
     replacement: "[DATETIME]",
   },
   {
