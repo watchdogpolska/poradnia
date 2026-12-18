@@ -28,20 +28,52 @@ if (document.readyState === "loading") {
 }
 
 function initFormSave() {
+  function storageAvailable(type) {
+    try {
+      var storage = window[type],
+        x = "__storage_test__";
+      storage.setItem(x, x);
+      storage.removeItem(x);
+      return true;
+    } catch (e) {
+      return (
+        e instanceof DOMException &&
+        // everything except Firefox
+        (e.code === 22 ||
+          // Firefox
+          e.code === 1014 ||
+          // test name field too, because code might not be present
+          // everything except Firefox
+          e.name === "QuotaExceededError" ||
+          // Firefox
+          e.name === "NS_ERROR_DOM_QUOTA_REACHED") &&
+        // acknowledge QuotaExceededError only if there's something already stored
+        window[type].length !== 0
+      );
+    }
+  }
+
+  if (!storageAvailable("localStorage")) {
+    return;
+  }
+
   function findByName(inputs, name) {
     return inputs.find(function (el) {
       return el.name == name;
     });
   }
 
-  function loadInitalData(inputs, form) {
+  function loadInitalData(inputs, saveKey) {
     try {
-      formDrafts.load(form).forEach(function (inputData) {
-        var input = findByName(inputs, inputData.name);
-        if (input) {
-          input.value = inputData.value;
-        }
-      });
+      var formData = JSON.parse(localStorage.getItem(saveKey));
+      if (formData) {
+        formData.forEach(function (inputData) {
+          var input = findByName(inputs, inputData.name);
+          if (input) {
+            input.value = inputData.value;
+          }
+        });
+      }
     } catch (e) {}
   }
 
@@ -51,24 +83,24 @@ function initFormSave() {
     });
   }
 
-  function setupListeners(inputs, form) {
+  function setupListeners(inputs, saveKey) {
     inputs.forEach(function (input) {
       input.addEventListener("input", function () {
-        formDrafts.save(form, serializeForm(inputs));
+        var formData = serializeForm(inputs);
+        localStorage.setItem(saveKey, JSON.stringify(formData));
       });
     });
   }
 
-  formDrafts.settleSubmitted();
-
   var forms = Array.from(document.querySelectorAll("[data-form-save]"));
 
   forms.forEach(function (element) {
+    var saveKey = "form-" + element.getAttribute("data-form-save");
     var inputs = Array.from(
       element.querySelectorAll('input:not([type="hidden"]), textarea'),
     );
-    loadInitalData(inputs, element);
-    setupListeners(inputs, element);
+    loadInitalData(inputs, saveKey);
+    setupListeners(inputs, saveKey);
   });
 }
 

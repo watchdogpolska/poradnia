@@ -33,7 +33,7 @@
                 {% include object.get_template_list with object=object %}
             </div>
         {% endif %}
-        <form method="post" enctype="multipart/form-data" data-form-save="{{ request.user.pk|default:'anonymous' }}-{{ request.path }}">
+        <form method="post" enctype="multipart/form-data" data-form-save="case-{{ object.pk }}">
             {% form_error_summary form %}
             {% crispy form %}
             {% if formset %}

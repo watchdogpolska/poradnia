@@ -43,13 +43,7 @@ const query = withPromiseLogging("db:query")(
 const clearTables = (tables) => {
   // Create functions that will trigger queries, but do not execute them until scheduled.
   const lazyDeletes = tables.map(
-    (table) => (previousQueryResult) =>
-      // Guardian needs its anonymous user for pages served to visitors.
-      query(
-        table === "users_user"
-          ? "delete from users_user where username <> 'AnonymousUser'"
-          : `delete from ${table}`,
-      ),
+    (table) => (previousQueryResult) => query(`delete from ${table}`),
   );
 
   // By convention, cypress plugins mustn't return `undefined`.

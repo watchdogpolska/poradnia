@@ -18,10 +18,6 @@ The footer (``_footer_content.html``) and the donation messages
 the desktop version. Change them there, not in ``templates/mobile/``. Both
 versions also use the same cookies to remember a closed donation popup.
 
-Unsent forms are kept as drafts by ``poradnia/assets/js/form_drafts.js``, also
-shared. A draft stays in the current browser tab and is removed when the form is
-sent or the user logs out. Do not store form content in ``localStorage``.
-
 The feedback widget is deliberately left out of the mobile version. It needs the
 desktop scripts and styles, which mobile pages do not load, and its floating
 button would cover content on narrow screens.

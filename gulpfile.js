@@ -62,7 +62,7 @@ const config = {
   },
   mobile: {
     scss: path.assets + "/scss/mobile/*.scss",
-    js: [path.assets + "/js/mobile/*.js", path.assets + "/js/form_drafts.js"],
+    js: path.assets + "/js/mobile/*.js",
     output: path.static + "/mobile",
   },
   icons: {
