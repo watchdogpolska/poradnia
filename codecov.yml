@@ -2,9 +2,10 @@
 # django_coverage_plugin (templates count as code), see .coveragerc - files
 # that should not count are excluded there, not here.
 #
-# Uploads: web.yml on every PR, coverage.yml on every push except
-# dependabot branches. When a base commit still has no report (e.g. its
-# upload failed), Codecov compares against the newest ancestor that has one.
+# Uploads: web.yml on every PR, coverage.yml on every push except bot
+# branches (dependabot, Renovate, pre-commit.ci). When a base commit still
+# has no report (e.g. its upload failed), Codecov compares against the
+# newest ancestor that has one.
 
 coverage:
   # Shown in the PR comment and the Codecov UI.
