@@ -3,6 +3,8 @@ Użycie aplikacji
 
 Dostępna i aktywnie wspierana jest metoda uruchomienia aplikacji oparta o Docker.
 
+Instrukcję dla systemu Windows znajdziesz w rozdziale :doc:`windows_dev`.
+
 Praca w środowisku Docker
 -------------------------
 
