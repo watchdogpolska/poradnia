@@ -5,6 +5,8 @@
 poradnia/static/css/
 poradnia/static/js/script*.js
 poradnia/static/js/wcag*.js
+poradnia/static/mobile/*.css
+poradnia/static/mobile/*.js
 
 # Generated
 **/package-lock.json

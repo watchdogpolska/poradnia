@@ -1,0 +1,33 @@
+{% extends "mobile/shell.html" %}
+{% load i18n %}
+{% block title %}{% trans 'Attachment preview' context 'mobile' %} – Poradnia{% endblock %}
+{% block desktop_version_url %}{{ attachment.letter.case.get_absolute_url }}{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <a class="mobile-intake-back" href="{% url 'mobile:case' pk=attachment.letter.case_id %}#letter-{{ attachment.letter_id }}">← {% trans 'Back to case' context 'mobile' %}</a>
+    <header class="mobile-intake-heading"><h1>{{ attachment.filename }}</h1></header>
+    <div class="mobile-intake-card">
+        {% url 'mobile:attachment_preview_file' pk=attachment.pk as preview_url %}
+        {% if preview_type == "image" %}
+            <img class="mobile-attachment-image" src="{{ preview_url }}" alt="{{ attachment.filename }}">
+        {% elif not preview_type %}
+            <p>{% trans 'A preview is unavailable for this format. You can download the file.' %}</p>
+        {% endif %}
+        <div class="mobile-attachment-actions">
+            {% if preview_type == "application" %}
+                <a class="mobile-intake-back" href="{{ preview_url }}">{% trans 'Open PDF' context 'mobile' %}</a>
+            {% elif preview_type == "text" %}
+                <a class="mobile-intake-back" href="{{ preview_url }}">{% trans 'Open Markdown' context 'mobile' %}</a>
+            {% endif %}
+            <a class="mobile-intake-back" href="{{ attachment.get_absolute_url }}">{% trans 'Download attachment' context 'mobile' %}</a>
+        </div>
+        {% if attachment.text_content %}
+            <details>
+                <summary>{% trans 'Attachment text' context 'mobile' %}</summary>
+                <p>{{ attachment.text_content_warning }}</p>
+                <pre class="mobile-extracted-text">{{ attachment.text_content }}</pre>
+            </details>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

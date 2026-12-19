@@ -46,7 +46,10 @@ const config = {
       dir: path.static + "/css",
       filename: "style.css",
     },
-    watch: [path.assets + "/scss/**/*.scss"],
+    watch: [
+      path.assets + "/scss/**/*.scss",
+      "!" + path.assets + "/scss/mobile/**",
+    ],
   },
   wcagScss: {
     input: [path.assets + "/scss/wcag.scss"],
@@ -56,6 +59,11 @@ const config = {
       filename: "wcag.css",
     },
     watch: [path.assets + "/scss/wcag.scss"],
+  },
+  mobile: {
+    scss: path.assets + "/scss/mobile/*.scss",
+    js: path.assets + "/js/mobile/*.js",
+    output: path.static + "/mobile",
   },
   icons: {
     input: [path.npm + "/@fortawesome/fontawesome-free/webfonts/**/*.*"],
@@ -179,18 +187,54 @@ function wcagJs() {
     .pipe(livereload());
 }
 
+function mobileScss() {
+  return (
+    gulp
+      .src(config.mobile.scss)
+      .pipe(sass({ style: "expanded" }))
+      .pipe(gulp.dest(config.mobile.output))
+      .pipe(livereload())
+      // Avoid clean-css 4 rewrites of modern selectors and range queries.
+      .pipe(sass({ style: "compressed" }))
+      .pipe(rename({ extname: ".min.css" }))
+      .pipe(gulp.dest(config.mobile.output))
+      .pipe(livereload())
+  );
+}
+
+function mobileJs() {
+  return gulp
+    .src(config.mobile.js)
+    .pipe(gulp.dest(config.mobile.output))
+    .pipe(livereload())
+    .pipe(uglify({ module: true, compress: false, mangle: false }))
+    .pipe(rename({ extname: ".min.js" }))
+    .pipe(gulp.dest(config.mobile.output))
+    .pipe(livereload());
+}
+
 function watchFiles() {
   livereload.listen();
   gulp.watch(config.scss.watch, scss);
   gulp.watch(config.script.watch, js);
   gulp.watch(config.wcagScss.watch, wcagScss);
   gulp.watch(config.wcagScript.watch, wcagJs);
+  gulp.watch(config.mobile.scss, mobileScss);
+  gulp.watch(config.mobile.js, mobileJs);
 }
 
 // ----------------------------------
 // Build & default
 // ----------------------------------
-const build = gulp.series(icons, js, scss, wcagJs, wcagScss);
+const build = gulp.series(
+  icons,
+  js,
+  scss,
+  wcagJs,
+  wcagScss,
+  mobileJs,
+  mobileScss,
+);
 const dev = gulp.series(build, watchFiles);
 
 exports.icons = icons;
@@ -198,6 +242,8 @@ exports.js = js;
 exports.scss = scss;
 exports.wcagJs = wcagJs;
 exports.wcagScss = wcagScss;
+exports.mobileJs = mobileJs;
+exports.mobileScss = mobileScss;
 exports.build = build;
 exports.watch = watchFiles;
 exports.default = build;

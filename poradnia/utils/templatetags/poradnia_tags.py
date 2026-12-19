@@ -4,13 +4,95 @@ from datetime import datetime
 from django import template
 from django.conf import settings
 from django.contrib.auth.models import Permission
+from django.templatetags.static import static
+from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext
 from guardian.shortcuts import get_user_perms
 
 from poradnia import get_version
+from poradnia.utils.middleware import is_account_settings_view
 
 register = template.Library()
+
+
+@register.simple_tag(takes_context=True)
+def mobile_asset(context, filename):
+    if not context.get("debug"):
+        name, extension = filename.rsplit(".", 1)
+        filename = f"{name}.min.{extension}"
+    url = static(f"mobile/{filename}")
+    return f"{url}?v={get_version()}"
+
+
+def alternate_account_url(request, view_name):
+    """Switch the version of an account page, keeping parameters such as "next"."""
+    params = request.GET.copy()
+    params.pop("widok", None)
+    mobile_layout = getattr(request, "mobile_account_page", False)
+    if view_name in {"mobile:account_login", "mobile:account_reset_password"}:
+        path = reverse(view_name.removeprefix("mobile:"))
+        params["widok"] = "desktop"
+    elif view_name == "mobile:signup":
+        path = reverse("account_signup")
+    elif view_name == "account_signup":
+        path = reverse("mobile:signup")
+    elif view_name == "account_login" and not mobile_layout:
+        path = reverse("mobile:account_login")
+    elif view_name == "account_login" or is_account_settings_view(view_name):
+        path = request.path
+        params["widok"] = "desktop" if mobile_layout else "mobile"
+    else:
+        return None
+    return f"{path}?{params.urlencode()}" if params else path
+
+
+@register.simple_tag
+def alternate_interface_url(request):
+    match = getattr(request, "resolver_match", None)
+    view_name = match.view_name if match else ""
+    kwargs = match.kwargs if match else {}
+    account_url = alternate_account_url(request, view_name)
+    if account_url:
+        return account_url
+    if view_name in {"mobile:case", "cases:detail"}:
+        target = "cases:detail" if view_name.startswith("mobile:") else "mobile:case"
+        return reverse(target, kwargs={"pk": kwargs["pk"]})
+    if view_name == "mobile:case_export":
+        return reverse("cases:detail", kwargs={"pk": kwargs["pk"]})
+    if view_name == "mobile:add_signature":
+        return reverse("cases:detail", kwargs={"pk": kwargs["case_pk"]})
+    if view_name == "mobile:reply" or (
+        view_name == "letters:add" and "case_pk" in kwargs
+    ):
+        target = "letters:add" if view_name.startswith("mobile:") else "mobile:reply"
+        return reverse(target, kwargs={"case_pk": kwargs["case_pk"]})
+    if getattr(getattr(request, "user", None), "is_authenticated", False):
+        if view_name == "mobile:profile":
+            return reverse("users:detail", kwargs={"username": request.user.username})
+        if (
+            view_name == "users:detail"
+            and kwargs.get("username") == request.user.username
+        ):
+            return reverse("mobile:profile")
+    peers = {
+        "mobile:cases": "cases:list",
+        "cases:list": "mobile:cases",
+        "cases:table": "mobile:cases",
+        "mobile:new_case": "letters:add",
+        "letters:add": "mobile:new_case",
+        "letters:home": "mobile:new_case",
+        "account_reset_password": "mobile:account_reset_password",
+        "privacy": "mobile:privacy",
+        "mobile:privacy": "privacy",
+        "terms": "mobile:terms",
+        "mobile:terms": "terms",
+        "accessibility_statement": "mobile:accessibility_statement",
+        "mobile:accessibility_statement": "accessibility_statement",
+    }
+    fallback = "home" if view_name.startswith("mobile:") else "mobile:home"
+    return reverse(peers.get(view_name, fallback))
 
 
 @register.filter
@@ -67,16 +149,24 @@ def app_mode():
 
 
 @register.simple_tag
+def app_mode_style():
+    """
+    app_mode_style tag returns a style attribute with the background color that
+    sets dev and demo apart from production, where it returns nothing
+    """
+    if settings.APP_MODE == "PROD":
+        return ""
+    color = "#d3e20040" if settings.APP_MODE == "DEV" else "#60e20040"
+    return format_html(' style="background-color: {};"', color)
+
+
+@register.simple_tag
 def app_main_style():
     """
     app_main_style tag used to differentiate dev, demo and production environments
     use "DEV", "DEMO" and "PROD" values in env variable APP_MODE
     """
-    if settings.APP_MODE == "PROD":
-        return mark_safe('<div class="main">')
-    elif settings.APP_MODE == "DEV":
-        return mark_safe('<div class="main" style="background-color: #d3e20040;">)')
-    return mark_safe('<div class="main" style="background-color: #60e20040;">)')
+    return format_html('<div class="main"{}>', app_mode_style())
 
 
 @register.simple_tag

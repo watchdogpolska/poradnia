@@ -1,5 +1,5 @@
 {% load i18n %}
-{% if ui_mode == "wcag" and form.errors %}
+{% if show_error_summary and form.errors %}
 <div class="alert alert-danger" role="alert">
     <p>{% trans "The form below contains errors:" %}</p>
     <ul>

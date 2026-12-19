@@ -1,0 +1,9 @@
+{% load i18n crispy_forms_tags wcag_tags %}
+
+<div class="mobile-file-picker" data-file-picker
+     data-remove="{% trans 'Remove' context 'mobile' %}" data-remove-file="{% trans 'Remove file' context 'mobile' %}">
+    {% form_error_summary attachments_form %}
+    {{ attachments_form.file_field|as_crispy_field }}
+    <ul class="mobile-file-list" data-file-list aria-label="{% trans 'Selected files' context 'mobile' %}" aria-live="polite"></ul>
+    <button class="mobile-file-clear" type="button" data-file-clear hidden>{% trans 'Remove all files' context 'mobile' %}</button>
+</div>

@@ -1,0 +1,59 @@
+{% extends "mobile/shell.html" %}
+{% load i18n crispy_forms_tags querystring_tags poradnia_tags wcag_tags %}
+
+{% block title %}{% trans 'My cases' context 'mobile' %} – Poradnia{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'cases.css' %}">{% endblock %}
+{% block mobile_scripts %}<script type="module" src="{% mobile_asset 'case-filters.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="landing-frame mobile-intake-page">
+    <header class="mobile-intake-heading mobile-case-heading">
+        <h1>{% trans 'My cases' context 'mobile' %}</h1>
+        <a class="landing-primary" href="{% url 'mobile:new_case' %}">{% trans 'Submit a case' context 'mobile' %}</a>
+    </header>
+    <div data-case-results>
+    <div class="mobile-case-tools">
+      <details class="mobile-case-filters" data-case-filters>
+        <summary>{% trans 'Filters' context 'mobile' %}</summary>
+        <form method="get">
+            {% form_error_summary filter.form %}
+            <div class="mb-3">
+                <label class="form-label" for="mobile-case-status">{% trans 'Case status' context 'mobile' %}</label>
+                <select class="form-select" id="mobile-case-status" name="status">
+                    <option value="open"{% if active_case_status == 'open' %} selected{% endif %}>{% trans 'Open' context 'mobile' %} ({{ case_status_counts.open }})</option>
+                    <option value="unassigned"{% if active_case_status == 'unassigned' %} selected{% endif %}>{% trans 'Unassigned' context 'mobile' %} ({{ case_status_counts.unassigned }})</option>
+                    <option value="in_progress"{% if active_case_status == 'in_progress' %} selected{% endif %}>{% trans 'In progress' context 'mobile' %} ({{ case_status_counts.in_progress }})</option>
+                    <option value="2"{% if active_case_status == '2' %} selected{% endif %}>{% trans 'Closed' context 'mobile' %} ({{ case_status_counts.closed }})</option>
+                    <option value="all"{% if active_case_status == 'all' %} selected{% endif %}>{% trans 'All' context 'mobile' %} ({{ case_status_counts.open|add:case_status_counts.closed }})</option>
+                </select>
+            </div>
+            <input type="hidden" name="o" value="{{ filter.data.o }}">
+            {% for field in filter.form %}{% if field.name != "status" and field.name != "o" %}{{ field|as_crispy_field }}{% endif %}{% endfor %}
+            <div class="mobile-case-filter-actions">
+                <button type="submit" class="landing-primary">{% trans 'Show cases' context 'mobile' %}</button>
+                <a class="mobile-intake-back" data-clear-filters href="{% url 'mobile:cases' %}?o={{ filter.data.o }}">{% trans 'Clear' context 'mobile' %}</a>
+            </div>
+        </form>
+      </details>
+      {% if filter.data.o == "created_on" %}
+          <a class="mobile-case-sort" href="?{% query_update o='-last_send' page=1 %}" aria-label="{% trans 'Sorted by oldest. Switch to last reply' %}">
+              {% trans 'Oldest' context 'mobile' %} <span aria-hidden="true">↑</span>
+          </a>
+      {% elif filter.data.o == "-last_send" %}
+          <a class="mobile-case-sort" href="?{% query_update o='-created_on' page=1 %}" aria-label="{% trans 'Sorted by last reply. Switch to newest' %}">
+              {% trans 'Last reply' context 'mobile' %} <span aria-hidden="true">↓</span>
+          </a>
+      {% else %}
+          <a class="mobile-case-sort" href="?{% query_update o='created_on' page=1 %}" aria-label="{% trans 'Sorted by newest. Switch to oldest' context 'mobile' %}">
+              {% trans 'Newest' context 'mobile' %} <span aria-hidden="true">↓</span>
+          </a>
+      {% endif %}
+    </div>
+    {% if object_list %}
+        {% include "mobile/case_cards.html" %}
+        <div class="mobile-case-pagination">{% include "_pagination.html" %}</div>
+    {% else %}
+        <p>{% trans 'There are no cases in this view. You can change the status or clear the filters.' %}</p>
+    {% endif %}
+    </div>
+</div>
+{% endblock %}

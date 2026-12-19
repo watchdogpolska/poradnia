@@ -185,12 +185,14 @@ class UserQuerySet(QuerySet):
 
 
 class CustomUserManager(UserManager.from_queryset(UserQuerySet)):
-    def get_by_email_or_create(self, email, notify=True):
+    def get_by_email_or_create(self, email, notify=True, *, mobile_activation=False):
         try:
             # TODO: Support allauth EmailAddress
             user = self.model.objects.by_email(email).order_by("pk")[0]
         except IndexError:
-            user = self.register_by_email(email=email, notify=notify)
+            user = self.register_by_email(
+                email=email, notify=notify, mobile_activation=mobile_activation
+            )
         return user
 
     def email_to_unique_username(self, email, limit=8):
@@ -210,7 +212,9 @@ class CustomUserManager(UserManager.from_queryset(UserQuerySet)):
             "This email are completely creepy. Unable to generate username"
         )
 
-    def register_by_email(self, email, notify=True, **extra_fields):
+    def register_by_email(
+        self, email, notify=True, *, mobile_activation=False, **extra_fields
+    ):
         email = self.normalize_email(email)
         username = self.email_to_unique_username(email)
         # password=None leaves the account with an unusable password: nobody
@@ -218,11 +222,11 @@ class CustomUserManager(UserManager.from_queryset(UserQuerySet)):
         # or e-mailed until they follow the activation link and set one.
         user = self.create_user(username, email, password=None, **extra_fields)
         if notify:
-            self.send_activation_email(user)
+            self.send_activation_email(user, mobile_activation=mobile_activation)
         return user
 
-    def send_activation_email(self, user):
-        activation_path = user.get_activation_path()
+    def send_activation_email(self, user, *, mobile_activation=False):
+        activation_path = user.get_activation_path(mobile=mobile_activation)
         TemplateMailManager.send(
             TemplateKey.USER_ACTIVATION,
             recipient_list=[user.email],
@@ -339,10 +343,13 @@ class User(GuardianUserMixin, AbstractUser):
     def get_absolute_url(self):
         return reverse("users:detail", kwargs={"username": self.username})
 
-    def get_activation_path(self):
+    def get_activation_path(self, *, mobile=False):
         uid = urlsafe_base64_encode(force_bytes(self.pk))
         token = account_activation_token.make_token(self)
-        return reverse("users:activate", kwargs={"uidb64": uid, "token": token})
+        return reverse(
+            "mobile:activate" if mobile else "users:activate",
+            kwargs={"uidb64": uid, "token": token},
+        )
 
     @property
     def has_verified_email(self):

@@ -1,5 +1,68 @@
+from allauth.account.adapter import DefaultAccountAdapter
+from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.core.exceptions import PermissionDenied
+from django.urls import reverse
+
+
+class AccountAdapter(DefaultAccountAdapter):
+    def can_delete_email(self, email_address):
+        if not getattr(self.request, "mobile_account_page", False):
+            return super().can_delete_email(email_address)
+        # Poradnia requires an address even when the user can log in by username.
+        has_other_address = (
+            EmailAddress.objects.filter(user_id=email_address.user_id)
+            .exclude(pk=email_address.pk)
+            .exists()
+        )
+        return has_other_address and super().can_delete_email(email_address)
+
+    def add_message(self, request, level, message_template=None, *args, **kwargs):
+        match = request.resolver_match if request else None
+        if (
+            match
+            and match.namespace == "mobile"
+            and message_template == "account/messages/logged_in.txt"
+        ):
+            return
+        return super().add_message(request, level, message_template, *args, **kwargs)
+
+    def get_email_confirmation_url(self, request, emailconfirmation):
+        match = request.resolver_match if request else None
+        if match and match.view_name == "mobile:signup":
+            path = reverse(
+                "mobile:confirm_email", kwargs={"key": emailconfirmation.key}
+            )
+            return request.build_absolute_uri(path)
+        return super().get_email_confirmation_url(request, emailconfirmation)
+
+    def get_email_verification_redirect_url(self, email_address):
+        match = self.request.resolver_match if self.request else None
+        if match and match.view_name == "mobile:confirm_email":
+            return reverse(
+                "mobile:cases"
+                if self.request.user.is_authenticated
+                else "mobile:account_login"
+            )
+        return super().get_email_verification_redirect_url(email_address)
+
+    def get_reset_password_from_key_url(self, key):
+        match = self.request.resolver_match if self.request else None
+        if match and (
+            match.view_name == "mobile:account_reset_password"
+            or (
+                match.view_name == "account_reset_password"
+                and getattr(self.request, "mobile_account_page", False)
+            )
+        ):
+            uid, _, token = key.partition("-")
+            return self.request.build_absolute_uri(
+                reverse(
+                    "mobile:account_reset_password_from_key",
+                    kwargs={"uidb36": uid, "key": token},
+                )
+            )
+        return super().get_reset_password_from_key_url(key)
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

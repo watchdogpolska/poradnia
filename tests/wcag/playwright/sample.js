@@ -30,6 +30,7 @@ const SEEDED = {
     ai_message_in_thread25: 10, // genre=ai_message, status=staff
   },
   attachment: {
+    thread5_png: 1, // First attachment on completed mail from client_active.
     text_modal_target: 3, // sample.txt on a letter in case 3 (thread25)
   },
   advice: { linked_to_thread5: 1 },
@@ -44,6 +45,86 @@ const SEEDED = {
 // load, each becoming its own baseline/<role>/<id>__<interactionId>.html +
 // screenshots. See baseline_capture.js for the supported interaction kinds.
 const SAMPLE = [
+  // --- Mobile --------------------------------------------------------
+  {
+    id: "mobile_home",
+    role: "anon",
+    path: "/mobile/",
+    note: "Home page",
+  },
+  {
+    id: "mobile_login",
+    role: "anon",
+    path: "/mobile/logowanie/",
+    note: "Login form",
+  },
+  {
+    id: "mobile_signup",
+    role: "anon",
+    path: "/mobile/rejestracja/",
+    note: "Signup form",
+  },
+  {
+    id: "mobile_password_reset",
+    role: "anon",
+    path: "/mobile/haslo/",
+    note: "Password reset request",
+  },
+  {
+    id: "mobile_new_case",
+    role: "anon",
+    path: "/mobile/nowa-sprawa/",
+    note: "Anonymous case submission",
+  },
+  {
+    id: "mobile_accessibility_statement",
+    role: "anon",
+    path: "/mobile/strony/deklaracja-dostepnosci/",
+    note: "Accessibility statement",
+  },
+  {
+    id: "mobile_cases",
+    role: "client_active",
+    path: "/mobile/sprawy/",
+    note: "Client case list",
+  },
+  {
+    id: "mobile_case_thread5",
+    role: "client_active",
+    path: `/mobile/sprawy/sprawa-${SEEDED.case.thread5}/`,
+    note: "Five-message case",
+  },
+  {
+    id: "mobile_reply",
+    role: "client_active",
+    path: `/mobile/sprawy/sprawa-${SEEDED.case.thread1}/odpowiedz/`,
+    note: "Reply form",
+  },
+  {
+    id: "mobile_add_signature",
+    role: "client_active",
+    path: `/mobile/sprawy/sprawa-${SEEDED.case.thread1}/sygnatura/`,
+    note: "Add a court case number",
+  },
+  {
+    id: "mobile_profile",
+    role: "client_active",
+    path: "/mobile/profil/",
+    note: "Client profile",
+  },
+  {
+    id: "mobile_attachment_preview",
+    role: "client_active",
+    path: `/mobile/zalaczniki/${SEEDED.attachment.thread5_png}/podglad/`,
+    note: "PNG attachment preview",
+  },
+  {
+    id: "mobile_cases_empty",
+    role: "client_empty",
+    path: "/mobile/sprawy/",
+    note: "Empty client case list",
+  },
+
   // --- Anonymous -----------------------------------------------------
   { id: "home", role: "anon", path: "/", note: "Home page" },
   {

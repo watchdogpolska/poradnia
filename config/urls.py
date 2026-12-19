@@ -7,12 +7,14 @@ from django.views.generic import RedirectView, TemplateView
 
 from poradnia.letters.views.cbv import ProtectedMediaView
 from poradnia.template_mail.views import email_catalog_view
+from poradnia.users.mobile_views import AccountEmailView
 from poradnia.utils.views import messages_catalog_view, ui_mode_view
 
 admin.autodiscover()
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
+    path("mobile/", include("config.mobile_urls")),
     # Must precede admin.site.urls to take priority over its catch-all.
     path("admin/email-catalog/", email_catalog_view, name="email_catalog"),
     path("admin/messages-catalog/", messages_catalog_view, name="messages_catalog"),
@@ -22,6 +24,7 @@ urlpatterns = [
     # User management
     path("uzytkownik/klucze", include("poradnia.keys.urls", namespace="keys")),
     path("uzytkownik/", include("poradnia.users.urls", namespace="users")),
+    path("konta/email/", AccountEmailView.as_view(), name="account_email"),
     path("konta/", include("allauth.urls")),
     # Poradnia
     path("sprawy/", include("poradnia.cases.urls", namespace="cases")),

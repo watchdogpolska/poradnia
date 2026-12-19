@@ -1,0 +1,27 @@
+{% extends "account/base_reauthenticate.html" %}
+{% load allauth i18n %}
+
+{% block reauthenticate_content %}
+    {% url 'account_request_reauthentication_code' as action_url %}
+    {% element form form=form method="post" action=action_url %}
+        {% slot body %}
+            {% csrf_token %}
+            {% with choices=form.recipient.field.choices %}
+                {% if account_layout and choices|length == 1 %}
+                    <input type="hidden" name="{{ form.recipient.html_name }}" value="{{ choices.0.0 }}">
+                    {{ form.recipient.errors }}
+                    {{ form.non_field_errors }}
+                {% else %}
+                    {% element fields form=form unlabeled=True %}
+                    {% endelement %}
+                {% endif %}
+            {% endwith %}
+            {{ redirect_field }}
+        {% endslot %}
+        {% slot actions %}
+            {% element button type="submit" tags="primary,reauthenticate" %}
+                {% translate "Request Code" %}
+            {% endelement %}
+        {% endslot %}
+    {% endelement %}
+{% endblock %}

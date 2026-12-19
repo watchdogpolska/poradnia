@@ -1,0 +1,7 @@
+{% extends "mobile/shell.html" %}
+{% load poradnia_tags %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% mobile_asset 'forms.css' %}">{% endblock %}
+{% block mobile_scripts %}
+    <script type="module" src="{% mobile_asset 'intake.js' %}"></script>
+{% endblock %}

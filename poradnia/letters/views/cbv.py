@@ -8,6 +8,7 @@ import os
 
 import django_filters
 from ajax_datatable import AjaxDatatableView
+from crispy_forms.layout import HTML
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.models import ADDITION, LogEntry
@@ -31,6 +32,7 @@ from django.utils import timezone
 from django.utils._os import safe_join
 from django.utils.html import escape, format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import CreateView, TemplateView, UpdateView
@@ -74,10 +76,43 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
     headline = _("Create a new case")
     template_name = "letters/form_new.html"
     prefix = "newcase"
+    mobile_ui = False
+
+    def get_confirmation_url(self):
+        return reverse("mobile:submitted" if self.mobile_ui else "home")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["mobile_activation"] = self.mobile_ui
+        return kwargs
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.mobile_ui:
+            form.fields["name"].label = gettext("Case subject")
+            limit = form.fields["name"].max_length
+            form.fields["name"].help_text = ngettext(
+                "Maximum %(limit)d character. For example, no reply to a request "
+                "sent to a public office.",
+                "Maximum %(limit)d characters. For example, no reply to a request "
+                "sent to a public office.",
+                limit,
+            ) % {"limit": limit}
+            form.fields["text"].label = gettext("Describe your case")
+            form.fields["text"].widget.attrs["rows"] = 6
+            if "email_registration" in form.fields:
+                form.fields["email_registration"].help_text = gettext(
+                    "We will email you instructions for returning to your case."
+                )
+        return form
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.setdefault("attachments_form", AttachmentsFieldForm())
+        if self.mobile_ui:
+            context["attachments_form"].fields["file_field"].label = gettext(
+                "Add attachments (optional)"
+            )
         # NewCaseForm's own crispy layout already embeds the dropzone
         # right after the "text" field - don't render it again at the
         # bottom of the form.
@@ -96,8 +131,9 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
                 TemplateKey.USER_EXISTING_CASE_ATTEMPT,
                 recipient_list=[form.cleaned_data["email_registration"]],
             )
-            messages.success(self.request, NEW_CASE_ANONYMOUS_TEXT)
-            return HttpResponseRedirect(reverse("home"))
+            if not self.mobile_ui:
+                messages.success(self.request, NEW_CASE_ANONYMOUS_TEXT)
+            return HttpResponseRedirect(self.get_confirmation_url())
 
         self.object = form.save()
         self.object.save_attachments(files=self.request.FILES.getlist("file_field"))
@@ -125,12 +161,17 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
             # session for it), and the redirect target/message must be
             # identical regardless of whether the e-mail was new or already
             # registered - see the existing_account branch above.
-            messages.success(self.request, NEW_CASE_ANONYMOUS_TEXT)
-            return HttpResponseRedirect(reverse("home"))
+            if not self.mobile_ui:
+                messages.success(self.request, NEW_CASE_ANONYMOUS_TEXT)
+            return HttpResponseRedirect(self.get_confirmation_url())
         messages.success(
             self.request,
             _("Case about {object} created!").format(object=self.object.name),
         )
+        if self.mobile_ui:
+            return HttpResponseRedirect(
+                reverse("mobile:case", kwargs={"pk": self.object.case_id})
+            )
         return HttpResponseRedirect(self.object.case.get_absolute_url())
 
 
@@ -141,6 +182,7 @@ class LetterCreateView(
     form_class = AddLetterForm
     headline = _("Add letter")
     template_name = "letters/form_add.html"
+    mobile_ui = False
 
     def get(self, request, *args, **kwargs):
         self.case = get_object_or_404(Case, pk=kwargs["case_pk"])
@@ -157,10 +199,32 @@ class LetterCreateView(
         kwargs["case"] = self.case
         return kwargs
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.mobile_ui:
+            form.fields["html"].label = gettext("Reply text")
+            editor = {
+                "menubar": False,
+                "toolbar": "undo redo | bold italic | bullist numlist | link",
+                "toolbar_mode": "wrap",
+            }
+            form.fields["html"].widget.mce_attrs.update(
+                **editor, mobile=editor, plugins="lists link", height=260
+            )
+            if not self.request.user.is_staff:
+                form.fields["html"].initial = ""
+            form.helper.layout.append(HTML('{% include "mobile/attachments.html" %}'))
+        return form
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["case"] = self.case
         context.setdefault("attachments_form", AttachmentsFieldForm())
+        if self.mobile_ui:
+            context["attachments_form_embedded"] = True
+            context["attachments_form"].fields["file_field"].label = gettext(
+                "Add attachments (optional)"
+            )
         return context
 
     def form_valid(self, form):
@@ -173,6 +237,8 @@ class LetterCreateView(
         return response
 
     def get_success_url(self):
+        if self.mobile_ui:
+            return reverse("mobile:case", kwargs={"pk": self.case.pk})
         return self.case.get_absolute_url()
 
 
@@ -699,6 +765,55 @@ class AttachmentTextContentModalView(PermissionMixin, View):
             "letters/attachment_text_content_modal.html",
             {"attachment": attachment},
         )
+
+
+class MobileAttachmentPreviewView(PermissionMixin, View):
+    inline = False
+    preview_types = {
+        ".pdf": ("application/pdf", (b"%PDF-",)),
+        ".png": ("image/png", (b"\x89PNG\r\n\x1a\n",)),
+        ".jpg": ("image/jpeg", (b"\xff\xd8\xff",)),
+        ".jpeg": ("image/jpeg", (b"\xff\xd8\xff",)),
+        ".gif": ("image/gif", (b"GIF87a", b"GIF89a")),
+        ".webp": ("image/webp", (b"RIFF",)),
+        ".md": ("text/plain; charset=utf-8", ()),
+        ".markdown": ("text/plain; charset=utf-8", ()),
+    }
+
+    def get(self, request, pk, *args, **kwargs):
+        attachment = get_object_or_404(
+            Attachment.objects.select_related("letter").for_user(request.user), pk=pk
+        )
+        extension = os.path.splitext(attachment.filename)[1].lower()
+        content_type, signatures = self.preview_types.get(extension, ("", ()))
+        if not self.inline:
+            return render(
+                request,
+                "mobile/attachment_preview.html",
+                {"attachment": attachment, "preview_type": content_type.split("/")[0]},
+            )
+        if not content_type:
+            raise Http404("Unsupported preview format")
+
+        try:
+            stream = attachment.attachment.open("rb")
+        except FileNotFoundError as exc:
+            raise Http404("Attachment not found") from exc
+        if signatures:
+            header = stream.read(12)
+            if not header.startswith(signatures) or (
+                extension == ".webp" and header[8:12] != b"WEBP"
+            ):
+                stream.close()
+                raise Http404("Invalid preview format")
+            stream.seek(0)
+        response = FileResponse(
+            stream, content_type=content_type, filename=attachment.filename
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
 
 class ProtectedMediaView(LoginRequiredMixin, View):

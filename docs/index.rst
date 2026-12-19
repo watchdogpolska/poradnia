@@ -15,6 +15,7 @@ Spis treści
    getting_up
    celery
    tests
+   mobile
    modules/index
 
 Wskaźniki i tabele

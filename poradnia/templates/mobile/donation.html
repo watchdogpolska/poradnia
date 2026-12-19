@@ -1,0 +1,20 @@
+{% load i18n poradnia_tags %}
+{% comment %}
+Same messages and cookies as the desktop popups (donate_popup.html,
+donate_popup_alternative.html), so closing one version closes both.
+{% endcomment %}
+{% if tax_campaign %}
+    <dialog class="mobile-donation" aria-label="{% trans 'Donate a share of your tax' context 'mobile' %}" data-donation data-dismiss-cookie="popupShown" data-donated-cookie="alreadyDonated">
+        {% include "_donate_message.html" %}
+{% else %}
+    <dialog class="mobile-donation" aria-label="{% trans 'Support our work' context 'mobile' %}" data-donation data-dismiss-cookie="altPopupShown" data-donated-cookie="altAlreadyDonated">
+        {% include "_donate_alternative_message.html" %}
+{% endif %}
+        <form method="dialog" class="mobile-donation-actions">
+            {% if tax_campaign %}
+                <label><input type="checkbox" data-already-donated> {% trans 'I have already donated' context 'mobile' %}</label>
+            {% endif %}
+            <button type="submit" class="mobile-donation-close" autofocus>{% trans 'Close' context 'mobile' %}</button>
+        </form>
+    </dialog>
+<script type="module" src="{% mobile_asset 'donation.js' %}"></script>

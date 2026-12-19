@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -21,7 +21,7 @@ from django.views.generic import TemplateView, UpdateView
 from django.views.generic.detail import DetailView
 from django_filters.views import FilterView
 
-from poradnia.cases.filters import StaffCaseFilter, UserCaseFilter
+from poradnia.cases.filters import MobileCaseFilter, StaffCaseFilter, UserCaseFilter
 from poradnia.cases.forms import (
     CaseCloseForm,
     CaseForm,
@@ -32,7 +32,7 @@ from poradnia.cases.models import Case, PermissionGroup
 from poradnia.events.forms import EventForm
 from poradnia.judgements.views import CourtCaseForm
 from poradnia.letters.forms import AddLetterForm, AttachmentsFieldForm
-from poradnia.letters.models import Attachment
+from poradnia.letters.models import Attachment, Letter
 from poradnia.records.models import Record
 from poradnia.users.views import PermissionMixin
 from poradnia.utils.guardian_helpers import RaisePermissionRequiredMixin
@@ -57,8 +57,7 @@ class SingleObjectPermissionMixin(RaisePermissionRequiredMixin):
         return self.object
 
 
-class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView):
-    template_name = "cases/case_detail.html"
+class CaseRecordsMixin(SingleObjectPermissionMixin, SelectRelatedMixin):
     model = Case
     select_related = ["created_by", "modified_by", "advice", "deadline"]
     select_record_related = [
@@ -68,9 +67,7 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
         "event__created_by",
         "event",
         "event__modified_by",
-        "event",
     ]
-    # prefetch_record_related = ["letter__attachment_set"]
     permission_required = ["cases.can_view"]
     accept_global_perms = True
 
@@ -94,6 +91,27 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
             .prefetch_related(*self.get_prefetch_record_related())
             .all()
         )
+
+    def get_court_signatures(self):
+        signatures = self.object.courtcase_set.select_related("court")
+        if not self.request.user.is_staff:
+            signatures = signatures.filter(created_by=self.request.user)
+        return signatures.order_by("pk")
+
+
+class MobileCaseDetailView(CaseRecordsMixin, DetailView):
+    template_name = "mobile/case.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            record_list=self.get_record_list(),
+            court_signatures=self.get_court_signatures(),
+            **kwargs,
+        )
+
+
+class CaseDetailView(CaseRecordsMixin, DetailView):
+    template_name = "cases/case_detail.html"
 
     def get_forms(self):
         forms = OrderedDict()
@@ -169,6 +187,49 @@ class CaseListView(PermissionMixin, SelectRelatedMixin, FilterView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["statuses"] = Case.STATUS
+        return context
+
+
+class MobileCaseListView(CaseListView):
+    def get_filterset_class(self):
+        return MobileCaseFilter
+
+    def get_filterset_kwargs(self, filterset_class):
+        kwargs = super().get_filterset_kwargs(filterset_class)
+        data = self.request.GET.copy()
+        if data.get("status") not in dict(MobileCaseFilter.STATUS_CHOICES):
+            data["status"] = "open"
+        if data.get("o") not in dict(MobileCaseFilter.SORT_CHOICES):
+            data["o"] = "-created_on"
+        kwargs["data"] = data
+        return kwargs
+
+    def get_queryset(self):
+        queryset = super().get_queryset().select_related("deadline")
+        # The list is already limited to cases the user can view; clients only
+        # see attachments of sent letters (as in Attachment.objects.for_user).
+        attachments = Attachment.objects.filter(letter__case=OuterRef("pk"))
+        if not self.request.user.is_staff:
+            queryset = queryset.with_involved_staff()
+            attachments = attachments.filter(letter__status=Letter.STATUS.done)
+        return queryset.annotate(has_attachments=Exists(attachments))
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.filterset.data.copy()
+        params["status"] = "all"
+        counts = MobileCaseFilter(
+            data=params, queryset=self.filterset.queryset, user=self.request.user
+        ).qs.aggregate(
+            open=Count("pk", filter=~Q(status=Case.STATUS.closed)),
+            unassigned=Count("pk", filter=Q(status=Case.STATUS.free)),
+            in_progress=Count(
+                "pk", filter=Q(status__in=MobileCaseFilter.IN_PROGRESS_STATUSES)
+            ),
+            closed=Count("pk", filter=Q(status=Case.STATUS.closed)),
+        )
+        context["case_status_counts"] = counts
+        context["active_case_status"] = self.filterset.data.get("status")
         return context
 
 
