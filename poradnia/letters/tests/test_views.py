@@ -263,6 +263,26 @@ class AddLetterTestCase(CaseMixin, TestCase):
             project="X",
         )
 
+    def test_client_letter_reopens_closed_case_without_team_as_free(self):
+        Case.objects.filter(pk=self.case.pk).update(status=Case.STATUS.closed)
+        self.resp_user(staff=False, can_send_to_client=False)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.free)
+
+    def test_client_letter_reopens_closed_case_with_team_as_moderated(self):
+        assign_perm("can_view", UserFactory(is_staff=True), self.case)
+        Case.objects.filter(pk=self.case.pk).update(status=Case.STATUS.closed)
+        self.resp_user(staff=False, can_send_to_client=False)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.moderated)
+
+    def test_client_letter_reopens_closed_case_keeping_assignee(self):
+        assign_perm("can_send_to_client", UserFactory(is_staff=True), self.case)
+        Case.objects.filter(pk=self.case.pk).update(status=Case.STATUS.closed)
+        self.resp_user(staff=False, can_send_to_client=False)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, Case.STATUS.assigned)
+
     def _test_email(self, func, status, user_notify, staff_notify=True):
         user_user = self._add_random_user(self.case, is_staff=False)
         user_staff = self._add_random_user(self.case, is_staff=True)

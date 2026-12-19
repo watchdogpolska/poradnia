@@ -21,6 +21,8 @@ RUN apt-get update \
 # npm falls back to the root-owned /.npm cache and fails with EACCES.
 RUN if [ "$(id -g node)" != "${GID}" ]; then groupmod -g "${GID}" node; fi \
  && if [ "$(id -u node)" != "${UID}" ]; then usermod -u "${UID}" node; fi \
+ && mkdir -p /app/node_modules \
+ && chown node:node /app/node_modules \
  && chown -R node:node /home/node
 
 USER node
