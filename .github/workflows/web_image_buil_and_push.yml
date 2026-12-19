@@ -11,29 +11,36 @@ permissions:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
-    if: github.event.pull_request.merged == true && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev')
+    # On pull_request events github.ref is refs/pull/N/merge, so the target
+    # branch has to be read from the PR's base ref instead.
+    # PRs from forks get no secrets, so skip them instead of failing at login.
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.base.ref == 'master' || github.event.pull_request.base.ref == 'dev')
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Get version from script
         id: get_version
         working-directory: poradnia
         run: |
-          echo "version=$(python version.py)" >> $GITHUB_ENV
+          echo "version=$(python version.py)" >> "$GITHUB_ENV"
 
       - name: Get deployment env
         id: get_deployment
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          if [[ $GITHUB_REF == *"master"* ]]; then
+          if [[ "$BASE_REF" == "master" ]]; then
             DEPLOYMENT="prod"
-          elif [[ $GITHUB_REF == *"dev"* ]]; then
-            DEPLOYMENT="staging"
           else
-            DEPLOYMENT=${GITHUB_REF#refs/heads/}
+            DEPLOYMENT="staging"
           fi
-          echo "deployment=$DEPLOYMENT" >> $GITHUB_ENV
-          env
+          echo "deployment=$DEPLOYMENT" >> "$GITHUB_ENV"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -51,7 +58,7 @@ jobs:
           file: .contrib/docker/Dockerfile.web.production
           push: true
           build-args: |
-            GIT_SHA=${{ github.sha }}
+            GIT_SHA=${{ github.event.pull_request.merge_commit_sha }}
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:latest-${{ env.deployment }}
             ${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:${{ env.version }}-${{ env.deployment }}
