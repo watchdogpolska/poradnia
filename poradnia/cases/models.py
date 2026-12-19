@@ -653,10 +653,6 @@ class Case(models.Model):
             return
 
         self.update_status(reopen=True, save=False)
-        # has_team() misses group-only grants. A manual reopen must not
-        # release the case for assignment by anyone with can_assign.
-        if self.status == self.STATUS.free:
-            self.status = self.STATUS.moderated
         self.modified_by = actor
         self.save(
             update_fields=["status", "status_changed", "modified_by", "modified_on"]
