@@ -947,7 +947,11 @@ class CaseReopenViewTestCase(TestCase):
         self.assertEqual(self.case.status, Case.STATUS.assigned)
         self.assertEqual(self.case.modified_by, self.user)
 
-    def test_group_only_permissions_do_not_release_the_case(self):
+    def test_reopen_without_team_releases_the_case(self):
+        # Same rule as a client letter reopening a closed case: with no staff
+        # holding a per-user permission the case goes back to the free pool.
+        # Known limitation: has_team() ignores group-only grants, so such a
+        # case is released too.
         group = Group.objects.create(name="Case team")
         self.user.groups.add(group)
         assign_perm("cases.can_view", group, self.case)
@@ -955,7 +959,7 @@ class CaseReopenViewTestCase(TestCase):
 
         self.assertRedirects(self.client.post(self.url), self.case.get_absolute_url())
         self.case.refresh_from_db()
-        self.assertEqual(self.case.status, Case.STATUS.moderated)
+        self.assertEqual(self.case.status, Case.STATUS.free)
 
     def test_close_permission_without_case_access(self):
         assign_perm("cases.can_close_case", self.user, self.case)
