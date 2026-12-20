@@ -345,6 +345,19 @@ class User(GuardianUserMixin, AbstractUser):
         return reverse("users:activate", kwargs={"uidb64": uid, "token": token})
 
     @property
+    def has_confirmed_mailbox(self):
+        """Whether case content may be e-mailed to self.email.
+
+        Only a verified address counts: account activation and allauth's
+        confirmation link verify it, and Google sign-in arrives verified. A
+        password alone does not: allauth's signup form sets one before the
+        address is confirmed.
+        """
+        return self.emailaddress_set.filter(
+            email__iexact=self.email, verified=True
+        ).exists()
+
+    @property
     def has_verified_email(self):
         return self.emailaddress_set.filter(verified=True).exists()
 

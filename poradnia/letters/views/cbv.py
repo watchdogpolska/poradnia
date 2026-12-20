@@ -106,14 +106,11 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
         # that opens one.
         self.object.enqueue_new_case_pipeline()
 
-        if self.object.client.password and self.object.client.has_usable_password():
-            # An unverified/auto-created client (unusable password) already
-            # got a neutral activation e-mail from register_by_email(); the
-            # case-registered content itself is withheld until they confirm
-            # ownership of the mailbox by activating. has_usable_password()
-            # alone would wrongly pass a literal empty-string password (a
-            # legacy data artifact - see the admin resend_activation_email
-            # fix), so also require a non-empty password field.
+        if self.object.client.has_confirmed_mailbox:
+            # An unverified/auto-created client already got a neutral
+            # activation e-mail from register_by_email(); the case-registered
+            # content itself is withheld until they confirm ownership of the
+            # mailbox by activating (see User.has_confirmed_mailbox).
             self.object.client.notify(
                 actor=self.object.created_by,
                 verb="registered",
@@ -656,14 +653,10 @@ class ReceiveEmailView(View):
                 name=subject[:NAME_MAX_LENGTH], created_by=actor, client=actor
             )
             created = True
-            if actor.password and actor.has_usable_password():
-                # See NewCaseCreateView.formset_valid(): don't disclose case
+            if actor.has_confirmed_mailbox:
+                # See NewCaseCreateView.form_valid(): don't disclose case
                 # content to a mailbox that hasn't proven ownership yet (the
                 # From: header on inbound mail is trivially spoofable).
-                # has_usable_password() alone would wrongly pass a literal
-                # empty-string password (a legacy data artifact - see the
-                # admin resend_activation_email fix), so also require a
-                # non-empty password field.
                 actor.notify(
                     actor=actor,
                     verb="registered",

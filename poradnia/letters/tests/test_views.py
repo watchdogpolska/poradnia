@@ -6,6 +6,7 @@ from io import BytesIO
 from unittest.mock import MagicMock, patch
 
 import bleach
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -188,7 +189,42 @@ class UserNewCaseTestCase(NewCaseMixin, TestCase):
 
     def setUp(self):
         self.user = UserFactory()
+        # allauth lets only verified addresses log in (mandatory verification).
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
         self.client.login(username=self.user.username, password="pass")
+
+    def test_user_self_notify(self, mock: MagicMock):
+        self.post()
+        self.assertMailSend(
+            template="cases/email/case_registered.txt",
+            subject="Sprawa Lorem ipsum subject example zarejestrowana w systemie",
+            to=self.user.email,
+        )
+
+
+@patch("turnstile.fields.TurnstileField.validate", return_value=True)
+class GoogleUserNewCaseTestCase(NewCaseMixin, TestCase):
+    """An account from Google sign-in has no password, but a verified address."""
+
+    fields = ["name", "text", "turnstile"]
+
+    def get_data(self):
+        return {
+            "newcase-name": "Lorem ipsum subject example",
+            "newcase-text": "Lorem ipsum example text",
+            "turnstile": "valid-turnstile-response",
+        }
+
+    def setUp(self):
+        self.user = UserFactory()
+        self.user.set_unusable_password()
+        self.user.save()
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
+        self.client.force_login(self.user)
 
     def test_user_self_notify(self, mock: MagicMock):
         self.post()

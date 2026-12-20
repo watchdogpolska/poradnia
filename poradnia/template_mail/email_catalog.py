@@ -202,10 +202,11 @@ CATALOG = [
         trigger=(
             "NewCaseCreateView.formset_valid (letters/views/cbv.py) - wysyłane "
             "do klienta po zarejestrowaniu nowej sprawy, o ile jego konto ma już "
-            "ustawione hasło (client.has_usable_password())."
+            "potwierdzony adres e-mail (aktywacja konta, link z allauth "
+            "albo logowanie przez Google; client.has_confirmed_mailbox)."
         ),
         sender=_CASE_ADDRESS_SENDER + " (osoba rejestrująca sprawę)",
-        recipient="klient (tylko jeśli jego konto ma już ustawione hasło)",
+        recipient="klient (tylko jeśli ma potwierdzony adres e-mail)",
         txt_template="cases/email/case_registered.txt",
         html_template="cases/email/case_registered.html",
         split_subject=True,

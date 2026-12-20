@@ -1107,3 +1107,26 @@ class DeleteSpamUsersCommandTestCase(TestCase):
         out, _ = self.call(answer="n", limit=100)
         self.assertIn("Aborted, nothing deleted.", out)
         self.assertExists(user)
+
+
+class HasConfirmedMailboxTestCase(TestCase):
+    def setUp(self):
+        self.user = UserFactory()
+
+    def test_password_without_verified_address(self):
+        EmailAddress.objects.create(user=self.user, email=self.user.email)
+        self.assertTrue(self.user.has_usable_password())
+        self.assertFalse(self.user.has_confirmed_mailbox)
+
+    def test_verified_address_without_password(self):
+        self.user.set_unusable_password()
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email.upper(), verified=True
+        )
+        self.assertTrue(self.user.has_confirmed_mailbox)
+
+    def test_only_another_address_verified(self):
+        EmailAddress.objects.create(
+            user=self.user, email="other@example.com", verified=True
+        )
+        self.assertFalse(self.user.has_confirmed_mailbox)
