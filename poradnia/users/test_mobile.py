@@ -2,12 +2,15 @@ import re
 from io import BytesIO
 from unittest.mock import patch
 
+from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
+from django.contrib import messages
+from django.contrib.messages.storage import default_storage
 from django.core import mail
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import resolve, reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from PIL import Image
@@ -204,6 +207,46 @@ class MobileAccountLayoutTests(TestCase):
         )
         self.assertMobile(response)
         self.assertContains(response, 'data-ui-mode="wcag"')
+
+    def change_password(self, query=""):
+        self.client.force_login(UserFactory(password="a-Very-Str0ng-Pass"))
+        self.client.get(self.password_url + query)
+        return self.client.post(
+            self.password_url,
+            {
+                "oldpassword": "a-Very-Str0ng-Pass",
+                "password1": "an0ther-Str0ng-Pass",
+                "password2": "an0ther-Str0ng-Pass",
+            },
+        )
+
+    def test_password_change_returns_to_mobile_profile(self):
+        response = self.change_password("?widok=mobile")
+        self.assertRedirects(
+            response, reverse("mobile:profile"), fetch_redirect_response=False
+        )
+
+    def test_password_change_in_desktop_layout_stays_on_the_form(self):
+        response = self.change_password()
+        self.assertRedirects(response, self.password_url, fetch_redirect_response=False)
+
+    def test_google_sign_in_has_no_login_message_in_mobile_layout(self):
+        user = UserFactory()
+        for name, shown in (("mobile:account_login", 0), ("account_login", 1)):
+            with self.subTest(name=name):
+                self.client.cookies.clear()
+                self.client.get(reverse(name))
+                request = RequestFactory().get(reverse("google_callback"))
+                request.resolver_match = resolve(reverse("google_callback"))
+                request.session = self.client.session
+                request._messages = default_storage(request)
+                get_adapter(request).add_message(
+                    request,
+                    messages.SUCCESS,
+                    "account/messages/logged_in.txt",
+                    {"user": user},
+                )
+                self.assertEqual(len(request._messages), shown)
 
     def test_google_sign_in_keeps_mobile_layout(self):
         for name in ("mobile:account_login", "mobile:signup"):

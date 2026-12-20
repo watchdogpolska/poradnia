@@ -19,13 +19,20 @@ class AccountAdapter(DefaultAccountAdapter):
 
     def add_message(self, request, level, message_template=None, *args, **kwargs):
         match = request.resolver_match if request else None
-        if (
-            match
-            and match.namespace == "mobile"
-            and message_template == "account/messages/logged_in.txt"
-        ):
+        # Google sign-in returns through allauth's own URLs, which keep the
+        # mobile layout in the session rather than in the URL.
+        mobile = (match and match.namespace == "mobile") or (
+            request and request.session.get("mobile_account_layout")
+        )
+        if mobile and message_template == "account/messages/logged_in.txt":
             return
         return super().add_message(request, level, message_template, *args, **kwargs)
+
+    def get_password_change_redirect_url(self, request):
+        # The mobile profile links here, so go back there instead of to the form.
+        if getattr(request, "mobile_account_page", False):
+            return reverse("mobile:profile")
+        return super().get_password_change_redirect_url(request)
 
     def get_email_confirmation_url(self, request, emailconfirmation):
         match = request.resolver_match if request else None
