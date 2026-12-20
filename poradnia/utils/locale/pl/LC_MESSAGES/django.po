@@ -28,11 +28,12 @@ msgstr "{verbose_name} {object} usunięto!"
 
 #: poradnia/utils/constants.py:6 poradnia/utils/constants.py:7
 msgid "Turnstile could not be verified."
-msgstr "Nie można zweryfikować Turnstile."
+msgstr ""
+"Nie udało się potwierdzić, że nie jesteś automatem. Spróbuj ponownie."
 
 #: poradnia/utils/constants.py:8
 msgid "Please prove you are a human."
-msgstr "Kliknij pole powyżej aby udowodnć że nie jesteś automatem."
+msgstr "Zaznacz pole „Potwierdź, że jesteś człowiekiem”."
 
 #: poradnia/utils/crispy_forms_helpers.py:29
 msgid "Filter"
