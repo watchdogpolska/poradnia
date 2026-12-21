@@ -165,6 +165,25 @@ class AdviceUpdateTestCase(InstanceMixin, PermissionMixin, TemplateUsedMixin, Te
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(list(self.instance.issues.all()), [issue])
 
+    def test_legacy_advice_without_case_saves_without_case(self):
+        self.assertIsNone(self.instance.case)
+        self.login()
+        resp = self.client.post(
+            self.url,
+            data={
+                "scope": ScopeFactory(is_dip=True).pk,
+                "issues": [IssueFactory(is_dip=True).pk],
+                "area": [AreaFactory(is_dip=True).pk],
+                "person_kind": PersonKindFactory().pk,
+                "institution_kind": InstitutionKindFactory().pk,
+                "advicer": self.user.pk,
+                "grant_on": datetime.datetime.now(),
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.instance.refresh_from_db()
+        self.assertIsNone(self.instance.case)
+
 
 class AdviceCreateTestCase(PermissionMixin, TemplateUsedMixin, TestCase):
     template_name = "advicer/advice_form.html"
@@ -178,10 +197,17 @@ class AdviceCreateTestCase(PermissionMixin, TemplateUsedMixin, TestCase):
         self.area = AreaFactory(is_dip=True)
         self.person_kind = PersonKindFactory()
         self.institution_kind = InstitutionKindFactory()
+        self.case = self._permitted_case()
+
+    def _permitted_case(self):
+        case = CaseFactory()
+        assign_perm("cases.can_view", self.user, case)
+        return case
 
     def _post(self, **data):
         self.login()
         payload = {
+            "case": self.case.pk,
             "scope": self.scope.pk,
             "issues": [self.issue.pk],
             "area": [self.area.pk],
@@ -201,6 +227,43 @@ class AdviceCreateTestCase(PermissionMixin, TemplateUsedMixin, TestCase):
         advice = Advice.objects.last()
         self.assertTrue(advice.issues.filter(pk=self.issue.pk).exists())
         self.assertEqual(advice.scope, self.scope)
+        self.assertEqual(advice.case, self.case)
+
+    def test_case_required(self):
+        resp = self._post(case=None)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("case", resp.context["form"].errors)
+        self.assertFalse(Advice.objects.exists())
+
+    def test_case_choices_exclude_cases_with_advice(self):
+        tagged = self._permitted_case()
+        AdviceFactory(case=tagged)
+        hidden_tagged = self._permitted_case()
+        AdviceFactory(case=hidden_tagged, visible=False)
+        not_permitted = CaseFactory()
+        self.login()
+        resp = self.client.get(self.url)
+        choices = resp.context["form"].fields["case"].queryset
+        self.assertQuerySetEqual(choices, [self.case], ordered=False)
+        self.assertNotIn(tagged, choices)
+        self.assertNotIn(hidden_tagged, choices)
+        self.assertNotIn(not_permitted, choices)
+
+    def test_rejects_case_with_advice(self):
+        tagged = self._permitted_case()
+        AdviceFactory(case=tagged)
+        resp = self._post(case=tagged.pk)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("case", resp.context["form"].errors)
+        self.assertEqual(Advice.objects.count(), 1)
+
+    def test_case_from_query_string_is_locked(self):
+        self.login()
+        resp = self.client.get(f"{self.url}?case={self.case.pk}")
+        self.assertEqual(resp.status_code, 200)
+        field = resp.context["form"].fields["case"]
+        self.assertTrue(field.disabled)
+        self.assertTrue(field.required)
 
     def test_scope_required(self):
         resp = self._post(scope=None, issues=[self.issue.pk])

@@ -95,7 +95,7 @@ class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
         required=True, help_text=EMAIL_TEXT, label=_("E-mail")
     )
     turnstile = TurnstileField(
-        label=_(" "), error_messages=TURNSTILE_ERROR_MESSAGES, language="pl"
+        label="", error_messages=TURNSTILE_ERROR_MESSAGES, language="pl"
     )
 
     def __init__(self, *args, **kwargs):
