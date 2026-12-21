@@ -6,8 +6,10 @@ from io import BytesIO
 from unittest.mock import MagicMock, patch
 
 import bleach
+from allauth.account.models import EmailAddress
 from django.conf import settings
 from django.core import mail
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse, reverse_lazy
@@ -188,7 +190,42 @@ class UserNewCaseTestCase(NewCaseMixin, TestCase):
 
     def setUp(self):
         self.user = UserFactory()
+        # allauth lets only verified addresses log in (mandatory verification).
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
         self.client.login(username=self.user.username, password="pass")
+
+    def test_user_self_notify(self, mock: MagicMock):
+        self.post()
+        self.assertMailSend(
+            template="cases/email/case_registered.txt",
+            subject="Sprawa Lorem ipsum subject example zarejestrowana w systemie",
+            to=self.user.email,
+        )
+
+
+@patch("turnstile.fields.TurnstileField.validate", return_value=True)
+class GoogleUserNewCaseTestCase(NewCaseMixin, TestCase):
+    """An account from Google sign-in has no password, but a verified address."""
+
+    fields = ["name", "text", "turnstile"]
+
+    def get_data(self):
+        return {
+            "newcase-name": "Lorem ipsum subject example",
+            "newcase-text": "Lorem ipsum example text",
+            "turnstile": "valid-turnstile-response",
+        }
+
+    def setUp(self):
+        self.user = UserFactory()
+        self.user.set_unusable_password()
+        self.user.save()
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
+        self.client.force_login(self.user)
 
     def test_user_self_notify(self, mock: MagicMock):
         self.post()
@@ -886,6 +923,52 @@ class ReceiveEmailTestCase(TestCase):
             "eml": eml,
             "attachment": attachments,
         }
+
+
+@override_settings(SIMILAR_CASES_INDEX_ENABLED=False)
+@patch("poradnia.cases.tasks.process_new_case_pipeline_task.delay")
+class CaseActivationEmailTestCase(AssertSendMailMixin, TestCase):
+    """A new case from an unverified address gets an activation link in place
+    of the case registered e-mail, once, and never twice in a row."""
+
+    get_eml_content = ReceiveEmailTestCase.get_eml_content
+    _get_body = ReceiveEmailTestCase._get_body
+    activation = "users/email/account_activation.txt"
+    registered = "cases/email/case_registered.txt"
+
+    def setUp(self):
+        cache.clear()  # rate limits
+        self.url = f"{reverse('letters:webhook')}?secret={LETTER_RECEIVE_SECRET}"
+
+    def receive(self, sender):
+        response = self.client.post(self.url, data=self._get_body(from_=sender))
+        self.assertEqual(response.json()["status"], "OK")
+
+    def test_new_sender_gets_exactly_one_link(self, delay):
+        self.receive("new-user@example.com")
+        self.assertMailSend(template=self.activation, to="new-user@example.com")
+        self.assertMailSend(template=self.registered, expected_count=0)
+
+    def test_password_without_verified_address_gets_link(self, delay):
+        user = UserFactory()
+        self.receive(user.email)
+        self.assertMailSend(template=self.activation, to=user.email)
+        self.assertMailSend(template=self.registered, expected_count=0)
+        self.assertIn("jest powiązany z kontem", mail.outbox[0].body)
+
+    def test_link_is_rate_limited(self, delay):
+        user = UserFactory()
+        self.receive(user.email)
+        self.receive(user.email)
+        self.assertEqual(Case.objects.filter(client=user).count(), 2)
+        self.assertMailSend(template=self.activation, to=user.email)
+
+    def test_verified_address_gets_case_registered(self, delay):
+        user = UserFactory()
+        EmailAddress.objects.create(user=user, email=user.email, verified=True)
+        self.receive(user.email)
+        self.assertMailSend(template=self.registered, to=user.email)
+        self.assertMailSend(template=self.activation, expected_count=0)
 
 
 class LetterRowToolsTestCase(TestCase):

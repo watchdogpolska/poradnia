@@ -200,12 +200,13 @@ CATALOG = [
         key="case_registered",
         title="Potwierdzenie zarejestrowania sprawy (do klienta)",
         trigger=(
-            "NewCaseCreateView.formset_valid (letters/views/cbv.py) - wysyłane "
+            "NewCaseCreateView.form_valid (letters/views/cbv.py) - wysyłane "
             "do klienta po zarejestrowaniu nowej sprawy, o ile jego konto ma już "
-            "ustawione hasło (client.has_usable_password())."
+            "potwierdzony adres e-mail (aktywacja konta, link z allauth "
+            "albo logowanie przez Google; client.has_confirmed_mailbox)."
         ),
         sender=_CASE_ADDRESS_SENDER + " (osoba rejestrująca sprawę)",
-        recipient="klient (tylko jeśli jego konto ma już ustawione hasło)",
+        recipient="klient (tylko jeśli ma potwierdzony adres e-mail)",
         txt_template="cases/email/case_registered.txt",
         html_template="cases/email/case_registered.html",
         split_subject=True,
@@ -554,10 +555,15 @@ CATALOG = [
             "UserManager.send_activation_email (users/models.py), wywoływane z "
             "register_by_email() - wysyłane, gdy nowa sprawa wpłynie od "
             "nieznanego adresu e-mail i zostanie dla niego utworzone konto "
-            "bez hasła."
+            "bez hasła. Także z User.objects.send_case_activation_email() "
+            "zamiast e-maila o rejestracji sprawy, gdy klient ma konto z "
+            "niepotwierdzonym adresem (najwyżej raz na dobę)."
         ),
         sender=_DEFAULT_SENDER,
-        recipient="nowo utworzone konto (adres e-mail ze zgłoszenia)",
+        recipient=(
+            "nowo utworzone konto (adres e-mail ze zgłoszenia) albo istniejące "
+            "konto z niepotwierdzonym adresem (wariant existing_account)"
+        ),
         txt_template="users/email/account_activation.txt",
         html_template="users/email/account_activation.html",
         split_subject=True,
