@@ -9,3 +9,11 @@ media
 poradnia/media
 poradnia/staticfiles
 htmlcov
+# Not needed in the production image (COPY . .); tests/ builds from its
+# own context with its own .dockerignore.
+.env
+.github
+tests
+coverage.xml
+.coverage
+*.log
