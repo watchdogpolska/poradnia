@@ -1,36 +1,42 @@
+# syntax=docker/dockerfile:1
 # This is Dockerfile for production
 ARG PYTHON_VERSION='3.13'
-FROM python:${PYTHON_VERSION}-slim
-RUN mkdir /code /code/production
-WORKDIR /code
 
-# Pass git commit SHA via build arg so dealer can report it
-# without needing the .git directory inside the image.
-ARG GIT_SHA=unknown
-ENV DEALER_REVISION=${GIT_SHA}
-ENV DEALER_TAG=${GIT_SHA}
-
-# Install python dependencies
-ENV PYTHONUNBUFFERED=1
+# Build stage: compilers, headers and git (for git+https requirements) stay
+# here; only the installed packages are copied into the final image.
+FROM python:${PYTHON_VERSION}-slim AS build
 RUN apt-get update \
-&& apt-get install -y --no-install-recommends \
-   default-libmysqlclient-dev build-essential \
-   default-mysql-client libssl-dev pkg-config \
-   gcc \
-   git \
-   curl \
-   nano \
-   htop \
-   ca-certificates \
-   gettext libgettextpo-dev wait-for-it
-RUN curl -o /usr/local/share/ca-certificates/certum-trusted-root-g2.crt \
-   https://repository.certum.pl/ctrca.pem
-RUN curl -o /usr/local/share/certum-ov-tls-g2-r39-ca.pem \
-   https://repository.certum.pl/certumovtlsg2r39ca.crt
-RUN update-ca-certificates
+ && apt-get install -y --no-install-recommends \
+    build-essential default-libmysqlclient-dev pkg-config git \
+ && rm -rf /var/lib/apt/lists/*
 COPY requirements/*.txt ./requirements/
-RUN pip install --upgrade pip
-RUN pip install --no-cache-dir -r requirements/production.txt
+# The pip cache survives between builds, so changing one requirement
+# does not download all the others again.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --prefix=/install -r requirements/production.txt
+
+FROM python:${PYTHON_VERSION}-slim
+WORKDIR /code
+RUN mkdir /code/production
+
+ENV PYTHONUNBUFFERED=1
+
+# Runtime only: libmariadb3 for mysqlclient, the MySQL client, gettext and
+# tools for debugging in the container. curl -f fails the build when
+# repository.certum.pl returns an error page instead of a certificate.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+    libmariadb3 default-mysql-client \
+    ca-certificates curl gettext wait-for-it nano htop \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL -o /usr/local/share/ca-certificates/certum-trusted-root-g2.crt \
+    https://repository.certum.pl/ctrca.pem \
+ && curl -fsSL -o /usr/local/share/certum-ov-tls-g2-r39-ca.pem \
+    https://repository.certum.pl/certumovtlsg2r39ca.crt \
+ && update-ca-certificates
+
+# Same paths as a plain pip install, e.g. /usr/local/bin/gunicorn.
+COPY --from=build /install /usr/local
 COPY . .
 RUN export DJANGO_SETTINGS_MODULE="config.settings.production" && \
    export DJANGO_SECRET_KEY="fake_key" && \
@@ -40,6 +46,12 @@ RUN export DJANGO_SETTINGS_MODULE="config.settings.production" && \
    export GOOGLE_CLIENT_SECRET="fake" && \
    python manage.py collectstatic --noinput && \
    cp -r staticfiles image_staticfiles
+# Pass git commit SHA via build arg so dealer can report it
+# without needing the .git directory inside the image. Declared last: it
+# differs on every commit and would otherwise rebuild every layer below it.
+ARG GIT_SHA=unknown
+ENV DEALER_REVISION=${GIT_SHA}
+ENV DEALER_TAG=${GIT_SHA}
 # Start container with bash shell to allow run and debug django app
 #   or debug container starting errors:
 CMD ["bash", "-c", " sleep infinity "]

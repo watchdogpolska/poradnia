@@ -75,6 +75,10 @@ jobs:
           context: .
           file: .contrib/docker/Dockerfile.web.production
           push: true
+          # Layer cache in the registry: GitHub's own cache written by
+          # pull_request and release events is not visible to later runs.
+          cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:buildcache
+          cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:buildcache,mode=max
           build-args: |
             GIT_SHA=${{ env.sha }}
           tags: |

@@ -6,7 +6,8 @@ WORKDIR /data
 
 # Install python dependencies
 ENV PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get -y --no-install-recommends install curl mc
+RUN apt-get update && apt-get -y --no-install-recommends install curl mc \
+ && rm -rf /var/lib/apt/lists/*
 
 # Dev-only compatibility workaround:
 # maildump still imports pkg_resources, so keep setuptools below 81.
