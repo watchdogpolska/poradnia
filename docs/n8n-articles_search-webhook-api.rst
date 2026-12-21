@@ -99,7 +99,8 @@ Request body
    {
      "chatInput": "Czy izba lekarska jest zobowiązana do udostępnienia informacji publicznej?",
      "environment": "PROD",
-     "direct_search": false
+     "direct_search": false,
+     "case_id": 1234
    }
 
 .. list-table::
@@ -122,6 +123,12 @@ Request body
      - boolean
      - no
      - Controls the processing path (see below). Defaults to ``false``.
+   * - ``case_id``
+     - integer or null
+     - no
+     - Primary key of the Poradnia case the search was made for; ``null`` when the
+       request is not linked to a case. Informational only (e.g. for logs); the
+       callback is still matched by ``request_id``.
 
 .. important::
 

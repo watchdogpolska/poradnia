@@ -110,11 +110,8 @@ def get_bytes_from_file(file):
         decompressed_file_bytes = gzip.decompress(file_bytes)
         logger.info(f"Decompressed {file.name} using gzip.")
         return decompressed_file_bytes
-    except Exception:
-        logger.error(
-            f"Skipping {file.name} due to eml decompression error.",
-            f" {Exception}",
-        )
+    except Exception as error:
+        logger.error("Skipping %s due to eml decompression error: %s", file.name, error)
     return b""
 
 

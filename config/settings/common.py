@@ -180,7 +180,7 @@ ACCOUNT_RATE_LIMITS = {
     # any "/key" rate, which the ip-only check never has.
     "account_activation_resend_target": "5/h/key",
 }
-MFA_ADAPTER = "allauth.mfa.adapter.DefaultMFAAdapter"
+MFA_ADAPTER = "poradnia.users.adapters.MFAAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = f"Poradnia {APP_MODE} SO MFA"  # shown in authenticator app
 MFA_TOTP_DIGITS = 6
@@ -192,6 +192,8 @@ MFA_TOTP_TOLERANCE = 0
 # Select the correct user model
 AUTH_USER_MODEL = "users.User"
 ACCOUNT_SIGNUP_FORM_CLASS = "poradnia.users.forms.SignupForm"
+# allauth shows the username by default, e.g. "signed in as jan123".
+ACCOUNT_USER_DISPLAY = "poradnia.users.utils.user_display"
 ACCOUNT_FORMS = {"login": "poradnia.users.login_form.CustomLoginForm"}
 LOGIN_REDIRECT_URL = "home"
 LOGIN_URL = "account_login"
