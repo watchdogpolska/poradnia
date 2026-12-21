@@ -46,10 +46,18 @@ class AdviceForm(
         if case_initial:
             self.fields["case"].disabled = True
         else:
-            self.fields["case"].queryset = Case.objects.for_user(self.user).all()
-            self.fields["case"].help_text = _(
-                "Select from poradnia.cases which do " "you have a permission"
+            # Case is a OneToOne, so only cases with no Advice (hidden ones
+            # included) can take a new one.
+            self.fields["case"].queryset = Case.objects.for_user(self.user).filter(
+                advice__isnull=True
             )
+            self.fields["case"].help_text = _(
+                "Select from the cases you have a permission to "
+                "that have no advice tags yet"
+            )
+        # Required on add only: some legacy advices have no case and must
+        # stay editable without one.
+        self.fields["case"].required = self.instance.pk is None
         for name in ("scope", "issues", "area", "person_kind", "institution_kind"):
             self.fields[name].required = True
         # The autocomplete widgets keep their <select> visually hidden, so a
