@@ -109,7 +109,8 @@ msgid "Apply Filter"
 msgstr ""
 
 #: poradnia/advicer/forms.py:33
-msgid "Select from poradnia.cases which do you have a permission"
+msgid ""
+"Select from the cases you have a permission to that have no advice tags yet"
 msgstr ""
 
 #: poradnia/advicer/models.py:18
