@@ -3,6 +3,7 @@ import re
 from email.utils import formataddr
 
 from allauth.account.models import EmailAddress
+from allauth.core import ratelimit
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
@@ -219,15 +220,38 @@ class CustomUserManager(UserManager.from_queryset(UserQuerySet)):
         user = self.create_user(username, email, password=None, **extra_fields)
         if notify:
             self.send_activation_email(user)
+        # Lets callers that still hold this instance skip a second link.
+        user.activation_email_sent = notify
         return user
 
-    def send_activation_email(self, user):
+    def send_activation_email(self, user, existing_account=False):
         activation_path = user.get_activation_path()
         TemplateMailManager.send(
             TemplateKey.USER_ACTIVATION,
             recipient_list=[user.email],
-            context={"user": user, "activation_path": activation_path},
+            context={
+                "user": user,
+                "activation_path": activation_path,
+                "existing_account": existing_account,
+            },
         )
+
+    def send_case_activation_email(self, request, user):
+        """Send an activation link in place of the case registered e-mail.
+
+        For a client whose address is unverified, so the case content is
+        withheld (see User.has_confirmed_mailbox). Skipped for an account
+        register_by_email() has just created, which already got a link, and
+        limited per account so a client opening many cases is not flooded.
+        """
+        if getattr(user, "activation_email_sent", False):
+            return False
+        if not ratelimit.consume(
+            request, action="case_activation_email", key=str(user.pk)
+        ):
+            return False
+        self.send_activation_email(user, existing_account=True)
+        return True
 
     def with_verified_email(self):
         subquery = EmailAddress.objects.filter(user=OuterRef("pk"), verified=True)
@@ -357,8 +381,18 @@ class User(GuardianUserMixin, AbstractUser):
             email__iexact=self.email, verified=True
         ).exists()
 
+    def confirm_mailbox(self):
+        """Mark self.email as verified and primary once ownership is proven."""
+        email_address, _created = EmailAddress.objects.get_or_create(
+            user=self, email=self.email
+        )
+        email_address.set_verified()
+        email_address.set_as_primary(conditional=True)
+
     @property
     def has_verified_email(self):
+        """Whether any address is verified, not necessarily self.email; see
+        has_confirmed_mailbox before e-mailing case content."""
         return self.emailaddress_set.filter(verified=True).exists()
 
     class Meta:

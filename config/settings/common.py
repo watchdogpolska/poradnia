@@ -179,6 +179,9 @@ ACCOUNT_RATE_LIMITS = {
     # combined with the ip-scoped rate above - allauth requires a `key` for
     # any "/key" rate, which the ip-only check never has.
     "account_activation_resend_target": "5/h/key",
+    # Activation link sent in place of the case registered e-mail to a client
+    # with an unverified address (User.objects.send_case_activation_email).
+    "case_activation_email": "1/d/key",
 }
 MFA_ADAPTER = "poradnia.users.adapters.MFAAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]

@@ -1,11 +1,13 @@
 import re
 from datetime import datetime, timedelta
 from hashlib import md5
+from importlib import import_module
 from io import StringIO
 from unittest.mock import patch
 from urllib.parse import quote
 
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
+from allauth.core import context
 from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import (
     TOTP,
@@ -14,8 +16,15 @@ from allauth.mfa.totp.internal.auth import (
     hotp_value,
     yield_hotp_counters_from_time,
 )
+from allauth.socialaccount.adapter import get_adapter as get_social_adapter
+from allauth.socialaccount.internal.flows.login import complete_login
+from allauth.socialaccount.models import SocialAccount
+from django.apps import apps
 from django.conf import settings
 from django.contrib.admin import helpers
+from django.contrib.auth.models import AnonymousUser
+from django.contrib.messages.middleware import MessageMiddleware
+from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
@@ -1160,3 +1169,84 @@ class HasConfirmedMailboxTestCase(TestCase):
             user=self.user, email="other@example.com", verified=True
         )
         self.assertFalse(self.user.has_confirmed_mailbox)
+
+
+class GoogleSignInConfirmsMailboxTestCase(TestCase):
+    """Goes through allauth's own Google login flow, which connects an
+    existing account by e-mail without saving the address."""
+
+    def google_login(self, email, uid="1234567890"):
+        request = RequestFactory().get("/")
+        SessionMiddleware(lambda r: None).process_request(request)
+        MessageMiddleware(lambda r: None).process_request(request)
+        request.user = AnonymousUser()
+        provider = get_social_adapter().get_provider(request, "google")
+        sociallogin = provider.sociallogin_from_response(
+            request,
+            {"sub": uid, "email": email, "email_verified": True, "name": "Jan Nowak"},
+        )
+        with context.request_context(request):
+            complete_login(request, sociallogin)
+
+    def test_existing_account_connected_by_email(self):
+        user = UserFactory()
+        self.assertFalse(user.has_confirmed_mailbox)
+        self.google_login(user.email.upper())
+        user.refresh_from_db()
+        self.assertTrue(SocialAccount.objects.filter(user=user).exists())
+        self.assertTrue(user.has_confirmed_mailbox)
+        self.assertTrue(user.emailaddress_set.get().primary)
+
+    def test_already_connected_account_heals_on_next_login(self):
+        user = UserFactory()
+        user.set_unusable_password()
+        user.save()
+        SocialAccount.objects.create(
+            user=user, provider="google", uid="1234567890", extra_data={}
+        )
+        self.google_login(user.email)
+        self.assertTrue(user.has_confirmed_mailbox)
+
+
+class ConfirmGoogleMailboxesMigrationTestCase(TestCase):
+    def migrate(self):
+        module = import_module(
+            "poradnia.users.migrations.0032_confirm_mailbox_of_google_accounts"
+        )
+        module.confirm_google_mailboxes(apps, None)
+
+    def google_account(self, user, email=None, verified=None):
+        extra = {"email": email or user.email}
+        if verified is not None:
+            extra["email_verified"] = verified
+        SocialAccount.objects.create(
+            user=user, provider="google", uid=str(user.pk), extra_data=extra
+        )
+
+    def test_confirms_matching_address(self):
+        user = UserFactory()
+        self.google_account(user, email=user.email.upper(), verified=True)
+        self.migrate()
+        self.assertTrue(user.has_confirmed_mailbox)
+        self.assertTrue(user.emailaddress_set.get().primary)
+
+    def test_skips_other_address_or_unverified(self):
+        other = UserFactory()
+        self.google_account(other, email="someone-else@example.com")
+        unverified = UserFactory()
+        self.google_account(unverified, verified=False)
+        self.migrate()
+        self.assertFalse(other.has_confirmed_mailbox)
+        self.assertFalse(unverified.has_confirmed_mailbox)
+
+    def test_keeps_existing_primary(self):
+        user = UserFactory()
+        EmailAddress.objects.create(
+            user=user, email="old@example.com", verified=True, primary=True
+        )
+        self.google_account(user)
+        self.migrate()
+        self.assertTrue(user.has_confirmed_mailbox)
+        self.assertEqual(
+            user.emailaddress_set.get(primary=True).email, "old@example.com"
+        )

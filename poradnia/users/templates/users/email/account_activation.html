@@ -1,8 +1,8 @@
 {% load cases_tags %}<p>Szanowny/-a {{ user }}!</p>
 
-<p>Ten adres e-mail został powiązany z nowym zgłoszeniem w serwisie poradnictwa Stowarzyszenia Sieć Obywatelska - Watchdog Polska. Zgłoszenie zostanie zarejestrowane dopiero po potwierdzeniu adresu e-mail.</p>
+<p>{% if existing_account %}Ten adres e-mail jest powiązany z kontem w serwisie poradnictwa Stowarzyszenia Sieć Obywatelska - Watchdog Polska i właśnie powiązano z nim nowe zgłoszenie. Adres nie został jeszcze potwierdzony, dlatego szczegółów zgłoszenia nie wysyłamy e-mailem.{% else %}Ten adres e-mail został powiązany z nowym zgłoszeniem w serwisie poradnictwa Stowarzyszenia Sieć Obywatelska - Watchdog Polska. Zgłoszenie zostanie zarejestrowane dopiero po potwierdzeniu adresu e-mail.{% endif %}</p>
 
-<p>Aby potwierdzić adres e-mail, ustawić hasło i zobaczyć szczegóły zgłoszenia, kliknij w poniższy link: <a href="{% full_link activation_path %}">{% full_link activation_path %}</a></p>
+<p>{% if existing_account %}Aby potwierdzić adres e-mail, ustawić nowe hasło i zobaczyć szczegóły zgłoszenia, kliknij w poniższy link:{% else %}Aby potwierdzić adres e-mail, ustawić hasło i zobaczyć szczegóły zgłoszenia, kliknij w poniższy link:{% endif %} <a href="{% full_link activation_path %}">{% full_link activation_path %}</a></p>
 
 <p>Jeśli to nie Ty zgłaszałeś/-aś sprawę, zignoruj tę wiadomość - konto i zgłoszenie pozostaną nieaktywne.</p>
 

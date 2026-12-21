@@ -106,17 +106,19 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
         # that opens one.
         self.object.enqueue_new_case_pipeline()
 
-        if self.object.client.has_confirmed_mailbox:
-            # An unverified/auto-created client already got a neutral
-            # activation e-mail from register_by_email(); the case-registered
-            # content itself is withheld until they confirm ownership of the
-            # mailbox by activating (see User.has_confirmed_mailbox).
-            self.object.client.notify(
+        client = self.object.client
+        if client.has_confirmed_mailbox:
+            client.notify(
                 actor=self.object.created_by,
                 verb="registered",
                 target=self.object.case,
                 from_email=self.object.case.get_email(),
             )
+        else:
+            # The case content is withheld until the client proves they own
+            # the mailbox (see User.has_confirmed_mailbox); a neutral
+            # activation link tells them the case arrived.
+            get_user_model().objects.send_case_activation_email(self.request, client)
         if self.request.user.is_anonymous:
             # Anonymous submitters never get to see the case (they have no
             # session for it), and the redirect target/message must be
@@ -654,15 +656,16 @@ class ReceiveEmailView(View):
             )
             created = True
             if actor.has_confirmed_mailbox:
-                # See NewCaseCreateView.form_valid(): don't disclose case
-                # content to a mailbox that hasn't proven ownership yet (the
-                # From: header on inbound mail is trivially spoofable).
                 actor.notify(
                     actor=actor,
                     verb="registered",
                     target=case,
                     from_email=case.get_email(),
                 )
+            else:
+                # See NewCaseCreateView.form_valid(); here it matters even
+                # more, since the From: header of inbound mail is easy to forge.
+                get_user_model().objects.send_case_activation_email(self.request, actor)
         except Case.MultipleObjectsReturned:
             case = Case.objects.by_addresses(addresses).first()
             logger.warning(
