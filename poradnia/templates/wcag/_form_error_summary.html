@@ -5,7 +5,7 @@
     <ul>
         {% for field in form %}
             {% for error in field.errors %}
-                <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>
+                <li><a href="#{{ field.id_for_label }}">{% if field.label %}{{ field.label }}: {% endif %}{{ error }}</a></li>
             {% endfor %}
         {% endfor %}
         {% for error in form.non_field_errors %}

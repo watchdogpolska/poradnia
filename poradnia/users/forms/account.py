@@ -21,7 +21,7 @@ class SignupForm(
 ):
 
     turnstile = TurnstileField(
-        label=_(" "), error_messages=TURNSTILE_ERROR_MESSAGES, language="pl"
+        label="", error_messages=TURNSTILE_ERROR_MESSAGES, language="pl"
     )
 
     def __init__(self, *args, **kwargs):
@@ -59,5 +59,5 @@ class AccountActivationResendForm(SingleButtonMixin, forms.Form):
     action_text = _("Wyślij nowy link aktywacyjny")
 
     turnstile = TurnstileField(
-        label=_(" "), error_messages=TURNSTILE_ERROR_MESSAGES, language="pl"
+        label="", error_messages=TURNSTILE_ERROR_MESSAGES, language="pl"
     )
