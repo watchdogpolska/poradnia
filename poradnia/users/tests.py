@@ -1107,3 +1107,33 @@ class DeleteSpamUsersCommandTestCase(TestCase):
         out, _ = self.call(answer="n", limit=100)
         self.assertIn("Aborted, nothing deleted.", out)
         self.assertExists(user)
+
+
+class MfaUnverifiedEmailTestCase(TestCase):
+    def test_message_names_every_unverified_address(self):
+        user = UserFactory()
+        EmailAddress.objects.create(
+            user=user, email=user.email, verified=True, primary=True
+        )
+        EmailAddress.objects.create(user=user, email="second@example.com")
+        self.client.force_login(user)
+
+        resp = self.client.get(reverse("mfa_activate_totp"), follow=True)
+
+        self.assertRedirects(resp, reverse("mfa_index"))
+        self.assertContains(
+            resp,
+            "Zanim włączysz logowanie dwuetapowe, potwierdź albo usuń wszystkie "
+            "niepotwierdzone adresy e-mail na swoim koncie.",
+        )
+
+
+class UserDisplayTestCase(TestCase):
+    def test_email_confirmation_page_shows_full_name(self):
+        user = UserFactory(username="jan123", first_name="Jan", last_name="Nowak")
+        address = EmailAddress.objects.create(user=user, email=user.email)
+        key = EmailConfirmationHMAC(address).key
+
+        resp = self.client.get(reverse("account_confirm_email", args=[key]))
+
+        self.assertContains(resp, "użytkowniczki Jan Nowak.")

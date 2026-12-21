@@ -462,6 +462,14 @@ msgstr "Tabela przeglądania użytkowników"
 msgid "Email"
 msgstr "E-mail"
 
+#: poradnia/users/adapters.py:24
+msgid ""
+"Before you turn on two-factor authentication, verify or remove every "
+"unverified email address on your account."
+msgstr ""
+"Zanim włączysz logowanie dwuetapowe, potwierdź albo usuń wszystkie "
+"niepotwierdzone adresy e-mail na swoim koncie."
+
 #~ msgid "Users with verified email can be deleted with user form only: "
 #~ msgstr ""
 #~ "Użytkowników ze zweryfikowanym adresem e-mail można usunąć tylko za "
