@@ -134,6 +134,28 @@ const SAMPLE = [
     path: "/uzytkownik/a11y_client_active/",
     note: "Own user-detail page (users:detail, always allowed for self)",
   },
+  {
+    id: "client_connected_apps",
+    role: "client_active",
+    path: "/uzytkownik/~aplikacje/",
+    note: "Applications connected through MCP, one connected",
+  },
+  {
+    id: "client_mcp_consent",
+    role: "client_active",
+    path:
+      "/identity/o/authorize?" +
+      new URLSearchParams({
+        response_type: "code",
+        client_id: "//assistant.example/a11y",
+        redirect_uri: "https://assistant.example/callback",
+        scope: "cases:read cases:write",
+        state: "a11y",
+        code_challenge: "9o3h_T9rJthsJnGcLwHSQEdMrf5oOy7OALakId-CfmM",
+        code_challenge_method: "S256",
+      }),
+    note: "OAuth consent page of the MCP server (GET only, never submitted)",
+  },
   // Despite HANDOFF §6.2 listing "API keys" under the client flow,
   // keys:list is gated by SuperuserPermissionMixin (confirmed live: a11y_client_active
   // gets 403 here) -- it is not actually a client-facing page today. Captured

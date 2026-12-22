@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 
 from poradnia.cases.factories import CaseFactory
+from poradnia.mcp import tasks
 from poradnia.mcp.tests.base import CLIENT_ID, RESOURCE, McpTestCase
 from poradnia.users.factories import StaffFactory, UserFactory
 
@@ -158,6 +159,15 @@ class OAuthTestCase(TestCase):
         tokens = self.get_tokens(scopes=["cases:read"])
         self.assertEqual(tokens["scope"], "cases:read")
 
+    def test_grant_without_permissions(self):
+        page = self.open_consent()
+        data = {"request": page.context["form"].initial["request"], "action": "grant"}
+        response = self.client.post("/identity/o/authorize", data)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors["scopes"])
+        self.assertContains(response, "errorlist")
+        self.assertFalse(Token.objects.exists())
+
     def test_refusal(self):
         self.assertIn("error=access_denied", self.grant(action="cancel"))
         self.assertFalse(Token.objects.exists())
@@ -267,6 +277,25 @@ class ConnectedAppsTestCase(McpTestCase):
         self.client.force_login(self.user)
         page = self.client.get("/uzytkownik/~aplikacje/")
         self.assertEqual(len(page.context["clients"]), 1)
+
+    def test_query_count_does_not_grow(self):
+        self.client.force_login(self.user)
+        self.client.get("/uzytkownik/~aplikacje/")  # fills the caches
+        with self.assertNumQueries(6):
+            self.client.get("/uzytkownik/~aplikacje/")
+        for index in range(3):
+            self.oauth_client = Client.objects.create(
+                id=f"{CLIENT_ID}-{index}", name="Claude", type=Client.Type.PUBLIC
+            )
+            self.create_token(value=f"token-{index}")
+        with self.assertNumQueries(6):
+            page = self.client.get("/uzytkownik/~aplikacje/")
+        self.assertEqual(len(page.context["clients"]), 4)
+
+    def test_expired_tokens_are_deleted(self):
+        self.create_token(value="old", expires_in=-60)
+        tasks.clear_expired_tokens_task()
+        self.assertEqual([t.pk for t in Token.objects.all()], [self.token.pk])
 
     def test_link_in_profile(self):
         self.client.force_login(self.user)

@@ -16,6 +16,12 @@ const RULES = [
     replacement: 'name="csrfmiddlewaretoken" value="[CSRF]"',
   },
   {
+    // Signed with SECRET_KEY, which differs between environments.
+    label: "Signed OAuth request (request hidden input value)",
+    re: /name="request" value="[^"]*"/g,
+    replacement: 'name="request" value="[SIGNED]"',
+  },
+  {
     label: "App version tag (templates/base.html `v{% poradnia_version %}`)",
     re: /v\d+\.\d+\.\d+(?:[.+-][0-9A-Za-z]+)*/g,
     replacement: "[VERSION]",

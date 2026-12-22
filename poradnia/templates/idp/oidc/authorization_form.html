@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n crispy_forms_filters %}
+{% load i18n %}
 {% block title %}{% trans "Connect an application" %} - {{ block.super }}{% endblock title %}
 
 {% block content %}
@@ -18,15 +18,29 @@
         </p>
         <form method="post" action="{% url 'idp:oidc:authorization' %}">
             {% csrf_token %}
-            {{ form|crispy }}
+            {{ form.non_field_errors }}
+            {{ form.request }}
+            {# Not crispy, which puts the checkboxes too close together to tap. #}
+            <fieldset class="mb-3">
+                <legend class="fs-6">{{ form.scopes.label }}</legend>
+                {{ form.scopes.errors }}
+                {% for scope in form.scopes %}
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="{{ scope.data.name }}" value="{{ scope.data.value }}" id="{{ scope.id_for_label }}"{% if scope.data.selected %} checked{% endif %}>
+                    <label class="form-check-label" for="{{ scope.id_for_label }}">{{ scope.choice_label }}</label>
+                </div>
+                {% endfor %}
+            </fieldset>
             <p>
                 {% url 'mcp:connected_apps' as apps_url %}
                 {% blocktrans trimmed %}
                     You can withdraw the access at any time on the <a href="{{ apps_url }}">Connected applications</a> page.
                 {% endblocktrans %}
             </p>
+            <div class="d-flex flex-wrap gap-3">
             <button class="btn btn-primary" type="submit" name="action" value="grant">{% trans "Allow access" %}</button>
             <button class="btn btn-secondary" type="submit" name="action" value="cancel" formnovalidate>{% trans "Refuse" %}</button>
+            </div>
         </form>
     </div>
 </div>
