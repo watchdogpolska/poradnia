@@ -23,7 +23,7 @@
                         <span>
                             <b>{{ client.name }}</b><br>
                             {% blocktrans trimmed with date=client.last_token_on|date:"Y-m-d H:i" %}
-                                Access last renewed: {{ date }}
+                                Access last renewed: <span class="text-nowrap">{{ date }}</span>
                             {% endblocktrans %}
                         </span>
                         <form method="post">

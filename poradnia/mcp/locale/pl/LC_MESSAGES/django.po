@@ -39,8 +39,8 @@ msgstr "Aplikacje takie jak asystent Claude mogą czytać Twoje sprawy i wysyła
 
 #: poradnia/mcp/templates/mcp/connected_apps.html
 #, python-format
-msgid "Access last renewed: %(date)s"
-msgstr "Dostęp ostatnio odnowiony: %(date)s"
+msgid "Access last renewed: <span class=\"text-nowrap\">%(date)s</span>"
+msgstr "Dostęp ostatnio odnowiony: <span class=\"text-nowrap\">%(date)s</span>"
 
 #: poradnia/mcp/templates/mcp/connected_apps.html
 #, python-format

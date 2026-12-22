@@ -231,6 +231,8 @@ class AuthorizationView(BaseAuthorizationView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        # A decision about access should not wait behind another window.
+        context["hide_donate_popup"] = True
         # The name is whatever the application calls itself, the address is not.
         context["client_host"] = urlsplit(context["client"].pk).hostname
         return context

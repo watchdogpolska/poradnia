@@ -162,6 +162,11 @@ class OAuthTestCase(TestCase):
         self.assertIn("error=access_denied", self.grant(action="cancel"))
         self.assertFalse(Token.objects.exists())
 
+    def test_consent_is_not_covered_by_the_donate_popup(self):
+        window = 'popup-container"'
+        self.assertContains(self.client.get("/strony/regulamin-poradnictwa/"), window)
+        self.assertNotContains(self.open_consent(), window)
+
     def test_consent_needs_login(self):
         self.client.logout()
         response = self.open_consent()
