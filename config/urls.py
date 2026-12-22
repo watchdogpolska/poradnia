@@ -60,6 +60,9 @@ urlpatterns = [
     re_path(r"^media/(?P<path>.*)$", ProtectedMediaView.as_view()),
 ]
 
+if settings.MCP_ENABLED:
+    urlpatterns += [path("", include("poradnia.mcp.urls"))]
+
 if "rosetta" in settings.INSTALLED_APPS:
     urlpatterns += [path("rosetta/", include("rosetta.urls"))]
 

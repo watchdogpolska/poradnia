@@ -39,6 +39,8 @@ services:
       DATABASE_URL: mysql://root:password@db/poradnia_a11y
       MFA_ENFORCE_ENABLED: "False"
       TEST: "1"
+      # Off by default. Its pages are in the sample, see docs/modules/mcp.rst.
+      MCP_ENABLED: "True"
       # Per HANDOFF.md ("Turnstile off"); TURNSTILE_ENABLE defaults to True
       # (common.py:581) and a real TURNSTILE_SITE_KEY is configured in this
       # environment, so the widget actually renders and calls out to

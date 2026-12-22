@@ -33,6 +33,7 @@ import django  # noqa: E402
 django.setup()
 
 from allauth.account.models import EmailAddress  # noqa: E402
+from allauth.idp.oidc.models import Client, Token  # noqa: E402
 from django.conf import settings  # noqa: E402
 from django.contrib.contenttypes.models import ContentType  # noqa: E402
 from django.core.files import File  # noqa: E402
@@ -297,6 +298,8 @@ def reset_database():
     # CASCADE, so these rows also survive a User/Case/Letter wipe untouched.
     N8nArticlesSearchRequest.objects.all().delete()
     N8nCaseTagsRequest.objects.all().delete()
+    # Applications connected through MCP have no owner.
+    Client.objects.all().delete()
     for model in (Scope, Issue, Area, PersonKind, InstitutionKind):
         model.objects.all().delete()
     reset_autoincrement()
@@ -887,6 +890,28 @@ def create_keys(users):
     Key.objects.create(user=users["staff_wsparcie"], description="Klucz API personelu")
 
 
+def create_connected_app(users):
+    # Without "https:" the server does not download the metadata, but the consent
+    # page still has a host to show.
+    client = Client(
+        id="//assistant.example/a11y",
+        name="Asystent testowy",
+        type=Client.Type.PUBLIC,
+    )
+    client.set_scopes(["cases:read", "cases:write"])
+    client.set_redirect_uris(["https://assistant.example/callback"])
+    client.save()
+    token = Token(
+        type=Token.Type.REFRESH_TOKEN,
+        client=client,
+        user=users["client_active"],
+        expires_at=timezone.now() + timezone.timedelta(days=30),
+    )
+    token.set_value("a11y")
+    token.set_scopes(["cases:read"])
+    token.save()
+
+
 def create_feedback(users):
     Feedback.objects.create(
         user=users["client_active"],
@@ -1015,6 +1040,7 @@ def seed(password):
     create_advicer_data(users, cases)
     create_judgements_data(users, cases, events)
     create_keys(users)
+    create_connected_app(users)
     create_feedback(users)
 
     table = render_login_table()

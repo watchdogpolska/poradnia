@@ -301,13 +301,17 @@ class Letter(AbstractRecord):
         this letter opened, after the current DB transaction commits.
 
         Call it only for the first letter of a newly created case, whatever
-        channel created it (inbound e-mail, web form).
+        channel created it (inbound e-mail, web form, MCP).
+
+        The case is already saved then, so a broker that is down is only logged:
+        an error would make the sender report the case again.
         """
         from poradnia.cases.tasks import process_new_case_pipeline_task
 
         case_pk, letter_pk = self.case_id, self.pk
         transaction.on_commit(
-            lambda: process_new_case_pipeline_task.delay(case_pk, letter_pk)
+            lambda: process_new_case_pipeline_task.delay(case_pk, letter_pk),
+            robust=True,
         )
 
 

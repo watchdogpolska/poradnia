@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: poradnia\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
+
+#: poradnia/mcp/scopes.py
+msgid "Read your cases, letters, attachments and dates"
+msgstr "Odczyt Twoich spraw, listów, załączników i terminów"
+
+#: poradnia/mcp/scopes.py
+msgid "Report new cases and send letters on your behalf"
+msgstr "Zgłaszanie nowych spraw i wysyłanie listów w Twoim imieniu"
+
+#: poradnia/mcp/views.py
+#, python-format
+msgid "%(name)s no longer has access."
+msgstr "Aplikacja %(name)s nie ma już dostępu."
+
+#: poradnia/mcp/templates/mcp/not_available.html
+msgid "Applications are not available for this account"
+msgstr "Aplikacje nie są dostępne dla tego konta"
+
+#: poradnia/mcp/templates/mcp/not_available.html
+msgid "Accounts of the team have access to cases of other people, so they cannot be connected to external applications."
+msgstr "Konta zespołu mają dostęp do spraw innych osób, dlatego nie można ich połączyć z zewnętrznymi aplikacjami."
+
+#: poradnia/mcp/templates/mcp/connected_apps.html
+#: poradnia/users/templates/users/user_detail.html
+msgid "Connected applications"
+msgstr "Połączone aplikacje"
+
+#: poradnia/mcp/templates/mcp/connected_apps.html
+msgid "Applications such as the Claude assistant can read your cases and send letters on your behalf, if you allow it. To connect one, add a connector with this address in the application:"
+msgstr "Aplikacje takie jak asystent Claude mogą czytać Twoje sprawy i wysyłać listy w Twoim imieniu, jeśli na to pozwolisz. Aby połączyć aplikację, dodaj w niej konektor z tym adresem:"
+
+#: poradnia/mcp/templates/mcp/connected_apps.html
+#, python-format
+msgid "Access last renewed: <span class=\"text-nowrap\">%(date)s</span>"
+msgstr "Dostęp ostatnio odnowiony: <span class=\"text-nowrap\">%(date)s</span>"
+
+#: poradnia/mcp/templates/mcp/connected_apps.html
+#, python-format
+msgid "Disconnect %(name)s"
+msgstr "Odłącz %(name)s"
+
+#: poradnia/mcp/templates/mcp/connected_apps.html
+msgid "Disconnect"
+msgstr "Odłącz"
+
+#: poradnia/mcp/templates/mcp/connected_apps.html
+msgid "No application has access to your account."
+msgstr "Żadna aplikacja nie ma dostępu do Twojego konta."
+
+#: poradnia/mcp/models.py
+msgid "Pending upload"
+msgstr "Oczekujący plik"
+
+#: poradnia/mcp/models.py
+msgid "Pending uploads"
+msgstr "Oczekujące pliki"
