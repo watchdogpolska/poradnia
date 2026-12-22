@@ -49,6 +49,17 @@ class ReadToolsTestCase(McpTestCase):
         page = self.call("list_cases", limit=1, offset=1)
         self.assertEqual([c["id"] for c in page["cases"]], [self.case.pk])
 
+    def test_list_cases_statuses(self):
+        for name in ("free", "moderated", "assigned", "closed"):
+            Case.objects.filter(pk=self.case.pk).update(
+                status=getattr(Case.STATUS, name)
+            )
+            with self.subTest(name):
+                (case,) = self.call("list_cases", status=name)["cases"]
+                self.assertEqual((case["id"], case["status"]), (self.case.pk, name))
+                other = "free" if name == "closed" else "closed"
+                self.assertEqual(self.call("list_cases", status=other)["total"], 0)
+
     def test_foreign_objects_look_like_missing_ones(self):
         letter = LetterFactory(case=self.other_case)
         attachment = AttachmentFactory(letter=letter, text_content="cudze")

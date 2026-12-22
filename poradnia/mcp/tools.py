@@ -124,6 +124,11 @@ TEXT_OFFSET = {
 }
 CASE_ID = _id("Case number.")
 BLOCK_END_RE = re.compile(r"(</(?:p|h[1-6]|ul|ol|blockquote|table)>)\n")
+# The database keeps digits. The names are the ones used in the code.
+CASE_STATUSES = {
+    getattr(Case.STATUS, name): name
+    for name in ("free", "moderated", "assigned", "closed")
+}
 MARKDOWN_HINT = (
     "Headings, bold, italics, lists, quotes and links are shown formatted. "
     "Leave an empty line between paragraphs."
@@ -181,7 +186,7 @@ def _case_dict(request, case):
     return {
         "id": case.pk,
         "subject": case.name,
-        "closed": case.status == Case.STATUS.closed,
+        "status": CASE_STATUSES[case.status],
         "created_on": _date(case.created_on),
         "last_letter_from_team_on": _date(case.last_send),
         "url": request.build_absolute_uri(case.get_absolute_url()),
@@ -321,9 +326,13 @@ def _send_once(request, attachments, upload_ids, lookup, save):
         },
         "status": {
             "type": "string",
-            "enum": ["open", "closed", "all"],
+            "enum": ["all", "open", *CASE_STATUSES.values()],
             "default": "all",
-            "description": "Which cases to return.",
+            "description": (
+                "free: nobody from the team has it yet. moderated: the team is "
+                "looking at it, but no adviser is assigned. assigned: an adviser "
+                "is assigned. open: any of these three."
+            ),
         },
         "limit": _limit(25, 100),
         "offset": OFFSET,
@@ -336,8 +345,8 @@ def list_cases(request, query, status, limit, offset):
         cases = cases.filter(name__icontains=query)
     if status == "open":
         cases = cases.exclude(status=Case.STATUS.closed)
-    elif status == "closed":
-        cases = cases.filter(status=Case.STATUS.closed)
+    elif status != "all":
+        cases = cases.filter(status=getattr(Case.STATUS, status))
     return {
         "total": cases.count(),
         "cases": [_case_dict(request, case) for case in cases[offset : offset + limit]],
