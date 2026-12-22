@@ -12,7 +12,7 @@ from django.utils import timezone
 from poradnia.cases.factories import CaseFactory
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
 from poradnia.letters.models import Attachment, Letter
-from poradnia.mcp import files, protocol
+from poradnia.mcp import files, protocol, tasks
 from poradnia.mcp.models import PendingUpload
 from poradnia.mcp.tests.base import McpTestCase
 from poradnia.users.factories import UserFactory
@@ -77,6 +77,9 @@ class InlineTestCase(FilesTestCase):
         for attachments in (
             [{"filename": "a.pdf", "content_base64": "???"}],
             [{"filename": "..", "content_base64": "YQ=="}],
+            [{"filename": "a\nb.pdf", "content_base64": "YQ=="}],
+            [{"filename": "a.pdf", "content_base64": ""}],
+            [{"filename": "a.pdf", "content_base64": "data:text/plain;base64,"}],
             [{"filename": "a.pdf"}],
             ["a.pdf"],
             [inline()] * 11,
@@ -216,7 +219,8 @@ class UploadTestCase(FilesTestCase):
         PendingUpload.objects.filter(pk=old).update(
             created_on=timezone.now() - timedelta(hours=3)
         )
-        files.delete_old_uploads()
+        self.assertEqual(str(PendingUpload.objects.get(pk=old)), "skan.pdf")
+        tasks.delete_old_uploads_task()
         self.assertEqual([u.pk for u in PendingUpload.objects.all()], [fresh])
 
 

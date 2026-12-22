@@ -182,12 +182,33 @@ class ProtocolTestCase(McpTestCase):
         )
         self.assertEqual(response.status_code, 200)
 
-    def test_missing_metadata(self):
-        response = self.post(
-            {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
-            **{"MCP-Protocol-Version": protocol.MODERN_VERSION},
+    def test_broken_encoded_name_header(self):
+        response = self.rpc(
+            "tools/call", {"name": "list_cases"}, **{"Mcp-Name": "=?base64?*?="}
         )
-        self.assertRPCError(response, 400, -32602)
+        self.assertRPCError(response, 400, -32020)
+
+    def test_missing_metadata(self):
+        prefix = protocol.META_PREFIX
+        for meta, code in (
+            (None, -32602),
+            ({prefix + "protocolVersion": protocol.MODERN_VERSION}, -32602),
+            (
+                {
+                    prefix + "protocolVersion": "2099-01-01",
+                    prefix + "clientCapabilities": {},
+                },
+                -32022,
+            ),
+        ):
+            message = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+            version = protocol.MODERN_VERSION
+            if meta:
+                message["params"] = {"_meta": meta}
+                version = meta[prefix + "protocolVersion"]
+            with self.subTest(meta):
+                response = self.post(message, **{"MCP-Protocol-Version": version})
+                self.assertRPCError(response, 400, code)
 
     def test_unsupported_version(self):
         response = self.post(
@@ -225,6 +246,8 @@ class ProtocolTestCase(McpTestCase):
             **{"MCP-Protocol-Version": "2025-06-18"},
         )
         self.assertNotIn("resultType", response.json()["result"])
+        ping = self.post({"jsonrpc": "2.0", "id": 2, "method": "ping"})
+        self.assertEqual(ping.json()["result"], {})
         self.assertTrue(response.json()["result"]["tools"])
 
     def test_malformed_messages(self):
@@ -239,6 +262,10 @@ class ProtocolTestCase(McpTestCase):
 
     def test_unknown_tool(self):
         self.assertRPCError(self.rpc("tools/call", {"name": "drop"}), 200, -32602)
+
+    def test_arguments_have_to_be_an_object(self):
+        response = self.rpc("tools/call", {"name": "list_cases", "arguments": ["a"]})
+        self.assertRPCError(response, 400, -32602)
 
     def test_published_schemas(self):
         for tool in self.rpc("tools/list").json()["result"]["tools"]:
