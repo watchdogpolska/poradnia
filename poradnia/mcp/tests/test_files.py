@@ -193,9 +193,11 @@ class UploadTestCase(FilesTestCase):
 
     def test_empty_and_too_large(self):
         link = self.call("create_upload_link", filename="a.pdf")
-        self.assertEqual(self.put(link, b"").status_code, 400)
+        response = self.put(link, b"")
+        self.assertContains(response, "The file is empty.", status_code=400)
         with mock.patch.object(files, "MAX_UPLOAD_SIZE", 3):
-            self.assertEqual(self.put(link, b"1234").status_code, 413)
+            response = self.put(link, b"1234")
+        self.assertContains(response, "larger than 50 MB", status_code=413)
         self.assertEqual(self.put(link, b"1234").status_code, 200)
 
     def test_unusable_uploads(self):

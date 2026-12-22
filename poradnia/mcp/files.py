@@ -42,6 +42,10 @@ class FileTooLargeError(FileError):
     pass
 
 
+class EmptyFileError(FileError):
+    pass
+
+
 def clean_filename(name):
     """The name as the storage and the letter will have it."""
     name = os.path.basename(name.replace("\\", "/")).strip()
@@ -138,7 +142,7 @@ def store_upload(upload, stream):
                 raise FileTooLargeError("The file is larger than 50 MB.")
             temporary.write(chunk)
         if not size:
-            raise FileError("The file is empty.")
+            raise EmptyFileError("The file is empty.")
         temporary.seek(0)
         upload.file.save(upload.filename, File(temporary))
     return size
