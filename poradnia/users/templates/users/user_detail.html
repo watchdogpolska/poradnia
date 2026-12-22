@@ -39,6 +39,14 @@
                 <i class="fas fa-shield-alt"></i>
                 {% trans 'Two-Factor Authentication' %}
             </a>
+            {# Empty when settings.MCP_ENABLED is off. #}
+            {% url 'mcp:connected_apps' as connected_apps_url %}
+            {% if connected_apps_url and not user.is_staff %}
+            <a class="btn btn-info" href="{{ connected_apps_url }}">
+                <i class="fas fa-plug"></i>
+                {% trans 'Connected applications' %}
+            </a>
+            {% endif %}
             {% if user.is_superuser %}
             <a class="btn btn-info" href="{% url 'keys:list' %}">
                 <i class="fas fa-puzzle-piece "></i>

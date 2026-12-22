@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load i18n crispy_forms_filters %}
+{% block title %}{% trans "Connect an application" %} - {{ block.super }}{% endblock title %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 col-md-10 col-sm-12 col-12 offset-lg-2 offset-md-1">
+        <h1 class="h3">{% trans "Connect an application" %}</h1>
+        <p>
+            {% blocktrans trimmed with name=client.name user=request.user.get_nicename %}
+                <b>{{ name }}</b> ({{ client_host }}) asks for access to your Poradnia account, {{ user }}.
+            {% endblocktrans %}
+        </p>
+        <p>
+            {% blocktrans trimmed %}
+                If you agree, the content of your cases that the application reads, including letters, attachments and personal data in them, will be passed to its provider, outside Poradnia. Connect only an application that you trust.
+            {% endblocktrans %}
+        </p>
+        <form method="post" action="{% url 'idp:oidc:authorization' %}">
+            {% csrf_token %}
+            {{ form|crispy }}
+            <p>
+                {% url 'mcp:connected_apps' as apps_url %}
+                {% blocktrans trimmed %}
+                    You can withdraw the access at any time on the <a href="{{ apps_url }}">Connected applications</a> page.
+                {% endblocktrans %}
+            </p>
+            <button class="btn btn-primary" type="submit" name="action" value="grant">{% trans "Allow access" %}</button>
+            <button class="btn btn-secondary" type="submit" name="action" value="cancel" formnovalidate>{% trans "Refuse" %}</button>
+        </form>
+    </div>
+</div>
+{% endblock content %}

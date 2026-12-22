@@ -16,6 +16,8 @@ from urllib.parse import unquote, urlparse
 import environ
 from django.utils.translation import gettext_lazy as _
 
+from poradnia.mcp.scopes import SCOPE_CHOICES as MCP_SCOPE_CHOICES
+
 ROOT_DIR = environ.Path(__file__) - 3
 
 APPS_DIR = ROOT_DIR.path("poradnia")
@@ -45,6 +47,7 @@ THIRD_PARTY_APPS = (
     "allauth.socialaccount",  # registration
     "allauth.socialaccount.providers.google",
     "allauth.mfa",
+    "allauth.idp.oidc",
     "guardian",
     "dal",
     "dal_alight",
@@ -81,6 +84,7 @@ LOCAL_APPS = (
     "poradnia.utils",
     "poradnia.celery_monitor",
     "poradnia.ai_assistant",
+    "poradnia.mcp",
 )
 
 # See: https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
@@ -179,6 +183,10 @@ ACCOUNT_RATE_LIMITS = {
     # combined with the ip-scoped rate above - allauth requires a `key` for
     # any "/key" rate, which the ip-only check never has.
     "account_activation_resend_target": "5/h/key",
+    # poradnia.mcp.views.EndpointView, both per user. The second one counts only
+    # the tools that send something to the team.
+    "mcp_request": "120/m/key",
+    "mcp_write": "20/h/key",
 }
 MFA_ADAPTER = "poradnia.users.adapters.MFAAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
@@ -187,6 +195,24 @@ MFA_TOTP_DIGITS = 6
 MFA_TOTP_PERIOD = 30
 MFA_TOTP_TOLERANCE = 0
 # END AUTHENTICATION CONFIGURATION
+
+# MCP SERVER CONFIGURATION
+# Lets clients connect an assistant such as Claude to their own cases, see
+# docs/modules/mcp.rst. Without MCP_ENABLED none of its URLs exist.
+MCP_ENABLED = env.bool("MCP_ENABLED", default=False)
+# Hosts whose applications may ask for access. An application is identified by
+# the URL of its Client ID Metadata Document, so this is an allow list of
+# publishers.
+MCP_CLIENT_HOSTS = env.list("MCP_CLIENT_HOSTS", default=["claude.ai"])
+IDP_OIDC_ADAPTER = "poradnia.mcp.adapter.OIDCAdapter"
+IDP_OIDC_CIMD_ENABLED = True
+IDP_OIDC_CIMD_ALLOWED_HOSTS = MCP_CLIENT_HOSTS
+IDP_OIDC_SCOPE_CHOICES = MCP_SCOPE_CHOICES
+IDP_OIDC_DEFAULT_SCOPES = ["cases:read"]
+IDP_OIDC_ACCESS_TOKEN_EXPIRES_IN = 60 * 60
+# Counted from the last use, because every refresh issues a new token.
+IDP_OIDC_REFRESH_TOKEN_EXPIRES_IN = 30 * 24 * 60 * 60
+# END MCP SERVER CONFIGURATION
 
 # Custom user app defaults
 # Select the correct user model

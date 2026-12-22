@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Applications are not available for this account" %} - {{ block.super }}{% endblock title %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 col-md-10 col-sm-12 col-12 offset-lg-2 offset-md-1">
+        <h1 class="h3">{% trans "Applications are not available for this account" %}</h1>
+        <p>{% trans "Accounts of the team have access to cases of other people, so they cannot be connected to external applications." %}</p>
+    </div>
+</div>
+{% endblock content %}

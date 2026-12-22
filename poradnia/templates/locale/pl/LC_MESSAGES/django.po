@@ -591,3 +591,37 @@ msgstr "Formularz zawiera błędy:"
 
 #~ msgid "Apply Filter"
 #~ msgstr "Zastosuj filtr"
+
+#: poradnia/templates/idp/oidc/authorization_form.html
+msgid "Connect an application"
+msgstr "Połącz aplikację"
+
+#: poradnia/templates/idp/oidc/authorization_form.html
+#, python-format
+msgid "<b>%(name)s</b> (%(client_host)s) asks for access to your Poradnia account, %(user)s."
+msgstr "<b>%(name)s</b> (%(client_host)s) prosi o dostęp do Twojego konta w Poradni: %(user)s."
+
+#: poradnia/templates/idp/oidc/authorization_form.html
+msgid "If you agree, the content of your cases that the application reads, including letters, attachments and personal data in them, will be passed to its provider, outside Poradnia. Connect only an application that you trust."
+msgstr "Jeśli się zgodzisz, odczytana przez aplikację treść Twoich spraw, w tym listy, załączniki i zawarte w nich dane osobowe, trafi do jej dostawcy, poza Poradnię. Łącz tylko aplikację, której ufasz."
+
+#: poradnia/templates/idp/oidc/authorization_form.html
+#, python-format
+msgid "You can withdraw the access at any time on the <a href=\"%(apps_url)s\">Connected applications</a> page."
+msgstr "Dostęp możesz w każdej chwili cofnąć na stronie <a href=\"%(apps_url)s\">Połączone aplikacje</a>."
+
+#: poradnia/templates/idp/oidc/authorization_form.html
+msgid "Allow access"
+msgstr "Zezwól na dostęp"
+
+#: poradnia/templates/idp/oidc/authorization_form.html
+msgid "Refuse"
+msgstr "Odmów"
+
+#: poradnia/templates/idp/oidc/error.html
+msgid "The application could not be connected"
+msgstr "Nie udało się połączyć aplikacji"
+
+#: poradnia/templates/idp/oidc/error.html
+msgid "The application sent an invalid request. Start connecting again in the application."
+msgstr "Aplikacja wysłała nieprawidłowe żądanie. Zacznij łączenie od nowa w aplikacji."

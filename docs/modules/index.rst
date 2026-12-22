@@ -13,6 +13,7 @@ Aplikacja została wykonana modularnie w sposób właściwy dla aplikacji Django
    feedback_custom
    keys
    letters
+   mcp
    navsearch
    records
    template_mail

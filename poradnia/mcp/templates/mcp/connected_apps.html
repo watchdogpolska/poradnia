@@ -1,0 +1,42 @@
+{% extends "users/base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Connected applications" %} - {{ block.super }}{% endblock title %}
+
+{% block breadcrumbs_rows %}
+    <li class="breadcrumb-item active">{% trans "Connected applications" %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 col-md-10 col-sm-12 col-12 offset-lg-2 offset-md-1">
+        <h1 class="h3">{% trans "Connected applications" %}</h1>
+        <p>
+            {% blocktrans trimmed %}
+                Applications such as the Claude assistant can read your cases and send letters on your behalf, if you allow it. To connect one, add a connector with this address in the application:
+            {% endblocktrans %}
+        </p>
+        <p><code>{{ endpoint_url }}</code></p>
+        {% if clients %}
+            <ul class="list-group">
+                {% for client in clients %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            <b>{{ client.name }}</b><br>
+                            {% blocktrans trimmed with date=client.last_token_on|date:"Y-m-d H:i" %}
+                                Access last renewed: {{ date }}
+                            {% endblocktrans %}
+                        </span>
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="client" value="{{ client.pk }}">
+                            <button class="btn btn-danger" type="submit" aria-label="{% blocktrans with name=client.name %}Disconnect {{ name }}{% endblocktrans %}">{% trans "Disconnect" %}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>{% trans "No application has access to your account." %}</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock content %}
