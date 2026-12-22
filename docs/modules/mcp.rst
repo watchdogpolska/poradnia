@@ -67,7 +67,7 @@ Włączenie
 #. Ustaw ``MCP_ENABLED=True``. ``MCP_CLIENT_HOSTS`` (domyślnie ``claude.ai``) to lista hostów, których aplikacje mogą prosić o dostęp.
 #. Uruchom migracje. Tworzą tabele ``allauth.idp.oidc`` i zadania usuwające wygasłe tokeny i niewykorzystane pliki.
 #. Serwer proxy musi przekazywać do aplikacji ``/mcp``, ``/identity/`` i ``/.well-known/`` oraz nagłówek ``Authorization``. Limit wielkości żądania musi pozwalać na 15 MB pod ``/mcp`` i 50 MB pod ``/mcp/upload/``.
-#. Aplikacja musi mieć dostęp do ``https://claude.ai``, skąd pobiera opis łączonej aplikacji.
+#. Poradnia musi mieć dostęp przez HTTPS do hostów z ``MCP_CLIENT_HOSTS``, bo stamtąd pobiera opis łączonej aplikacji. Domyślnie to tylko ``https://claude.ai``.
 
 Klucz RSA nie jest potrzebny, bo serwer nie wydaje tokenów OpenID.
 
