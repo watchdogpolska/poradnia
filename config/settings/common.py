@@ -187,6 +187,7 @@ ACCOUNT_RATE_LIMITS = {
     # the tools that send something to the team.
     "mcp_request": "120/m/key",
     "mcp_write": "20/h/key",
+    "mcp_upload": "60/h/key",
 }
 MFA_ADAPTER = "poradnia.users.adapters.MFAAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]

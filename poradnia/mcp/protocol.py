@@ -15,6 +15,7 @@ import json
 import logging
 from http import HTTPStatus
 
+from poradnia.mcp.files import MAX_INLINE_TOTAL
 from poradnia.mcp.schema import ArgumentError, clean_arguments
 from poradnia.mcp.tools import TOOLS, ToolError
 
@@ -36,6 +37,9 @@ INSTRUCTIONS = (
 )
 # The list depends only on the scopes granted to the token.
 CACHE = {"ttlMs": 5 * 60 * 1000, "cacheScope": "private"}
+
+# Files take a third more space in base64. The rest is for the text.
+MAX_BODY_SIZE = MAX_INLINE_TOTAL * 4 // 3 + 1024 * 1024
 
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
@@ -60,6 +64,21 @@ class InsufficientScope(Exception):
     def __init__(self, scope):
         super().__init__(scope)
         self.scope = scope
+
+
+def read_body(request):
+    """
+    Read the request past DATA_UPLOAD_MAX_MEMORY_SIZE, which is too low for a file
+    in the call. The sender is already known here.
+    """
+    body = request.read(MAX_BODY_SIZE + 1)
+    if len(body) > MAX_BODY_SIZE:
+        raise RPCError(
+            INVALID_REQUEST,
+            "The request is too large. Use create_upload_link.",
+            status=HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+        )
+    return body
 
 
 def parse_message(body):
@@ -178,8 +197,8 @@ def _call_tool(request, params, granted_scopes, consume_rate):
     outcome = "ok"
     try:
         cleaned = clean_arguments(arguments, tool.schema)
-        if tool.is_write and not consume_rate("mcp_write"):
-            raise ToolError("Too many letters were sent. Try again in an hour.")
+        if tool.rate and not consume_rate(tool.rate):
+            raise ToolError("The hourly limit was reached. Try again later.")
         result = tool.handler(request, **cleaned)
         return _tool_result(json.dumps(result, ensure_ascii=False))
     except (ArgumentError, ToolError) as error:

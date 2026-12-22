@@ -54,3 +54,11 @@ msgstr "Odłącz"
 #: poradnia/mcp/templates/mcp/connected_apps.html
 msgid "No application has access to your account."
 msgstr "Żadna aplikacja nie ma dostępu do Twojego konta."
+
+#: poradnia/mcp/models.py
+msgid "Pending upload"
+msgstr "Oczekujący plik"
+
+#: poradnia/mcp/models.py
+msgid "Pending uploads"
+msgstr "Oczekujące pliki"

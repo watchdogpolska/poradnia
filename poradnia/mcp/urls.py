@@ -7,6 +7,8 @@ from poradnia.mcp import views
 
 mcp_urlpatterns = [
     path("mcp", views.EndpointView.as_view(), name="endpoint"),
+    path("mcp/upload/<str:token>", views.UploadView.as_view(), name="upload"),
+    path("mcp/download/<str:token>", views.DownloadView.as_view(), name="download"),
     # RFC 9728 puts the path of the resource after the well-known part. Clients
     # that do not read WWW-Authenticate also try the address without it.
     path(

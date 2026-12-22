@@ -14,6 +14,7 @@ Zakres ``cases:read``:
 * ``get_case`` - listy i wydarzenia w sprawie,
 * ``get_letter`` - pełna treść listu,
 * ``get_attachment_text`` - tekst odczytany z załącznika,
+* ``get_attachment_link`` - link do pobrania oryginału,
 * ``list_events`` - terminy i rozprawy,
 * ``list_courts`` - sądy do użycia w ``add_court_case``.
 
@@ -21,11 +22,22 @@ Zakres ``cases:write``:
 
 * ``create_case`` - zgłoszenie sprawy,
 * ``add_letter`` - list w sprawie,
-* ``add_court_case`` - sygnatura sprawy sądowej.
+* ``add_court_case`` - sygnatura sprawy sądowej,
+* ``create_upload_link`` - link do wysłania pliku.
 
 Narzędzia korzystają z tych samych zapytań, uprawnień i formularzy co strona. Klient nie zobaczy więc szkiców zespołu ani niepublicznych wydarzeń. Ten sam list lub zgłoszenie wysłane ponownie w ciągu 10 minut nie tworzy duplikatu.
 
-Przez asystenta nie da się dodać plików, zmienić danych konta, hasła, 2FA ani uprawnień w sprawie.
+Przez asystenta nie da się zmienić danych konta, hasła, 2FA ani uprawnień w sprawie.
+
+Pliki
+-----
+
+``create_case`` i ``add_letter`` przyjmują pliki na dwa sposoby:
+
+* ``attachments`` - w samym wywołaniu, w base64, łącznie do 10 MB. Dla programów, które same kodują plik.
+* ``upload_ids`` - do 50 MB na plik. ``create_upload_link`` daje jednorazowy adres, na który wystarczy wysłać plik: ``curl -T skarga.pdf ADRES``. Model nie musi przepisywać treści pliku.
+
+Do zespołu plik trafia dopiero z listem. Niewykorzystane pliki są usuwane po dwóch godzinach. Linki do wysłania i pobrania działają 15 minut bez logowania i przestają działać razem z dostępem do konta lub sprawy.
 
 Zasady dostępu
 --------------
@@ -34,15 +46,15 @@ Zasady dostępu
 * Token musi być wydany dla adresu ``/mcp``. Sesja z przeglądarki nie wystarcza.
 * Token dostępu działa godzinę, token odświeżania 30 dni od ostatniego użycia. Zmiana hasła, zablokowanie konta i odłączenie aplikacji kończą dostęp od razu.
 * Użytkownik widzi i odłącza aplikacje na stronie „Połączone aplikacje” w profilu.
-* Limity ``mcp_request`` i ``mcp_write`` są w ``ACCOUNT_RATE_LIMITS``.
+* Limity ``mcp_request``, ``mcp_write`` i ``mcp_upload`` są w ``ACCOUNT_RATE_LIMITS``.
 * Log ``poradnia.mcp`` zawiera narzędzie, numer użytkownika, aplikację i numer sprawy, bez treści.
 
 Włączenie
 ---------
 
 #. Ustaw ``MCP_ENABLED=True``. ``MCP_CLIENT_HOSTS`` (domyślnie ``claude.ai``) to lista hostów, których aplikacje mogą prosić o dostęp.
-#. Uruchom migracje. Tworzą tabele ``allauth.idp.oidc`` i nocne zadanie usuwające wygasłe tokeny.
-#. Serwer proxy musi przekazywać do aplikacji ``/mcp``, ``/identity/`` i ``/.well-known/`` oraz nagłówek ``Authorization``.
+#. Uruchom migracje. Tworzą tabele ``allauth.idp.oidc`` i zadania usuwające wygasłe tokeny i niewykorzystane pliki.
+#. Serwer proxy musi przekazywać do aplikacji ``/mcp``, ``/identity/`` i ``/.well-known/`` oraz nagłówek ``Authorization``. Limit wielkości żądania musi pozwalać na 15 MB pod ``/mcp`` i 50 MB pod ``/mcp/upload/``.
 #. Aplikacja musi mieć dostęp do ``https://claude.ai``, skąd pobiera opis łączonej aplikacji.
 
 Klucz RSA nie jest potrzebny, bo serwer nie wydaje tokenów OpenID.

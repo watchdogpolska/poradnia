@@ -7,9 +7,17 @@ from allauth.idp.oidc.models import Client, Token
 from allauth.idp.oidc.views import AuthorizationView as BaseAuthorizationView
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core import signing
+from django.core.exceptions import ObjectDoesNotExist
 from django.db.models import Max, Min, Q
-from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
+from django.http import (
+    FileResponse,
+    HttpResponse,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -19,7 +27,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
 
-from poradnia.mcp import protocol, scopes
+from poradnia.mcp import files, protocol, scopes
 from poradnia.mcp.access import get_resource_url, is_account_supported
 
 logger = logging.getLogger(__name__)
@@ -73,7 +81,7 @@ class EndpointView(View):
                     "Too many requests",
                     status=HTTPStatus.TOO_MANY_REQUESTS,
                 )
-            message = protocol.parse_message(request.body)
+            message = protocol.parse_message(protocol.read_body(request))
             if "id" not in message:
                 return HttpResponse(status=HTTPStatus.ACCEPTED)
             request_id = message["id"]
@@ -156,6 +164,56 @@ class EndpointView(View):
         if request_id is not None:
             payload["id"] = request_id
         return JsonResponse(payload, status=error.status)
+
+
+def _is_link_owner_active(user):
+    return (
+        user.is_active and not user.must_change_password and is_account_supported(user)
+    )
+
+
+@method_decorator(never_cache, name="dispatch")
+@method_decorator(csrf_exempt, name="dispatch")
+class UploadView(View):
+    """Takes one file for a link made by the create_upload_link tool."""
+
+    http_method_names = ["put"]
+
+    def put(self, request, token, *args, **kwargs):
+        try:
+            upload = files.find_upload(token)
+        except (signing.BadSignature, ObjectDoesNotExist):
+            return self._error("The link is not valid.", HTTPStatus.NOT_FOUND)
+        if not _is_link_owner_active(upload.user):
+            return self._error("The link is not valid.", HTTPStatus.NOT_FOUND)
+        if upload.file or upload.letter_id:
+            return self._error("The link was already used.", HTTPStatus.CONFLICT)
+        try:
+            size = files.store_upload(upload, request)
+        except files.FileError as error:
+            return self._error(str(error), HTTPStatus.BAD_REQUEST)
+        return JsonResponse({"upload_id": upload.pk, "size": size})
+
+    def _error(self, message, status):
+        return JsonResponse({"error": message}, status=status)
+
+
+@method_decorator(never_cache, name="dispatch")
+class DownloadView(View):
+    """Serves the original file for a link made by get_attachment_link."""
+
+    def get(self, request, token, *args, **kwargs):
+        try:
+            user_pk, attachment_pk = files.load_download(token)
+            user = get_user_model().objects.get(pk=user_pk)
+            # Checked again: the access may have been taken away in the meantime.
+            if not _is_link_owner_active(user):
+                raise ObjectDoesNotExist
+            attachment = files.find_attachment(user, attachment_pk)
+            content = attachment.attachment.open("rb")
+        except (signing.BadSignature, ObjectDoesNotExist, FileNotFoundError):
+            return HttpResponse(status=HTTPStatus.NOT_FOUND)
+        return FileResponse(content, as_attachment=True, filename=attachment.filename)
 
 
 class AuthorizationView(BaseAuthorizationView):

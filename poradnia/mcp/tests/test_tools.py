@@ -139,7 +139,7 @@ class ReadToolsTestCase(McpTestCase):
         result = self.call("get_attachment_text", attachment_id=with_text.pk)
         self.assertEqual(result["text"], "treść")
         self.assertIn(
-            without_text.get_absolute_url(),
+            "get_attachment_link",
             self.call_error("get_attachment_text", attachment_id=without_text.pk),
         )
 

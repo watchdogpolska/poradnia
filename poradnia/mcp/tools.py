@@ -23,7 +23,8 @@ from poradnia.judgements.views import CourtCaseForm
 from poradnia.letters.forms import AddLetterForm, NewCaseForm
 from poradnia.letters.models import Attachment, Letter
 from poradnia.letters.utils import sanitize_html
-from poradnia.mcp import scopes
+from poradnia.mcp import files, scopes
+from poradnia.mcp.models import PendingUpload
 from poradnia.records.models import Record
 from poradnia.utils.constants import NAME_MAX_LENGTH
 
@@ -49,6 +50,7 @@ class Tool:
     scope: str
     schema: dict
     handler: callable
+    rate: str | None
 
     @property
     def is_write(self):
@@ -70,7 +72,7 @@ class Tool:
         }
 
 
-def tool(title, scope, properties, required=()):
+def tool(title, scope, properties, required=(), rate=None):
     def decorator(func):
         schema = {
             "type": "object",
@@ -86,6 +88,7 @@ def tool(title, scope, properties, required=()):
             scope=scope,
             schema=schema,
             handler=func,
+            rate=rate or ("mcp_write" if scope == scopes.WRITE else None),
         )
         return func
 
@@ -119,6 +122,33 @@ TEXT_OFFSET = {
     "description": "Character to start from; use next_offset of the previous part.",
 }
 CASE_ID = _id("Case number.")
+FILES = {
+    "attachments": {
+        "type": "array",
+        "maxItems": files.MAX_FILES,
+        "default": [],
+        "description": (
+            "Files inside the call, 10 MB in total. Only for programs that can "
+            "encode a file themselves. Otherwise use create_upload_link."
+        ),
+        "items": {
+            "type": "object",
+            "properties": {
+                "filename": {"type": "string", "minLength": 1, "maxLength": 255},
+                "content_base64": {"type": "string", "minLength": 1},
+            },
+            "required": ["filename", "content_base64"],
+            "additionalProperties": False,
+        },
+    },
+    "upload_ids": {
+        "type": "array",
+        "maxItems": files.MAX_FILES,
+        "default": [],
+        "description": "Files sent before with create_upload_link.",
+        "items": _id("Upload id."),
+    },
+}
 
 
 def _date(value):
@@ -225,10 +255,42 @@ def _form_error(form):
     )
 
 
-def _find_duplicate(user, **lookup):
-    return Letter.objects.filter(
+def _find_duplicate(user, inline, uploads, **lookup):
+    """The letter that an earlier, identical call has already sent."""
+    if any(upload.letter_id for upload in uploads):
+        letters = {upload.letter_id for upload in uploads}
+        if len(letters) > 1:
+            raise ToolError("Some of these files were already sent in a letter.")
+        return Letter.objects.select_related("case").get(pk=letters.pop())
+    if uploads:
+        return None
+    letters = Letter.objects.filter(
         created_by=user, created_on__gte=timezone.now() - DUPLICATE_WINDOW, **lookup
-    ).first()
+    ).prefetch_related("attachment_set")
+    sizes = sorted(file.size for file in inline)
+    for letter in letters:
+        if sorted(a.attachment.size for a in letter.attachment_set.all()) == sizes:
+            return letter
+    return None
+
+
+def _send_once(request, attachments, upload_ids, lookup, save):
+    """
+    Save a letter with its files unless the same call has already done it.
+    Return the letter and whether it is a repeated one.
+    """
+    try:
+        inline = files.decode_inline(attachments)
+        with transaction.atomic():
+            uploads = files.get_uploads(request.user, upload_ids)
+            duplicate = _find_duplicate(request.user, inline, uploads, **lookup)
+            if duplicate:
+                return duplicate, True
+            letter = save([*inline, *files.open_uploads(uploads)])
+            files.finish_uploads(uploads, letter)
+    except files.FileError as error:
+        raise ToolError(str(error))
+    return letter, False
 
 
 @tool(
@@ -354,13 +416,37 @@ def get_attachment_text(request, attachment_id, offset):
         raise ToolError("There is no such attachment, or the user has no access to it.")
     if not attachment.text_content:
         raise ToolError(
-            "No text was extracted from this file. The user can download it from "
-            f"{request.build_absolute_uri(attachment.get_absolute_url())}"
+            "No text was extracted from this file. Get the original with "
+            "get_attachment_link."
         )
     return {
         "id": attachment.pk,
         "filename": attachment.filename,
         **_chunk(attachment.text_content, offset),
+    }
+
+
+@tool(
+    "Get a link to an attachment",
+    scopes.READ,
+    {"attachment_id": _id("Attachment id from get_case.")},
+    required=["attachment_id"],
+)
+def get_attachment_link(request, attachment_id):
+    """
+    Get a link to download the original file, for example a scan without text. It
+    works for 15 minutes without signing in, so do not show it to anyone else.
+    """
+    attachment = (
+        Attachment.objects.for_user(request.user).filter(pk=attachment_id).first()
+    )
+    if attachment is None:
+        raise ToolError("There is no such attachment, or the user has no access to it.")
+    return {
+        "id": attachment.pk,
+        "filename": attachment.filename,
+        "url": files.create_download_url(request, attachment),
+        "expires_in": files.LINK_MAX_AGE,
     }
 
 
@@ -422,6 +508,40 @@ def list_courts(request, query, limit, offset):
 
 
 @tool(
+    "Prepare a file upload",
+    scopes.WRITE,
+    {
+        "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "File name with its extension.",
+        }
+    },
+    required=["filename"],
+    rate="mcp_upload",
+)
+def create_upload_link(request, filename):
+    """
+    Get a one-time link to upload a file of up to 50 MB from the user's disk, then
+    pass its upload_id to create_case or add_letter. Nothing is sent to the team
+    before that. Send the raw file with PUT, for example: curl -T file URL
+    """
+    try:
+        name = files.clean_filename(filename)
+    except files.FileError as error:
+        raise ToolError(str(error))
+    upload = PendingUpload.objects.create(user=request.user, filename=name)
+    return {
+        "upload_id": upload.pk,
+        "url": files.create_upload_url(request, upload),
+        "method": "PUT",
+        "max_size": files.MAX_UPLOAD_SIZE,
+        "expires_in": files.LINK_MAX_AGE,
+    }
+
+
+@tool(
     "Report a new case",
     scopes.WRITE,
     {
@@ -437,14 +557,15 @@ def list_courts(request, query, limit, offset):
             "maxLength": MAX_LETTER_LENGTH,
             "description": "Description of the case, as plain text.",
         },
+        **FILES,
     },
     required=["subject", "text"],
 )
-def create_case(request, subject, text):
+def create_case(request, subject, text, attachments, upload_ids):
     """
     Report a new case to the legal team. This sends the text to real people, so
-    show the exact subject and text to the user and call this only after they
-    agree. Files can be added on the website.
+    show the exact subject, text and file names to the user and call this only
+    after they agree.
     """
     user = request.user
     form = NewCaseForm({"name": subject, "text": text}, user=user)
@@ -453,15 +574,18 @@ def create_case(request, subject, text):
     if not form.is_valid():
         raise _form_error(form)
     data = form.cleaned_data
-    duplicate = _find_duplicate(
-        user, name=data["name"], text=data["text"], case__created_by=user
-    )
-    if duplicate:
-        return {**_case_dict(request, duplicate.case), "already_reported": True}
-    with transaction.atomic():
+
+    def save(uploaded):
         letter = form.save()
+        letter.save_attachments(files=uploaded)
         letter.enqueue_new_case_pipeline()
+        return letter
+
+    lookup = {"name": data["name"], "text": data["text"], "case__created_by": user}
+    letter, repeated = _send_once(request, attachments, upload_ids, lookup, save)
     case = letter.case
+    if repeated:
+        return {**_case_dict(request, case), "already_reported": True}
     letter.client.notify(
         actor=user, verb="registered", target=case, from_email=case.get_email()
     )
@@ -484,41 +608,44 @@ def create_case(request, subject, text):
             "maxLength": NAME_MAX_LENGTH,
             "description": "Subject. By default a reply to the case subject.",
         },
+        **FILES,
     },
     required=["case_id", "text"],
 )
-def add_letter(request, case_id, text, subject):
+def add_letter(request, case_id, text, subject, attachments, upload_ids):
     """
     Send a letter to the legal team in an existing case. This sends the text to
-    real people and cannot be undone, so show the exact text to the user and
-    call this only after they agree. A closed case is opened again. Files can be
-    added on the website.
+    real people and cannot be undone, so show the exact text and file names to
+    the user and call this only after they agree. A closed case is opened again.
     """
     user = request.user
     case = _get_case_to_write(user, case_id)
     # The letter also keeps a plain text copy made by dropping the tags, so the
     # line breaks have to stay in the source.
     html = linebreaks(text, autoescape=True).replace("<br>", "<br>\n")
+    form_files = MultiValueDict()
     form = AddLetterForm(
         {"name": subject or f"Odp: {case}", "html": html},
-        MultiValueDict(),
+        form_files,
         user=user,
         case=case,
     )
     if not form.is_valid():
         raise _form_error(form)
-    duplicate = _find_duplicate(user, case=case, html=form.cleaned_data["html"])
-    if duplicate:
-        letter = duplicate
-    else:
-        with transaction.atomic():
-            letter = form.save()
+
+    def save(uploaded):
+        form_files.setlist("file_field", uploaded)
+        return form.save()
+
+    lookup = {"case": case, "html": form.cleaned_data["html"]}
+    letter, repeated = _send_once(request, attachments, upload_ids, lookup, save)
+    if not repeated:
         letter.send_notification(actor=user, verb="created")
     return {
         "letter_id": letter.pk,
         "case_id": case.pk,
         "url": request.build_absolute_uri(letter.get_absolute_url()),
-        "already_sent": bool(duplicate),
+        "already_sent": repeated,
     }
 
 

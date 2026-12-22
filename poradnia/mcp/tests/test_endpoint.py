@@ -133,7 +133,7 @@ class ScopeTestCase(McpTestCase):
         everything = self.rpc("tools/list").json()["result"]["tools"]
         self.assertEqual(
             {tool["name"] for tool in everything} - {tool["name"] for tool in tools},
-            {"create_case", "add_letter", "add_court_case"},
+            {"create_case", "add_letter", "add_court_case", "create_upload_link"},
         )
 
     def test_write_needs_its_own_scope(self):

@@ -13,6 +13,10 @@ def _is_type(value, name):
         return isinstance(value, int) and not isinstance(value, bool)
     if name == "boolean":
         return isinstance(value, bool)
+    if name == "array":
+        return isinstance(value, list)
+    if name == "object":
+        return isinstance(value, dict)
     return isinstance(value, str)
 
 
@@ -33,6 +37,17 @@ def _check_value(name, value, spec):
         )
 
 
+def _clean_value(name, value, spec):
+    _check_value(name, value, spec)
+    if spec["type"] == "object":
+        return clean_arguments(value, spec)
+    if spec["type"] == "array":
+        if len(value) > spec["maxItems"]:
+            raise ArgumentError(f"'{name}' may have {spec['maxItems']} items at most.")
+        return [_clean_value(name, item, spec["items"]) for item in value]
+    return value
+
+
 def clean_arguments(arguments, schema):
     """Return the arguments completed with defaults, or raise ArgumentError."""
     properties = schema["properties"]
@@ -46,6 +61,5 @@ def clean_arguments(arguments, schema):
                 raise ArgumentError(f"'{name}' is required.")
             cleaned[name] = spec.get("default")
             continue
-        _check_value(name, arguments[name], spec)
-        cleaned[name] = arguments[name]
+        cleaned[name] = _clean_value(name, arguments[name], spec)
     return cleaned
