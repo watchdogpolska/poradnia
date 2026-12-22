@@ -382,7 +382,8 @@ def list_cases(request, query, status, limit, offset):
 )
 def get_case(request, case_id, limit, offset):
     """
-    Read one case: its letters and events, newest first. Long letters are cut
+    Read one case: its letters and events, the most recently added first. An
+    event is placed by when it was added, not by its date. Long letters are cut
     and marked as truncated; read the rest with get_letter. Read an attachment
     with get_attachment_text if has_text is true, else use get_attachment_link.
     court_cases has only the numbers given by the user, not by the team.
@@ -534,7 +535,8 @@ def list_events(request, case_id, include_past, limit, offset):
     """
     List events, such as deadlines and court sessions, that the team shared with
     the user, in one case or in all of them. The earliest date comes first, so
-    with include_past the oldest events come before the nearest deadlines.
+    with include_past the oldest events come before the nearest deadlines. Without
+    it missed deadlines are left out too, even if they are not completed.
     """
     records = Record.objects.for_user(request.user).filter(event__isnull=False)
     if case_id is not None:
@@ -582,7 +584,10 @@ def list_courts(request, query, limit, offset):
             "type": "string",
             "minLength": 1,
             "maxLength": 255,
-            "description": "File name with its extension.",
+            "description": (
+                "File name, with the extension if it has one. A path is cut to "
+                "the name."
+            ),
         }
     },
     required=["filename"],
@@ -602,6 +607,7 @@ def create_upload_link(request, filename):
     upload = PendingUpload.objects.create(user=request.user, filename=name)
     return {
         "upload_id": upload.pk,
+        "filename": upload.filename,
         "url": files.create_upload_url(request, upload),
         "method": "PUT",
         "max_size": files.MAX_UPLOAD_SIZE,

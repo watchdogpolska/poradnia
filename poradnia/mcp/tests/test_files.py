@@ -146,6 +146,13 @@ class UploadTestCase(FilesTestCase):
         self.assertTrue(repeated["already_sent"])
         self.assertEqual(self.case.letter_set.count(), 1)
 
+    def test_path_is_not_kept(self):
+        for name in ("../../etc/passwd", "C:\\tajne\\passwd"):
+            link = self.call("create_upload_link", filename=name)
+            self.assertEqual(link["filename"], "passwd")
+        self.call_error("create_upload_link", filename="a/..")
+        self.call_error("create_upload_link", filename="tajne/")
+
     def test_link_works_once(self):
         link, _response = self.upload()
         self.assertEqual(self.put(link, b"other").status_code, 409)
@@ -164,7 +171,7 @@ class UploadTestCase(FilesTestCase):
         link = self.call("create_upload_link", filename="a.pdf")
         self.assertEqual(self.put(link, b"").status_code, 400)
         with mock.patch.object(files, "MAX_UPLOAD_SIZE", 3):
-            self.assertEqual(self.put(link, b"1234").status_code, 400)
+            self.assertEqual(self.put(link, b"1234").status_code, 413)
         self.assertEqual(self.put(link, b"1234").status_code, 200)
 
     def test_unusable_uploads(self):

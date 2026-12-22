@@ -36,6 +36,10 @@ class FileError(ValueError):
     pass
 
 
+class FileTooLargeError(FileError):
+    pass
+
+
 def clean_filename(name):
     name = os.path.basename(name.replace("\\", "/")).strip()
     if name in ("", ".", "..") or not name.isprintable():
@@ -125,7 +129,7 @@ def store_upload(upload, stream):
         while chunk := stream.read(READ_SIZE):
             size += len(chunk)
             if size > MAX_UPLOAD_SIZE:
-                raise FileError("The file is larger than 50 MB.")
+                raise FileTooLargeError("The file is larger than 50 MB.")
             temporary.write(chunk)
         if not size:
             raise FileError("The file is empty.")

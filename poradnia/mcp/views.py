@@ -190,6 +190,8 @@ class UploadView(View):
             return self._error("The link was already used.", HTTPStatus.CONFLICT)
         try:
             size = files.store_upload(upload, request)
+        except files.FileTooLargeError as error:
+            return self._error(str(error), HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
         except files.FileError as error:
             return self._error(str(error), HTTPStatus.BAD_REQUEST)
         return JsonResponse({"upload_id": upload.pk, "size": size})
