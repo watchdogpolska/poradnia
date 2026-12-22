@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.datastructures import MultiValueDict
 
 from poradnia.cases.models import Case
-from poradnia.judgements.models import Court
+from poradnia.judgements.models import Court, CourtCase
 from poradnia.judgements.views import CourtCaseForm
 from poradnia.letters.forms import AddLetterForm, NewCaseForm
 from poradnia.letters.models import Attachment, Letter
@@ -139,8 +139,10 @@ FILES = {
         "maxItems": files.MAX_FILES,
         "default": [],
         "description": (
-            "Files inside the call, 10 MB in total. Only for programs that can "
-            "encode a file themselves. Otherwise use create_upload_link."
+            "Files inside the call, of any type, 10 MB in total. Only for "
+            "programs that can encode a file themselves. Otherwise use "
+            "create_upload_link. Can be combined with upload_ids; each of the "
+            f"two lists may have {files.MAX_FILES} files."
         ),
         "items": {
             "type": "object",
@@ -189,6 +191,7 @@ def _case_dict(request, case):
         "status": CASE_STATUSES[case.status],
         "created_on": _date(case.created_on),
         "last_letter_from_team_on": _date(case.last_send),
+        "last_letter_from_client_on": _date(case.last_received),
         "url": request.build_absolute_uri(case.get_absolute_url()),
     }
 
@@ -202,10 +205,18 @@ def _letter_text(letter):
     return "\n\n".join(part for part in (letter.text, letter.signature) if part)
 
 
+def _file_size(attachment):
+    try:
+        return attachment.attachment.size
+    except OSError:  # the file is missing on the disk
+        return None
+
+
 def _attachment_dict(request, attachment):
     return {
         "id": attachment.pk,
         "filename": attachment.filename,
+        "size": _file_size(attachment),
         "has_text": bool(attachment.text_length),
         "download_url": request.build_absolute_uri(attachment.get_absolute_url()),
     }
@@ -362,7 +373,9 @@ def list_cases(request, query, status, limit, offset):
 def get_case(request, case_id, limit, offset):
     """
     Read one case: its letters and events, newest first. Long letters are cut
-    and marked as truncated; read the rest with get_letter.
+    and marked as truncated; read the rest with get_letter. Read an attachment
+    with get_attachment_text if has_text is true, else use get_attachment_link.
+    court_cases has only the numbers given by the user, not by the team.
     """
     case = _get_case(request.user, case_id)
     records = (
@@ -395,6 +408,19 @@ def get_case(request, case_id, limit, offset):
     return {
         **_case_dict(request, case),
         "can_add_letters": request.user.has_perm("cases.can_add_record", case),
+        # The website shows court cases only to the team, so leave out theirs.
+        "court_cases": [
+            {
+                "id": court_case.pk,
+                "signature": court_case.signature,
+                "court": court_case.court and court_case.court.name,
+            }
+            for court_case in CourtCase.objects.filter(
+                case=case, created_by=request.user
+            )
+            .select_related("court")
+            .order_by("pk")
+        ],
         "total_records": records.count(),
         "records": items,
     }
@@ -493,7 +519,8 @@ def get_attachment_link(request, attachment_id):
 def list_events(request, case_id, include_past, limit, offset):
     """
     List events, such as deadlines and court sessions, that the team shared with
-    the user, in one case or in all of them.
+    the user, in one case or in all of them. The earliest date comes first, so
+    with include_past the oldest events come before the nearest deadlines.
     """
     records = Record.objects.for_user(request.user).filter(event__isnull=False)
     if case_id is not None:
@@ -550,8 +577,9 @@ def list_courts(request, query, limit, offset):
 def create_upload_link(request, filename):
     """
     Get a one-time link to upload a file of up to 50 MB from the user's disk, then
-    pass its upload_id to create_case or add_letter. Nothing is sent to the team
-    before that. Send the raw file with PUT, for example: curl -T file URL
+    pass its upload_id to create_case or add_letter within 2 hours. Nothing is
+    sent to the team before that. The link works for 15 minutes. Send the raw file
+    with PUT and any Content-Type, for example: curl -T file URL
     """
     try:
         name = files.clean_filename(filename)
@@ -646,6 +674,7 @@ def add_letter(request, case_id, text, subject, attachments, upload_ids):
     Send a letter to the legal team in an existing case. This sends the text to
     real people and cannot be undone, so show the exact text and file names to
     the user and call this only after they agree. A closed case is opened again.
+    If can_add_letters in get_case is false, the user may only read the case.
     """
     user = request.user
     case = _get_case_to_write(user, case_id)
@@ -687,16 +716,24 @@ def add_letter(request, case_id, text, subject, attachments, upload_ids):
             "maxLength": 50,
             "description": "Court case number, for example II SAB/Wa 12/26.",
         },
-        "court_id": _id("Court id from list_courts."),
+        "court_id": _id(
+            "Court id from list_courts. Optional: leave it out if the court is "
+            "not on the list."
+        ),
     },
     required=["case_id", "signature"],
 )
 def add_court_case(request, case_id, signature, court_id):
     """
     Give the legal team the number of a court case connected with the user's
-    case. Call this only after the user confirms the number.
+    case. Call this only after the user confirms the number. The numbers the user
+    has already given are in court_cases of get_case.
     """
     case = _get_case_to_write(request.user, case_id)
+    if CourtCase.objects.filter(
+        case=case, created_by=request.user, signature=signature, court=court_id
+    ).exists():
+        return {"case_id": case.pk, "signature": signature, "already_added": True}
     form = CourtCaseForm(
         {"signature": signature, "court": court_id}, user=request.user, case=case
     )
@@ -704,4 +741,8 @@ def add_court_case(request, case_id, signature, court_id):
         raise _form_error(form)
     with transaction.atomic():
         form.save()
-    return {"case_id": case.pk, "signature": form.instance.signature}
+    return {
+        "case_id": case.pk,
+        "signature": form.instance.signature,
+        "already_added": False,
+    }

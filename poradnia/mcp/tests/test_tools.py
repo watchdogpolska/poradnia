@@ -300,6 +300,30 @@ class WriteToolsTestCase(McpTestCase):
             "add_court_case", case_id=self.case.pk, signature="x", court_id=99999999
         )
 
+    def test_court_cases_of_the_user(self):
+        CourtCase.objects.create(
+            case=self.case, created_by=StaffFactory(), signature="I SA/Wa 1/26"
+        )
+        for repeated in (False, True):
+            result = self.call(
+                "add_court_case", case_id=self.case.pk, signature="II SAB/Wa 12/26"
+            )
+            self.assertEqual(result["already_added"], repeated)
+        (court_case,) = self.call("get_case", case_id=self.case.pk)["court_cases"]
+        self.assertEqual(court_case["signature"], "II SAB/Wa 12/26")
+        self.assertIsNone(court_case["court"])
+
+    def test_dates_of_the_last_letters(self):
+        self.call("add_letter", case_id=self.case.pk, text="Pytanie")
+        (case,) = self.call("list_cases")["cases"]
+        self.assertIsNotNone(case["last_letter_from_client_on"])
+        self.assertIsNone(case["last_letter_from_team_on"])
+        LetterFactory(case=self.case, created_by=StaffFactory(), status="done")
+        (case,) = self.call("list_cases")["cases"]
+        self.assertGreaterEqual(
+            case["last_letter_from_team_on"], case["last_letter_from_client_on"]
+        )
+
     @override_settings(
         ACCOUNT_RATE_LIMITS={"mcp_request": "99/m/key", "mcp_write": "1/h/key"}
     )

@@ -200,6 +200,15 @@ class DownloadTestCase(FilesTestCase):
             attachment=ContentFile(b"oryginal", name="skan.pdf"),
         )
 
+    def test_size(self):
+        def size():
+            result = self.call("get_letter", letter_id=self.attachment.letter_id)
+            return result["attachments"][0]["size"]
+
+        self.assertEqual(size(), len(b"oryginal"))
+        self.attachment.attachment.storage.delete(self.attachment.attachment.name)
+        self.assertIsNone(size())
+
     def get(self, url):
         return self.client_class().get(urlsplit(url).path)
 
