@@ -288,6 +288,26 @@ class ProtocolTestCase(McpTestCase):
         self.assertNotIn("tajn", output.lower())
         self.assertNotIn("secret-token", output)
 
+    @override_settings(
+        ACCOUNT_RATE_LIMITS={"mcp_request": "99/m/key", "mcp_write": "2/h/key"}
+    )
+    def test_log_has_the_kind_of_refusal(self):
+        foreign = CaseFactory()
+        own = CaseFactory(client=self.user)
+        for outcome, case_id, arguments in (
+            ("invalid", None, {"case_id": "tajne", "text": "x"}),
+            ("denied", foreign.pk, {"case_id": foreign.pk, "text": "x"}),
+            ("refused", own.pk, {"case_id": own.pk, "text": "x", "upload_ids": [1]}),
+            ("limited", own.pk, {"case_id": own.pk, "text": "x"}),
+        ):
+            with (
+                self.subTest(outcome),
+                self.assertLogs("poradnia.mcp", "INFO") as logs,
+            ):
+                self.call_error("add_letter", **arguments)
+            self.assertIn(f"case={case_id} outcome={outcome}", logs.output[0])
+            self.assertNotIn("tajne", logs.output[0])
+
     def test_polish_characters_are_readable(self):
         CaseFactory(client=self.user, name="Zażółć")
         self.assertIn(

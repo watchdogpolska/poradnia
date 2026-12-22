@@ -52,7 +52,14 @@ Zasady dostępu
 * Token dostępu działa godzinę, token odświeżania 30 dni od ostatniego użycia. Zmiana hasła, zablokowanie konta i odłączenie aplikacji kończą dostęp od razu.
 * Użytkownik widzi i odłącza aplikacje na stronie „Połączone aplikacje” w profilu.
 * Limity ``mcp_request``, ``mcp_write`` i ``mcp_upload`` są w ``ACCOUNT_RATE_LIMITS``.
-* Log ``poradnia.mcp`` zawiera narzędzie, numer użytkownika, aplikację i numer sprawy, bez treści.
+* Log ``poradnia.mcp`` zawiera narzędzie, numer użytkownika, aplikację, numer sprawy i wynik, bez treści. Wynik to:
+
+  * ``ok`` - wykonane,
+  * ``invalid`` - złe parametry,
+  * ``denied`` - brak takiej sprawy, listu lub pliku albo brak dostępu,
+  * ``limited`` - przekroczony limit,
+  * ``refused`` - inna odmowa, na przykład błędny załącznik lub plik bez odczytanego tekstu,
+  * ``failed`` - błąd serwera.
 
 Włączenie
 ---------

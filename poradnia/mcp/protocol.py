@@ -17,7 +17,7 @@ from http import HTTPStatus
 
 from poradnia.mcp.files import MAX_INLINE_TOTAL
 from poradnia.mcp.schema import ArgumentError, clean_arguments
-from poradnia.mcp.tools import TOOLS, ToolError
+from poradnia.mcp.tools import TOOLS, LimitError, ToolError
 
 logger = logging.getLogger(__name__)
 
@@ -195,14 +195,18 @@ def _call_tool(request, params, granted_scopes, consume_rate):
     if not isinstance(arguments, dict):
         raise RPCError(INVALID_PARAMS, "Arguments must be an object.")
     outcome = "ok"
+    cleaned = {}
     try:
         cleaned = clean_arguments(arguments, tool.schema)
         if tool.rate and not consume_rate(tool.rate):
-            raise ToolError("The hourly limit was reached. Try again later.")
+            raise LimitError("The hourly limit was reached. Try again later.")
         result = tool.handler(request, **cleaned)
         return _tool_result(json.dumps(result, ensure_ascii=False))
-    except (ArgumentError, ToolError) as error:
-        outcome = "refused"
+    except ArgumentError as error:
+        outcome = "invalid"
+        return _tool_result(str(error), is_error=True)
+    except ToolError as error:
+        outcome = error.outcome
         return _tool_result(str(error), is_error=True)
     except Exception:
         outcome = "failed"
@@ -214,7 +218,7 @@ def _call_tool(request, params, granted_scopes, consume_rate):
             name,
             request.user.pk,
             request.mcp_token.client_id,
-            arguments.get("case_id") if outcome == "ok" else None,
+            cleaned.get("case_id"),
             outcome,
         )
 

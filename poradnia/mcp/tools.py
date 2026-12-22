@@ -42,6 +42,16 @@ TOOLS = {}
 class ToolError(Exception):
     """A problem the assistant can explain to the user or correct."""
 
+    outcome = "refused"
+
+
+class AccessError(ToolError):
+    outcome = "denied"
+
+
+class LimitError(ToolError):
+    outcome = "limited"
+
 
 @dataclass(frozen=True)
 class Tool:
@@ -171,7 +181,7 @@ def _date(value):
 def _get_case(user, case_id):
     case = Case.objects.for_user(user).filter(pk=case_id).first()
     if case is None:
-        raise ToolError("There is no such case, or the user has no access to it.")
+        raise AccessError("There is no such case, or the user has no access to it.")
     return case
 
 
@@ -180,7 +190,7 @@ def _get_case_to_write(user, case_id):
     try:
         case.perm_check(user, "can_add_record")
     except PermissionDenied:
-        raise ToolError("The user can read this case but may not add to it.")
+        raise AccessError("The user can read this case but may not add to it.")
     return case
 
 
@@ -442,7 +452,7 @@ def get_letter(request, letter_id, offset):
         .first()
     )
     if letter is None:
-        raise ToolError("There is no such letter, or the user has no access to it.")
+        raise AccessError("There is no such letter, or the user has no access to it.")
     return {
         **_letter_dict(request, letter),
         "case_id": letter.case_id,
@@ -465,7 +475,9 @@ def get_attachment_text(request, attachment_id, offset):
         Attachment.objects.for_user(request.user).filter(pk=attachment_id).first()
     )
     if attachment is None:
-        raise ToolError("There is no such attachment, or the user has no access to it.")
+        raise AccessError(
+            "There is no such attachment, or the user has no access to it."
+        )
     if not attachment.text_content:
         raise ToolError(
             "No text was extracted from this file. Get the original with "
@@ -493,7 +505,9 @@ def get_attachment_link(request, attachment_id):
         Attachment.objects.for_user(request.user).filter(pk=attachment_id).first()
     )
     if attachment is None:
-        raise ToolError("There is no such attachment, or the user has no access to it.")
+        raise AccessError(
+            "There is no such attachment, or the user has no access to it."
+        )
     return {
         "id": attachment.pk,
         "filename": attachment.filename,
