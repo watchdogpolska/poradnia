@@ -219,6 +219,19 @@ class WriteToolsTestCase(McpTestCase):
         self.case.refresh_from_db()
         self.assertFalse(self.case.handled)
 
+    def test_case_is_reported_without_the_broker(self):
+        with (
+            mock.patch(
+                "poradnia.cases.tasks.process_new_case_pipeline_task.delay",
+                side_effect=OSError,
+            ),
+            self.assertLogs("django.test", "ERROR"),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            result = self.call("create_case", subject="Gmina X", text="Opis")
+        self.assertFalse(result["already_reported"])
+        self.assertIn([self.user.email], [message.to for message in mail.outbox])
+
     @override_settings(RICH_TEXT_ENABLED=True)
     def test_case_formatting(self):
         text = "**Ważne**\n\n- raz\n- dwa"
@@ -296,9 +309,10 @@ class WriteToolsTestCase(McpTestCase):
         self.assertEqual(court_case.case, self.case)
         self.assertEqual(court_case.court, court)
         self.assertEqual(court_case.created_by, self.user)
-        self.call_error(
+        error = self.call_error(
             "add_court_case", case_id=self.case.pk, signature="x", court_id=99999999
         )
+        self.assertIn("'court_id': Select a valid choice.", error)
 
     def test_court_cases_of_the_user(self):
         CourtCase.objects.create(

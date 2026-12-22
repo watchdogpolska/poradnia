@@ -12,10 +12,12 @@ import os
 from datetime import timedelta
 
 from django.core import signing
+from django.core.exceptions import SuspiciousFileOperation
 from django.core.files.base import ContentFile, File
 from django.core.files.temp import NamedTemporaryFile
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import get_valid_filename
 
 from poradnia.letters.models import Attachment
 from poradnia.mcp.models import PendingUpload
@@ -41,10 +43,14 @@ class FileTooLargeError(FileError):
 
 
 def clean_filename(name):
+    """The name as the storage and the letter will have it."""
     name = os.path.basename(name.replace("\\", "/")).strip()
-    if name in ("", ".", "..") or not name.isprintable():
+    if not name.isprintable():
         raise FileError("The file name is not valid.")
-    return name
+    try:
+        return get_valid_filename(name)[-75:]
+    except SuspiciousFileOperation:
+        raise FileError("The file name is not valid.")
 
 
 def decode_inline(items):

@@ -146,6 +146,27 @@ class UploadTestCase(FilesTestCase):
         self.assertTrue(repeated["already_sent"])
         self.assertEqual(self.case.letter_set.count(), 1)
 
+    def test_used_file_with_another_text(self):
+        link, _response = self.upload()
+        ids = [link["upload_id"]]
+        self.call("add_letter", case_id=self.case.pk, text="Raz", upload_ids=ids)
+        fresh = self.upload()[0]["upload_id"]
+        for upload_ids in (ids, [*ids, fresh]):
+            error = self.call_error(
+                "add_letter", case_id=self.case.pk, text="Dwa", upload_ids=upload_ids
+            )
+            self.assertIn("Nothing was sent", error)
+        self.call_error("create_case", subject="Gmina", text="Raz", upload_ids=ids)
+        self.assertEqual(Letter.objects.count(), 1)
+
+    def test_final_name_is_returned(self):
+        link, _response = self.upload(filename="za\u0142\u0105cznik 1 \U0001f600.txt")
+        result = self.call(
+            "add_letter", case_id=self.case.pk, text="x", upload_ids=[link["upload_id"]]
+        )
+        attachment = Attachment.objects.get(letter=result["letter_id"])
+        self.assertEqual(attachment.filename, link["filename"])
+
     def test_path_is_not_kept(self):
         for name in ("../../etc/passwd", "C:\\tajne\\passwd"):
             link = self.call("create_upload_link", filename=name)

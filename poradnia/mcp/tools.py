@@ -15,7 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Prefetch
 from django.db.models.functions import Length
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.datastructures import MultiValueDict
 
 from poradnia.cases.models import Case
@@ -278,13 +278,23 @@ def _attachments():
     )
 
 
+# Form fields that have another name in the arguments of the tools.
+ARGUMENT_NAMES = {"court": "court_id", "html": "text", "name": "subject"}
+
+
 def _form_error(form):
-    return ToolError(
-        " ".join(
-            f"{field}: {' '.join(errors)}" if field != "__all__" else " ".join(errors)
-            for field, errors in form.errors.items()
+    # The forms speak the user's language, the other errors here are in English.
+    with translation.override("en"):
+        return ToolError(
+            " ".join(
+                (
+                    " ".join(errors)
+                    if field == "__all__"
+                    else f"'{ARGUMENT_NAMES.get(field, field)}': {' '.join(errors)}"
+                )
+                for field, errors in form.errors.items()
+            )
         )
-    )
 
 
 def _markdown_to_html(text):
@@ -300,11 +310,20 @@ def _markdown_to_html(text):
 
 def _find_duplicate(user, inline, uploads, **lookup):
     """The letter that an earlier, identical call has already sent."""
-    if any(upload.letter_id for upload in uploads):
+    used = [upload for upload in uploads if upload.letter_id]
+    if used:
+        # The same files with another text are a mistake, not a repeated call.
         letters = {upload.letter_id for upload in uploads}
-        if len(letters) > 1:
-            raise ToolError("Some of these files were already sent in a letter.")
-        return Letter.objects.select_related("case").get(pk=letters.pop())
+        letter = Letter.objects.filter(
+            created_by=user, pk__in=letters - {None}, **lookup
+        ).first()
+        if len(letters) == 1 and letter:
+            return letter
+        numbers = ", ".join(str(upload.pk) for upload in used)
+        raise ToolError(
+            f"Nothing was sent: files {numbers} were already sent in another "
+            "letter. Use create_upload_link to upload them again."
+        )
     if uploads:
         return None
     letters = Letter.objects.filter(
@@ -385,7 +404,8 @@ def get_case(request, case_id, limit, offset):
     Read one case: its letters and events, the most recently added first. An
     event is placed by when it was added, not by its date. Long letters are cut
     and marked as truncated; read the rest with get_letter. Read an attachment
-    with get_attachment_text if has_text is true, else use get_attachment_link.
+    with get_attachment_text if has_text is true, else use get_attachment_link: the
+    text is extracted some time after sending and not from every file.
     court_cases has only the numbers given by the user, not by the team.
     """
     case = _get_case(request.user, case_id)
