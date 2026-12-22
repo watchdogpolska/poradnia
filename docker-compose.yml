@@ -51,6 +51,7 @@ x-django-env: &django-env
   N8N_SIMILAR_CASES_INDEX_WEBHOOK_TOKEN: ${N8N_SIMILAR_CASES_INDEX_WEBHOOK_TOKEN:-}
   SIMILAR_CASES_INDEX_ENABLED: ${SIMILAR_CASES_INDEX_ENABLED:-False}
   MCP_ENABLED: ${MCP_ENABLED:-False}
+  MCP_CLIENT_HOSTS: ${MCP_CLIENT_HOSTS:-claude.ai}
 
 x-django-service: &django-service
   build:
