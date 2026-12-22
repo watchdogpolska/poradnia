@@ -5,17 +5,18 @@ Every tool goes through the querysets, permission checks and forms of the
 website. A tool must not show or allow more than the matching page does.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import timedelta
 
 import html2text
+import mistune
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Prefetch
 from django.db.models.functions import Length
 from django.utils import timezone
 from django.utils.datastructures import MultiValueDict
-from django.utils.html import linebreaks
 
 from poradnia.cases.models import Case
 from poradnia.judgements.models import Court
@@ -122,6 +123,11 @@ TEXT_OFFSET = {
     "description": "Character to start from; use next_offset of the previous part.",
 }
 CASE_ID = _id("Case number.")
+BLOCK_END_RE = re.compile(r"(</(?:p|h[1-6]|ul|ol|blockquote|table)>)\n")
+MARKDOWN_HINT = (
+    "Headings, bold, italics, lists, quotes and links are shown formatted. "
+    "Leave an empty line between paragraphs."
+)
 FILES = {
     "attachments": {
         "type": "array",
@@ -253,6 +259,17 @@ def _form_error(form):
             for field, errors in form.errors.items()
         )
     )
+
+
+def _markdown_to_html(text):
+    """
+    The website has an editor for letters that saves HTML. HTML in the text is
+    escaped here, and a single line break is kept as in the editor.
+    """
+    html = mistune.create_markdown(hard_wrap=True, plugins=["table"])(text)
+    # The letter also keeps a plain text copy made by dropping the tags, so the
+    # empty lines between blocks have to be in the source.
+    return BLOCK_END_RE.sub(r"\1\n\n", html).strip()
 
 
 def _find_duplicate(user, inline, uploads, **lookup):
@@ -549,13 +566,16 @@ def create_upload_link(request, filename):
             "type": "string",
             "minLength": 1,
             "maxLength": NAME_MAX_LENGTH,
-            "description": "Name of the institution and two or three words.",
+            "description": (
+                "Title of the case, shown in the case list and in e-mails. Name "
+                "of the institution and two or three words, no formatting."
+            ),
         },
         "text": {
             "type": "string",
             "minLength": 1,
             "maxLength": MAX_LETTER_LENGTH,
-            "description": "Description of the case, as plain text.",
+            "description": "Description of the case, in Markdown. " + MARKDOWN_HINT,
         },
         **FILES,
     },
@@ -601,7 +621,7 @@ def create_case(request, subject, text, attachments, upload_ids):
             "type": "string",
             "minLength": 1,
             "maxLength": MAX_LETTER_LENGTH,
-            "description": "The letter, as plain text.",
+            "description": "The letter, in Markdown. " + MARKDOWN_HINT,
         },
         "subject": {
             "type": "string",
@@ -620,9 +640,7 @@ def add_letter(request, case_id, text, subject, attachments, upload_ids):
     """
     user = request.user
     case = _get_case_to_write(user, case_id)
-    # The letter also keeps a plain text copy made by dropping the tags, so the
-    # line breaks have to stay in the source.
-    html = linebreaks(text, autoescape=True).replace("<br>", "<br>\n")
+    html = _markdown_to_html(text)
     form_files = MultiValueDict()
     form = AddLetterForm(
         {"name": subject or f"Odp: {case}", "html": html},

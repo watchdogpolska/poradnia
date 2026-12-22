@@ -208,6 +208,38 @@ class WriteToolsTestCase(McpTestCase):
         self.case.refresh_from_db()
         self.assertFalse(self.case.handled)
 
+    @override_settings(RICH_TEXT_ENABLED=True)
+    def test_case_formatting(self):
+        text = "**Ważne**\n\n- raz\n- dwa"
+        with mock.patch("poradnia.cases.tasks.process_new_case_pipeline_task.delay"):
+            result = self.call("create_case", subject="Gmina X", text=text)
+        letter = Letter.objects.get(case_id=result["id"])
+        self.assertEqual(letter.text, text)
+        shown = str(letter.render_as_html())
+        self.assertIn("<strong>Ważne</strong>", shown)
+        self.assertIn("<li>raz</li>", shown)
+
+    def test_letter_formatting(self):
+        text = (
+            "## Wniosek\n\n**Ważne** i [link](https://example.com)\n\n"
+            "- raz\n- dwa\n\n[zły](javascript:alert(1))<script>alert(1)</script>"
+        )
+        result = self.call("add_letter", case_id=self.case.pk, text=text)
+        letter = Letter.objects.get(pk=result["letter_id"])
+        for part in (
+            "<h2>Wniosek</h2>",
+            "<strong>Ważne</strong>",
+            '<a href="https://example.com">link</a>',
+            "<li>raz</li>",
+        ):
+            self.assertIn(part, letter.html)
+        self.assertNotIn("<script", letter.html)
+        self.assertNotIn('href="javascript', letter.html)
+        self.assertTrue(letter.text.startswith("Wniosek\n\nWażne i link\n\n"))
+        read = self.call("get_letter", letter_id=letter.pk)["text"]
+        for part in ("## Wniosek", "**Ważne**", "[link](https://example.com)"):
+            self.assertIn(part, read)
+
     def test_add_letter_notifies_the_team(self):
         staff = StaffFactory()
         assign_perm("can_view", staff, self.case)

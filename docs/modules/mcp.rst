@@ -29,6 +29,11 @@ Narzędzia korzystają z tych samych zapytań, uprawnień i formularzy co strona
 
 Przez asystenta nie da się zmienić danych konta, hasła, 2FA ani uprawnień w sprawie.
 
+Formatowanie
+------------
+
+``create_case`` i ``add_letter`` przyjmują tekst w Markdownie. Lista, pogrubienie, nagłówek czy link w liście wyglądają tak jak po użyciu edytora na stronie. Znaczniki HTML wpisane w tekście są pokazywane jako zwykły tekst. Opis nowej sprawy jest formatowany tak jak w formularzu, czyli tylko przy włączonym ``DJANGO_RICH_TEXT_ENABLED``.
+
 Pliki
 -----
 
