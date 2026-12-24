@@ -113,6 +113,13 @@ class Letter(AbstractRecord):
         verbose_name = _("Letter")
         verbose_name_plural = _("Letters")
         ordering = ["-created_on", "-pk"]
+        indexes = [
+            models.Index(fields=["created_on", "id"], name="letter_created_on_idx"),
+            models.Index(
+                fields=["created_by_is_staff", "created_on"],
+                name="letter_staff_created_on_idx",
+            ),
+        ]
 
     def __str__(self):
         return self.name

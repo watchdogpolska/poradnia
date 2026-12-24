@@ -510,6 +510,10 @@ class Case(models.Model):
 
     class Meta:
         ordering = ["last_send"]
+        indexes = [
+            models.Index(fields=["last_action", "id"], name="case_last_action_idx"),
+            models.Index(fields=["last_send", "id"], name="case_last_send_idx"),
+        ]
         verbose_name = _("Case")
         verbose_name_plural = _("Cases")
         permissions = (
