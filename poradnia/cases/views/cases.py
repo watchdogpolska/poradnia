@@ -32,7 +32,7 @@ from poradnia.cases.models import Case, PermissionGroup
 from poradnia.events.forms import EventForm
 from poradnia.judgements.views import CourtCaseForm
 from poradnia.letters.forms import AddLetterForm, AttachmentsFieldForm
-from poradnia.letters.models import Attachment
+from poradnia.letters.models import Attachment, Letter
 from poradnia.records.models import Record
 from poradnia.users.views import PermissionMixin
 from poradnia.utils.guardian_helpers import RaisePermissionRequiredMixin
@@ -202,6 +202,9 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
     ]
     length_menu = [[200, 20, 50, 100], [200, 20, 50, 100]]
     search_values_separator = "|"
+    # The rows show more fields than the columns name, e.g. advice.visible.
+    # Loading only the named ones means another query for every row.
+    disable_queryset_optimization_only = True
 
     column_defs = [
         {
@@ -275,6 +278,10 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
         },
     ]
 
+    def prepare_results(self, request, qs):
+        self.letter_counts = Letter.objects.for_user(request.user).count_by_case(qs)
+        return super().prepare_results(request, qs)
+
     def customize_row(self, row, obj):
         row["name"] = obj.render_case_link(self.request.user)
         # row["name"] = obj.render_case_link_formatted(self.request.user)
@@ -291,9 +298,7 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
             row["advice_subject"] = obj.advice.render_advice_link()
         except Case.advice.RelatedObjectDoesNotExist:
             row["advice_subject"] = ""
-        row["letter_count_for_user"] = obj.letter_set.for_user(
-            self.request.user
-        ).count()
+        row["letter_count_for_user"] = self.letter_counts.get(obj.pk, 0)
         return
 
     def get_initial_queryset(self, request=None):
