@@ -69,7 +69,6 @@ const config = {
       path.npm + "/moment/moment.js",
       path.npm + "/moment/locale/pl.js",
       path.npm + "/pikaday-time/pikaday.js",
-      path.npm + "/patternomaly/dist/patternomaly.js",
       path.assets + "/js/*.js",
       // wcag.js is bundled separately (see wcagScript below) so that
       // style.css/.min.css + script.js/.min.js stay byte-identical whether
