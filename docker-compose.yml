@@ -123,7 +123,7 @@ services:
       - poradnia-app-network
 
   rabbitmq:
-    image: rabbitmq:3.13.7-management-alpine
+    image: rabbitmq:4.2.9-management-alpine
     environment:
       RABBITMQ_DEFAULT_VHOST: poradnia_dev
       RABBITMQ_DEFAULT_USER: poradnia
