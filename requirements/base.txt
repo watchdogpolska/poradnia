@@ -55,8 +55,8 @@ django-mptt==0.22.0
 mistune==3.4.0
 django-rosetta==0.10.4
 
-# Additional sanitizer until a completely safe markdown package is found.
-bleach[css]==6.4.0
+# Sanitizer of the HTML in letters (bleach is no longer maintained).
+nh3==0.3.8
 
 # Celery and background task processing
 celery[rabbitmq]==5.6.3
