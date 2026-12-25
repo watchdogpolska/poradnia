@@ -6,11 +6,12 @@ from django.utils import timezone
 
 from poradnia.cases.factories import CaseFactory
 from poradnia.users.factories import UserFactory
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 OLD_DATE = timezone.make_aware(timezone.datetime(2000, 1, 1))
 
 
-class SendOldCasesReminderCommandTestCase(TestCase):
+class SendOldCasesReminderCommandTestCase(SendMailImmediatelyMixin, TestCase):
     def _run(self):
         stdout = StringIO()
         management.call_command("send_old_cases_reminder", stdout=stdout)

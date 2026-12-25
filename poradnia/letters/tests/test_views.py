@@ -20,7 +20,7 @@ from poradnia.letters.models import Letter
 from poradnia.letters.settings import LETTER_RECEIVE_SECRET
 from poradnia.letters.views.cbv import LetterAjaxDatatableView
 from poradnia.users.factories import UserFactory
-from poradnia.utils.tests.mixins import AssertSendMailMixin
+from poradnia.utils.tests.mixins import AssertSendMailMixin, SendMailImmediatelyMixin
 
 from .compat import refresh_from_db
 
@@ -596,7 +596,7 @@ class DownloadAttachmentViewTestCase(TestCase):
         self.assertEqual(resp.status_code, 302)
 
 
-class ReceiveEmailTestCase(TestCase):
+class ReceiveEmailTestCase(SendMailImmediatelyMixin, TestCase):
     def get_eml_content(self):
         test_eml_file_path = os.path.join(os.path.dirname(__file__), "test.eml")
         with open(test_eml_file_path, "rb") as eml_file:

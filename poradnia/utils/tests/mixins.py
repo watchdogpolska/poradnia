@@ -1,10 +1,33 @@
+from unittest.mock import patch
+
 from django.core import mail
 from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse
 from guardian.shortcuts import assign_perm
 
 
-class AssertSendMailMixin:
+def _send_now(message, fail_silently=False):
+    return message.send(fail_silently=fail_silently)
+
+
+class SendMailImmediatelyMixin:
+    """
+    Put messages in mail.outbox at once.
+
+    TestCase never commits its transaction, so send_after_commit() would keep
+    them forever. Its own tests use TransactionTestCase.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        for module in ("template_mail", "tasty_feedback"):
+            cls.enterClassContext(
+                patch(f"poradnia.{module}.utils.send_after_commit", _send_now)
+            )
+
+
+class AssertSendMailMixin(SendMailImmediatelyMixin):
     @staticmethod
     def _templates_used(email):
         return [
@@ -41,7 +64,8 @@ class AdminTestCaseMixin:
     change_viewname = None
     delete_viewname = None
     history_viewname = None
-    QUERY_LIMIT = 30
+    # The transaction of the request takes two queries of it.
+    QUERY_LIMIT = 32
 
     def get_changelist_viewname(self):
         if self.changelist_viewname is None and self.model is None:

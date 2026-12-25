@@ -1,0 +1,88 @@
+import json
+from unittest.mock import patch
+
+from django.conf import settings
+from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test import TransactionTestCase, override_settings
+from django.urls import reverse
+
+from poradnia.cases.models import Case
+from poradnia.letters.models import Letter
+from poradnia.letters.settings import LETTER_RECEIVE_SECRET
+from poradnia.letters.views.cbv import ReceiveEmailView
+from poradnia.users.factories import StaffFactory
+from poradnia.users.models import User
+
+SEND = "django.core.mail.message.EmailMultiAlternatives.send"
+
+
+@override_settings(NOTIFY_AUTHOR=False)
+@patch.object(Letter, "enqueue_new_case_pipeline")
+class ReceiveEmailTransactionTestCase(TransactionTestCase):
+    """TransactionTestCase, as TestCase never commits a transaction."""
+
+    def setUp(self):
+        for _ in range(2):
+            StaffFactory(notify_new_case=True, notify_unassigned_letter=True)
+        self.client.raise_request_exception = False
+
+    def _post(self):
+        address = f"user-b@{settings.PORADNIA_EMAIL_DOMAIN}"
+        manifest = {
+            "headers": {
+                "from": ["new-user@example.com"],
+                "subject": "Subject",
+                "to": [address],
+                "to+": [address],
+            },
+            "text": {"content": "Text", "quote": ""},
+        }
+        return self.client.post(
+            f"{reverse('letters:webhook')}?secret={LETTER_RECEIVE_SECRET}",
+            data={
+                "manifest": SimpleUploadedFile(
+                    "manifest.json", json.dumps(manifest).encode()
+                ),
+                "eml": SimpleUploadedFile(
+                    "a.eml", b"Subject: a\n\nText", content_type="message/rfc822"
+                ),
+            },
+        )
+
+    def test_success_saves_the_letter_and_sends_mail(self, pipeline):
+        self.assertEqual(self._post().status_code, 200)
+        self.assertEqual(Letter.objects.count(), 1)
+        self.assertGreater(len(mail.outbox), 1)
+
+    def test_error_undoes_everything_and_sends_nothing(self, pipeline):
+        with patch.object(
+            ReceiveEmailView, "enqueue_letter_processing", side_effect=RuntimeError
+        ):
+            self.assertEqual(self._post().status_code, 500)
+        self.assertFalse(Letter.objects.exists())
+        self.assertFalse(Case.objects.exists())
+        self.assertFalse(User.objects.filter(email="new-user@example.com").exists())
+        # Only the error report for the admins, which Django sends itself.
+        self.assertEqual([m for m in mail.outbox if "Template" in m.extra_headers], [])
+
+    def test_mail_is_sent_after_the_letter_is_saved(self, pipeline):
+        states = []
+
+        def send(message, fail_silently=False):
+            states.append(connection.in_atomic_block)
+
+        with patch(SEND, autospec=True, side_effect=send):
+            self._post()
+        self.assertTrue(states)
+        self.assertFalse(any(states))
+
+    def test_failed_mail_does_not_lose_the_letter_or_other_mail(self, pipeline):
+        with (
+            patch(SEND, side_effect=OSError("mail server is down")) as send,
+            self.assertLogs("django.db.backends.base", "ERROR"),
+        ):
+            self.assertEqual(self._post().status_code, 200)
+        self.assertGreater(send.call_count, 1)
+        self.assertEqual(Letter.objects.count(), 1)

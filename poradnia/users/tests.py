@@ -46,7 +46,7 @@ from poradnia.users.tokens import (
     account_activation_token,
 )
 from poradnia.users.views import UserAutocomplete
-from poradnia.utils.tests.mixins import AdminTestCaseMixin
+from poradnia.utils.tests.mixins import AdminTestCaseMixin, SendMailImmediatelyMixin
 
 from .factories import UserFactory
 
@@ -120,7 +120,7 @@ class GetAvatarUrlTestCase(TestCase):
         self.assertIn("s=100", url)
 
 
-class UserQuerySetTestCase(TestCase):
+class UserQuerySetTestCase(SendMailImmediatelyMixin, TestCase):
     def test_for_user_manager(self):
         UserFactory()
         u1 = UserFactory()
@@ -677,7 +677,7 @@ class AccountActivationTokenGeneratorTestCase(TestCase):
             self.assertFalse(account_activation_token.check_token(self.user, token))
 
 
-class AccountActivationResendViewTestCase(TestCase):
+class AccountActivationResendViewTestCase(SendMailImmediatelyMixin, TestCase):
     turnstile_data = {"turnstile": "valid-turnstile-response"}
 
     def setUp(self):
@@ -754,7 +754,7 @@ class AccountActivationResendViewTestCase(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
 
-class UserAdminResendActivationEmailActionTestCase(TestCase):
+class UserAdminResendActivationEmailActionTestCase(SendMailImmediatelyMixin, TestCase):
     def setUp(self):
         self.admin = StaffFactory(password="password", is_superuser=True)
         self.client.login(username=self.admin.username, password="password")
@@ -790,7 +790,7 @@ class UserAdminResendActivationEmailActionTestCase(TestCase):
         self.assertEqual(len(mail.outbox), 0)
 
 
-class AllauthAccountPagesTestCase(TestCase):
+class AllauthAccountPagesTestCase(SendMailImmediatelyMixin, TestCase):
     """Smoke-renders the project's overrides of allauth's account templates."""
 
     def setUp(self):
@@ -887,7 +887,7 @@ class AllauthAccountPagesTestCase(TestCase):
         )
 
 
-class AllauthPasswordResetFlowTestCase(TestCase):
+class AllauthPasswordResetFlowTestCase(SendMailImmediatelyMixin, TestCase):
     def setUp(self):
         cache.clear()  # allauth rate-limit counters live in the cache
         self.user = UserFactory()

@@ -12,6 +12,7 @@ from poradnia.letters.factories import AttachmentFactory, LetterFactory
 from poradnia.letters.management.commands._find_orphaned_files_base import (
     FindOrphanedFilesBaseCommand,
 )
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 from .test_utils import EML
 
@@ -126,7 +127,7 @@ class UpdateLettersFromEmlsCommandTestCase(TempMediaRootMixin, TestCase):
         self.assertEqual(without_eml.html, "old")
 
 
-class SendTestEmailToAdminsCommandTestCase(TestCase):
+class SendTestEmailToAdminsCommandTestCase(SendMailImmediatelyMixin, TestCase):
     @override_settings(ADMINS=[("Admin", "admin@example.com")])
     def test_sends_mail_to_admins(self):
         call_command("send_test_email_to_admins")

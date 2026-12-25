@@ -14,11 +14,12 @@ from poradnia.cases.tasks import (
     send_old_cases_reminder,
 )
 from poradnia.users.factories import UserFactory
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 OLD_DATE = timezone.make_aware(timezone.datetime(2000, 1, 1))
 
 
-class SendOldCasesReminderTaskTestCase(TestCase):
+class SendOldCasesReminderTaskTestCase(SendMailImmediatelyMixin, TestCase):
     def _run(self):
         return send_old_cases_reminder.apply().result
 

@@ -7,6 +7,7 @@ from django.utils import timezone
 from poradnia.cases.factories import CaseFactory, CaseUserObjectPermissionFactory
 from poradnia.events.factories import EventFactory
 from poradnia.users.factories import ProfileFactory, StaffFactory, UserFactory
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 try:
     from StringIO import StringIO
@@ -14,7 +15,7 @@ except ImportError:
     from io import StringIO
 
 
-class RemindersCommandsTestCase(TestCase):
+class RemindersCommandsTestCase(SendMailImmediatelyMixin, TestCase):
     def setUp(self):
         self.user = StaffFactory()
         # notify 3 days before event

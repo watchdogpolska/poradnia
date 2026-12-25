@@ -40,7 +40,11 @@ from poradnia.events.factories import EventFactory
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
 from poradnia.letters.models import Letter
 from poradnia.users.factories import UserFactory
-from poradnia.utils.tests.mixins import AdminTestCaseMixin, PermissionStatusMixin
+from poradnia.utils.tests.mixins import (
+    AdminTestCaseMixin,
+    PermissionStatusMixin,
+    SendMailImmediatelyMixin,
+)
 from poradnia.utils.ui_mode import UI_MODE_WCAG, _ui_mode_var
 
 
@@ -895,7 +899,7 @@ class CaseCloseViewTestCase(PermissionStatusMixin, TestCase):
         self.assertEqual(self.object.status, Case.STATUS.closed)
 
 
-class CaseReopenViewTestCase(TestCase):
+class CaseReopenViewTestCase(SendMailImmediatelyMixin, TestCase):
     def setUp(self):
         self.case = CaseFactory(status=Case.STATUS.closed)
         self.url = reverse("cases:reopen", args=[self.case.pk])

@@ -13,6 +13,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
@@ -392,6 +393,9 @@ class CaseMergeView(RaisePermissionRequiredMixin, UserFormKwargsMixin, UpdateVie
         return redirect(obj)
 
 
+# n8n can call back as soon as it gets the request, so the row it asks for
+# must be saved by then.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CaseSearchArticlesView(SingleObjectPermissionMixin, DetailView):
     model = Case
     permission_required = ["cases.can_change_case"]
@@ -425,6 +429,9 @@ class CaseSearchArticlesView(SingleObjectPermissionMixin, DetailView):
         return redirect(self.object)
 
 
+# n8n can call back as soon as it gets the request, so the row it asks for
+# must be saved by then.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CaseFindSimilarCasesView(SingleObjectPermissionMixin, DetailView):
     model = Case
     permission_required = ["cases.can_change_case"]
@@ -467,6 +474,9 @@ class CaseFindSimilarCasesView(SingleObjectPermissionMixin, DetailView):
         return redirect(self.object)
 
 
+# n8n can call back as soon as it gets the request, so the row it asks for
+# must be saved by then.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CaseRequestAiTagsView(SingleObjectPermissionMixin, DetailView):
     model = Case
     permission_required = ["cases.can_change_case"]
