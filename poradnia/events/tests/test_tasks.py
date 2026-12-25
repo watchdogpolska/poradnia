@@ -8,9 +8,10 @@ from poradnia.cases.factories import CaseFactory, CaseUserObjectPermissionFactor
 from poradnia.events.factories import EventFactory
 from poradnia.events.tasks import send_event_reminders
 from poradnia.users.factories import ProfileFactory, StaffFactory, UserFactory
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 
-class SendEventRemindersTaskTestCase(TestCase):
+class SendEventRemindersTaskTestCase(SendMailImmediatelyMixin, TestCase):
     def setUp(self):
         self.user = StaffFactory()
         ProfileFactory(user=self.user, event_reminder_time=3)

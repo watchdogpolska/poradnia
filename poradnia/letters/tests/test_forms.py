@@ -7,6 +7,7 @@ from django.test import TestCase
 from poradnia.cases.models import Case
 from poradnia.letters.forms import NewCaseForm
 from poradnia.users.factories import UserFactory
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 try:
     from django.contrib.auth import get_user_model
@@ -19,7 +20,7 @@ REGISTRATION_SUBJECT = "Rejestracja w Poradni Sieci Obywatelskiej - Watchdog Pol
 
 
 @patch("turnstile.fields.TurnstileField.validate", return_value=True)
-class AnonymousNewCaseFormMyTests(TestCase):
+class AnonymousNewCaseFormMyTests(SendMailImmediatelyMixin, TestCase):
     form_cls = NewCaseForm
     data = {
         "email_registration": "x123@wykop.pl",

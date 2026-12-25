@@ -5,6 +5,7 @@ from enum import Enum
 from django.conf import settings
 from django.core.mail import get_connection
 from django.core.mail.message import EmailMultiAlternatives
+from django.db import transaction
 from django.template import loader
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,23 @@ class MailTemplate:
         txt = loader.get_template(self.txt_path).render(context)
         html = loader.get_template(self.html_path).render(context)
         return (txt, html)
+
+
+def send_after_commit(mail, fail_silently=False):
+    """
+    Send the message once the current transaction is saved, or now if there is none.
+
+    A request that fails must not leave messages about data it did not save, and
+    a slow mail server must not keep rows locked. One failed message is logged
+    and does not stop the others, as the data is already saved.
+    """
+
+    def send():
+        return mail.send(fail_silently=fail_silently)
+
+    if not transaction.get_connection().in_atomic_block:
+        return send()
+    transaction.on_commit(send, robust=True)
 
 
 class TemplateMailManager:
@@ -174,4 +192,4 @@ class TemplateMailManager:
         )
         if html_message:
             mail.attach_alternative(html_message, "text/html")
-        return mail.send()
+        return send_after_commit(mail)

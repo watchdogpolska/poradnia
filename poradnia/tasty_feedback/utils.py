@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.mail.message import EmailMultiAlternatives
 from django.utils.module_loading import import_string
 
+from poradnia.template_mail.utils import send_after_commit
+
 
 def get_form(genre="submit"):
     return import_string(
@@ -44,4 +46,4 @@ def mail_managers_replyable(
     )
     if html_message:
         mail.attach_alternative(html_message, "text/html")
-    mail.send(fail_silently=fail_silently)
+    send_after_commit(mail, fail_silently=fail_silently)

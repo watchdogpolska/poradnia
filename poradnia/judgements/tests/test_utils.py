@@ -1,6 +1,7 @@
 import datetime
 
 from poradnia.judgements.tests.test_parsers import my_vcr
+from poradnia.utils.tests.mixins import SendMailImmediatelyMixin
 
 try:
     from StringIO import StringIO
@@ -26,7 +27,7 @@ from poradnia.judgements.utils import Manager
 from poradnia.users.factories import UserFactory
 
 
-class ManagerTestCase(TestCase):
+class ManagerTestCase(SendMailImmediatelyMixin, TestCase):
     def setUp(self):
         self.user = UserFactory(username=settings.JUDGEMENT_BOT_USERNAME)
         self.stdout = StringIO()
