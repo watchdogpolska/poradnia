@@ -688,6 +688,11 @@ CELERY_BROKER_CONNECTION_TIMEOUT = env.int(
 )
 CELERY_BROKER_HEARTBEAT = 30  # helps detect dead connections faster
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", "amqp://guest:guest@localhost:5672//")
+# RabbitMQ deprecates the default queues for remote control and events, which are
+# neither durable nor exclusive, and refuses them from version 4.3 on. Durable
+# ones still expire when unused.
+CELERY_CONTROL_QUEUE_DURABLE = True
+CELERY_EVENT_QUEUE_DURABLE = True
 CELERY_TIMEZONE = TIME_ZONE  # Use Django's timezone setting
 CELERY_ENABLE_UTC = USE_TZ  # Use Django's UTC setting
 
