@@ -10,9 +10,7 @@ from email.parser import BytesParser
 from html import unescape
 from html.parser import HTMLParser
 
-import bleach
-from bleach.css_sanitizer import CSSSanitizer
-from bleach.sanitizer import ALLOWED_PROTOCOLS
+import nh3
 from django.conf import settings
 from django.core.files.base import File
 from django.core.files.uploadedfile import InMemoryUploadedFile
@@ -20,18 +18,10 @@ from django.utils.timezone import now
 
 logger = logging.getLogger(__name__)
 
-css_sanitizer = CSSSanitizer(
-    allowed_css_properties=settings.BLEACH_ALLOWED_CSS_PROPERTIES
-)
+# Dropped together with their text, which would print raw CSS into the letter.
+UNRENDERED_ELEMENTS = {"style", "script", "title"}
 
-# bleach's strip=True drops the tag but keeps its text, which for these elements
-# would print raw CSS into the letter. Not a security control: bleach runs after.
-# The \Z branch makes an unclosed tag one match, keeping this linear.
-UNRENDERED_ELEMENT_RE = re.compile(
-    r"<(style|script|title)\b.*?(?:</\1\s*>|\Z)", re.IGNORECASE | re.DOTALL
-)
-
-# Same noise bleach removes before it reads a URI's scheme.
+# Noise to ignore when looking for a URI's scheme.
 URI_NOISE_RE = re.compile(r"[`\x00-\x20\x7f-\xa0�]+")
 # No SVG: it is the one image format that can carry script.
 DATA_IMAGE_RE = re.compile(r"data:image/(?:png|jpe?g|gif);base64,[a-z0-9+/=]*", re.I)
@@ -44,30 +34,35 @@ class HTMLFilter(HTMLParser):
         self.text += data
 
 
-def allow_html_attribute(tag, name, value):
-    if name == "style":
-        return True
-    if name not in settings.BLEACH_ALLOWED_ATTRIBUTES.get(tag, ()):
-        return False
+def filter_html_attribute(tag, name, value):
     if name not in ("href", "src"):
-        return True
-    # bleach's protocols apply to every tag, so "data" being allowed for pasted
+        return value
+    # The URL schemes apply to every tag, so "data" being allowed for pasted
     # images has to be narrowed back down here.
     uri = URI_NOISE_RE.sub("", "".join(unescape(value).split()))
     if "data:" not in uri.lower():
-        return True
-    return (tag, name) == ("img", "src") and bool(DATA_IMAGE_RE.fullmatch(uri))
+        return value
+    if (tag, name) == ("img", "src") and DATA_IMAGE_RE.fullmatch(uri):
+        return value
+    return None
+
+
+html_cleaner = nh3.Cleaner(
+    tags=settings.HTML_ALLOWED_TAGS,
+    clean_content_tags=UNRENDERED_ELEMENTS,
+    attributes={
+        "*": {"style"},
+        **{tag: set(names) for tag, names in settings.HTML_ALLOWED_ATTRIBUTES.items()},
+    },
+    attribute_filter=filter_html_attribute,
+    url_schemes={"http", "https", "mailto", "tel", "data"},
+    filter_style_properties=settings.HTML_ALLOWED_CSS_PROPERTIES,
+    link_rel=None,
+)
 
 
 def sanitize_html(html):
-    return bleach.clean(
-        UNRENDERED_ELEMENT_RE.sub("", html),
-        tags=settings.BLEACH_ALLOWED_TAGS,
-        attributes=allow_html_attribute,
-        protocols=ALLOWED_PROTOCOLS | {"data"},
-        css_sanitizer=css_sanitizer,
-        strip=True,
-    )
+    return html_cleaner.clean(html)
 
 
 def prefix_gen(

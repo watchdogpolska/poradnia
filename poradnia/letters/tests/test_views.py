@@ -5,7 +5,6 @@ import zipfile
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
-import bleach
 from django.conf import settings
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -645,18 +644,12 @@ class ReceiveEmailTestCase(TestCase):
             letter.attachment_set.all()[0].attachment.read().decode("utf-8")
         )
         html_content = letter.html
-        html_eml_part = (
-            "<html>\n<body>\n<p>Hello,</p>\n<p>This is an example email with "
-            "<b>HTML</b> content.</p>\n<p>Regards,<br/>Sender</p>\n</body>\n</html>"
-        )
-        html_eml_part_sanitized = bleach.clean(
-            html_eml_part,
-            tags=settings.BLEACH_ALLOWED_TAGS,
-            attributes=settings.BLEACH_ALLOWED_ATTRIBUTES,
-            strip=True,
+        expected_html = (
+            "<p>Hello,</p>\n<p>This is an example email with "
+            "<b>HTML</b> content.</p>\n<p>Regards,<br>Sender</p>"
         )
         self.assertEqual(eml_content, self.get_eml_content().decode("utf-8"))
-        self.assertEqual(html_content, html_eml_part_sanitized)
+        self.assertEqual(html_content.strip(), expected_html)
         self.assertEqual(attachment_content, "my-content")
 
     def test_reopen_case_free(self):
