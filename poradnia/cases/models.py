@@ -517,6 +517,8 @@ class Case(models.Model):
         indexes = [
             models.Index(fields=["last_action", "id"], name="case_last_action_idx"),
             models.Index(fields=["last_send", "id"], name="case_last_send_idx"),
+            # The dashboard's year tabs filter cases by created_on__year.
+            models.Index(fields=["created_on"], name="case_created_on_idx"),
         ]
         verbose_name = _("Case")
         verbose_name_plural = _("Cases")
