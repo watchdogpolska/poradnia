@@ -123,6 +123,7 @@ class DonatePopupTestCase(TestCase):
 
     main_popup_marker = 'id="popup-container"'
     alternative_popup_marker = 'id="alt-popup-container"'
+    script_marker = "js/donate_popup.js"
 
     def _home(self, mock_datetime, now, user=None):
         mock_datetime.now.return_value = now
@@ -134,6 +135,7 @@ class DonatePopupTestCase(TestCase):
         resp = self._home(mock_datetime, datetime(2026, 3, 15))
         self.assertContains(resp, self.main_popup_marker)
         self.assertNotContains(resp, self.alternative_popup_marker)
+        self.assertContains(resp, self.script_marker, count=1)
 
     def test_main_popup_on_last_campaign_day(self, mock_datetime):
         resp = self._home(mock_datetime, datetime(2026, 5, 2))
@@ -143,8 +145,10 @@ class DonatePopupTestCase(TestCase):
         resp = self._home(mock_datetime, datetime(2026, 5, 3))
         self.assertNotContains(resp, self.main_popup_marker)
         self.assertContains(resp, self.alternative_popup_marker)
+        self.assertContains(resp, self.script_marker, count=1)
 
     def test_staff_get_no_alternative_popup(self, mock_datetime):
         resp = self._home(mock_datetime, datetime(2026, 9, 1), user=StaffFactory())
+        self.assertNotContains(resp, self.script_marker)
         self.assertNotContains(resp, self.main_popup_marker)
         self.assertNotContains(resp, self.alternative_popup_marker)

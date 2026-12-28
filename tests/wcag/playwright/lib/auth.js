@@ -84,7 +84,7 @@ async function loginStorageState(role, mode = "normal") {
         `Login did not establish a session for role=${role} (bad credentials or form changed?)`,
       );
     }
-    // Suppress the "alternative donate popup" (poradnia/static/js/donate_popup_alternative.js)
+    // Suppress the "alternative donate popup" (poradnia/static/js/donate_popup.js)
     // the same way a returning visitor who already dismissed it would -- it's a
     // full-page overlay that intercepts clicks on everything underneath, which
     // would otherwise block every interaction capture for non-staff roles.
