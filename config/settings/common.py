@@ -599,7 +599,7 @@ NOTIFY_AUTHOR = env.bool("NOTIFY_AUTHOR", True)
 # The number of years after which cases will be listed to delete
 YEARS_TO_STORE_CASES = env.int("YEARS_TO_STORE_CASES", 6)
 
-BLEACH_ALLOWED_TAGS = {
+HTML_ALLOWED_TAGS = {
     "a",
     "abbr",
     "acronym",
@@ -640,7 +640,7 @@ BLEACH_ALLOWED_TAGS = {
     "td",
 }
 
-BLEACH_ALLOWED_ATTRIBUTES = ALLOWED_ATTRIBUTES = {
+HTML_ALLOWED_ATTRIBUTES = {
     "a": ["href", "title", "target", "rel"],
     "abbr": ["title"],
     "acronym": ["title"],
@@ -653,7 +653,7 @@ BLEACH_ALLOWED_ATTRIBUTES = ALLOWED_ATTRIBUTES = {
 # Inline styles TinyMCE writes into letters. Layout properties that can take an
 # element out of the letter's box (position, margin, transform, z-index...) and
 # anything loading a URL (background, background-image...) must stay out.
-BLEACH_ALLOWED_CSS_PROPERTIES = {
+HTML_ALLOWED_CSS_PROPERTIES = {
     "background-color",
     "border-collapse",
     "border-color",

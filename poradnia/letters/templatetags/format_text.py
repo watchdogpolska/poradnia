@@ -1,14 +1,18 @@
 import mistune
-from bleach.sanitizer import Cleaner
+import nh3
 from django import template
 from django.conf import settings
 from django.template.defaultfilters import linebreaks_filter, stringfilter
 from django.utils.safestring import mark_safe
 
 register = template.Library()
-cleaner = Cleaner(
-    tags=settings.BLEACH_ALLOWED_TAGS,
-    attributes=settings.BLEACH_ALLOWED_ATTRIBUTES,
+cleaner = nh3.Cleaner(
+    tags=settings.HTML_ALLOWED_TAGS,
+    attributes={
+        tag: set(names) for tag, names in settings.HTML_ALLOWED_ATTRIBUTES.items()
+    },
+    url_schemes={"http", "https", "mailto"},
+    link_rel=None,
 )
 
 
