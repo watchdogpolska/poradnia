@@ -16,7 +16,7 @@ sorl-thumbnail==13.5.0
 
 # For user registration, either via email or social
 # Well-built with regular release cycles!
-django-allauth[socialaccount,mfa]==65.23.1
+django-allauth[socialaccount,mfa]==65.23.2
 
 # For the persistance stores
 mysqlclient==2.3.2
@@ -26,7 +26,7 @@ mysqlclient==2.3.2
 pytz==2026.6
 lxml==6.2.1
 cssselect==1.6.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 # Your custom requirements go here
 django-guardian==3.5.3
 django-filter==26.2
@@ -51,7 +51,7 @@ django-github-revision==0.0.3
 # django-teryt-tree==0.18.4 - latest, not updated on pypi
 git+https://github.com/watchdogpolska/django-teryt-tree@v0.19.0
 
-django-mptt==0.22.0
+django-mptt==0.25.0
 mistune==3.4.0
 django-rosetta==0.10.4
 
