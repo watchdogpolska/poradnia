@@ -7,7 +7,7 @@ from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.sites.shortcuts import get_current_site
 from django.db import close_old_connections, models, transaction
-from django.db.models import F, Func, IntegerField
+from django.db.models import Count, F, Func, IntegerField
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils.html import format_html, mark_safe
@@ -56,6 +56,15 @@ class LetterQuerySet(
 
     def case(self, case):
         return self.filter(record__case=case)
+
+    def count_by_case(self, cases):
+        """Return {case pk: number of letters} using one query for all cases."""
+        return dict(
+            self.filter(case__in=[case.pk for case in cases])
+            .order_by()
+            .values_list("case")
+            .annotate(Count("pk"))
+        )
 
     def with_month_year(self):
         return self.annotate(
@@ -113,6 +122,13 @@ class Letter(AbstractRecord):
         verbose_name = _("Letter")
         verbose_name_plural = _("Letters")
         ordering = ["-created_on", "-pk"]
+        indexes = [
+            models.Index(fields=["created_on", "id"], name="letter_created_on_idx"),
+            models.Index(
+                fields=["created_by_is_staff", "created_on"],
+                name="letter_staff_created_on_idx",
+            ),
+        ]
 
     def __str__(self):
         return self.name
