@@ -13,6 +13,9 @@ logger = logging.getLogger(__name__)
 class NSAETRParser(BaseParser):
     URL = "https://ewokanda.nsa.gov.pl/ewokanda/"
     HOUR_FIELD = "Godz."
+    # Seconds to connect and to wait for data. Every court is on the same server,
+    # so a dead one must not use up the time limit of the task for all of them.
+    TIMEOUT = (5, 15)
     POST_DATA = {
         "data": "",
         "do": "",
@@ -36,7 +39,11 @@ class NSAETRParser(BaseParser):
     def get_content(self):
         try:
             response = requests.post(
-                self.URL, data=self.POST_DATA, headers=self.HEADERS, verify=True
+                self.URL,
+                data=self.POST_DATA,
+                headers=self.HEADERS,
+                verify=True,
+                timeout=self.TIMEOUT,
             )
         except (
             requests.exceptions.SSLError,
