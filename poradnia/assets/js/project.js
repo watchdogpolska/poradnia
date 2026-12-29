@@ -77,3 +77,8 @@ if (document.readyState === "loading") {
 } else {
   initFormSave();
 }
+
+document.addEventListener("htmx:configRequest", (event) => {
+  const token = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+  event.detail.headers["X-CSRFToken"] = token?.[1] ?? null;
+});

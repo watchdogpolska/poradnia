@@ -4,7 +4,7 @@
 
 // F004: fix the attachment-text modal's focus trap/Escape handling.
 //
-// base.html's own inline script already drives this modal through
+// modals.js already drives this modal through
 // bootstrap.Modal's real API (.show()/.hide()), but that alone isn't
 // enough here: Bootstrap 5's FocusTrap only recovers an escaped Tab via a
 // 'focusin' event, and this modal sits right at the end of the page's
@@ -22,13 +22,12 @@
 //
 // This adds a redundant, explicit Tab-wrap + always-on Escape handler
 // scoped to this one modal, layered on top of (not instead of) Bootstrap's
-// own handling, plus an explicit focus-return to whichever attachment
-// button opened the modal.
+// own handling. modals.js returns focus to the button that opened the modal.
 //
 // The advice summary popup (#adviceSummaryModal, base.html's
 // #advice-summary-modal-container) sits at the same end-of-document spot
 // with a single close button, so it has the same gap and gets the same
-// Tab-wrap/Escape handling. Its focus-return is done by base.html.
+// Tab-wrap/Escape handling.
 // The advice-detail AI popups (#aiScopeReasonModal and the four
 // tag-helper popups, inline in advicer/_ai_suggestion_table.html) can
 // likewise be the last focusable content on their page, so they are
@@ -36,11 +35,10 @@
 // returns focus to the trigger. The advice form's fetched tag-helper
 // popup (#adviceTagHelperModal, advicer/static/advicer/advice_form.js) is
 // inserted right after the form, so it is not the last focusable content;
-// it is listed for the Escape handling. advice_form.js returns its focus.
+// it is listed for the Escape handling.
 (function () {
-  var MODAL_ID = "attachmentTextModal";
   var MODAL_IDS = [
-    MODAL_ID,
+    "attachmentTextModal",
     "adviceSummaryModal",
     "aiScopeReasonModal",
     "aiIssuesHelperModal",
@@ -49,21 +47,6 @@
     "aiInstitutionKindHelperModal",
     "adviceTagHelperModal",
   ];
-  var TRIGGER_SELECTOR = '[hx-target="#attachment-text-modal-container"]';
-  var lastTrigger = null;
-
-  document.addEventListener("click", function (event) {
-    var trigger = event.target.closest(TRIGGER_SELECTOR);
-    if (trigger) {
-      lastTrigger = trigger;
-    }
-  });
-
-  document.addEventListener("hidden.bs.modal", function (event) {
-    if (event.target.id === MODAL_ID && lastTrigger) {
-      lastTrigger.focus();
-    }
-  });
 
   function getModal() {
     for (var i = 0; i < MODAL_IDS.length; i++) {
@@ -90,30 +73,7 @@
       return;
     }
 
-    if (event.key !== "Tab") {
-      return;
-    }
-
-    var focusable = modal.querySelectorAll(
-      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    );
-    if (focusable.length === 0) {
-      return;
-    }
-
-    var first = focusable[0];
-    var last = focusable[focusable.length - 1];
-
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    } else if (!modal.contains(document.activeElement)) {
-      event.preventDefault();
-      first.focus();
-    }
+    modals.trapFocus(modal, event);
   });
 })();
 
