@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import AnonymousUser
 from django.core import mail
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from poradnia.cases.models import Case
 from poradnia.letters.forms import NewCaseForm
@@ -18,6 +18,7 @@ except ImportError:
 REGISTRATION_SUBJECT = "Rejestracja w Poradni Sieci Obywatelskiej - Watchdog Polska"
 
 
+@override_settings(TURNSTILE_ENABLE=True)
 @patch("turnstile.fields.TurnstileField.validate", return_value=True)
 class AnonymousNewCaseFormMyTests(TestCase):
     form_cls = NewCaseForm
