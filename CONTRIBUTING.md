@@ -37,6 +37,14 @@ collects the conventions that reviews and CI rely on.
 - Give a view its own class instead of branching on the URL inside a shared one,
   and cover its query count with `assertNumQueries`.
 - Leave response compression to the reverse proxy.
+- Every request runs in one transaction (`ATOMIC_REQUESTS`):
+  - A view that calls an external service while the user waits (n8n or another
+    HTTP API) needs `@transaction.non_atomic_requests`. On a class use
+    `@method_decorator(transaction.non_atomic_requests, name="dispatch")`.
+  - Send mail with `send_after_commit()`, as `TemplateMailManager` does.
+  - Queue Celery tasks in `transaction.on_commit()`.
+  - Test the order of these steps and their failures with `TransactionTestCase`,
+    as `TestCase` never commits. In a `TestCase` mail goes out at once.
 
 ## Styles and scripts
 
