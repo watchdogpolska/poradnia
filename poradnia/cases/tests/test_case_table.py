@@ -1,12 +1,15 @@
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
 from guardian.shortcuts import assign_perm
 
+from poradnia.advicer.factories import AdviceFactory
 from poradnia.ai_assistant.models import N8nSimilarCasesRequest
 from poradnia.cases.factories import CaseFactory
 from poradnia.cases.models import Case
 from poradnia.letters.factories import LetterFactory
-from poradnia.users.factories import StaffFactory
+from poradnia.users.factories import StaffFactory, UserFactory
 
 BOOLEAN_FILTERS = (
     "handled",
@@ -34,35 +37,14 @@ class CaseTableViewTestCase(TestCase):
         self.assertContains(resp, "Podobne sprawy AI do oceny")
 
 
-class CaseAjaxDatatableSimilarCasesFilterTestCase(TestCase):
+class CaseAjaxDatatableMixin:
     url = reverse_lazy("cases:case_table_ajax_data")
-
-    def setUp(self):
-        self.user = StaffFactory()
-        assign_perm("cases.can_view", self.user)  # global: every case
-        self.client.login(username=self.user.username, password="pass")
-        self.without = CaseFactory()
-        self.to_review = self._case_with_similar_cases()
-        self.reviewed = self._case_with_similar_cases(accepted=True)
-
-    def _case_with_similar_cases(self, accepted=False):
-        case = CaseFactory()
-        letter = LetterFactory(case=case, genre="ai_message_staff", status="staff")
-        N8nSimilarCasesRequest.objects.create(
-            request_id=f"sim-{case.pk}",
-            environment="TEST",
-            question="q",
-            case=case,
-            letter=letter,
-            accepted_at=letter.created_on if accepted else None,
-        )
-        return case
 
     def _get_columns(self):
         resp = self.client.post(self.url, {"action": "initialize"})
         return resp.json()["columns"]
 
-    def _get_case_pks(self, **overrides):
+    def _get_table_params(self, **overrides):
         data = {
             "draw": 1,
             "start": 0,
@@ -83,11 +65,41 @@ class CaseAjaxDatatableSimilarCasesFilterTestCase(TestCase):
             data[f"columns[{index}][orderable]"] = "true"
             data[f"columns[{index}][search][regex]"] = "false"
             data[f"columns[{index}][search][value]"] = ""
-        resp = self.client.post(self.url, data)
+        return data
+
+    def _get_rows(self, params):
+        resp = self.client.post(self.url, params)
         self.assertEqual(resp.status_code, 200)
         return {
-            int(row["DT_RowId"].removeprefix("row-")) for row in resp.json()["data"]
+            int(row["DT_RowId"].removeprefix("row-")): row
+            for row in resp.json()["data"]
         }
+
+    def _get_case_pks(self, **overrides):
+        return set(self._get_rows(self._get_table_params(**overrides)))
+
+
+class CaseAjaxDatatableSimilarCasesFilterTestCase(CaseAjaxDatatableMixin, TestCase):
+    def setUp(self):
+        self.user = StaffFactory()
+        assign_perm("cases.can_view", self.user)  # global: every case
+        self.client.login(username=self.user.username, password="pass")
+        self.without = CaseFactory()
+        self.to_review = self._case_with_similar_cases()
+        self.reviewed = self._case_with_similar_cases(accepted=True)
+
+    def _case_with_similar_cases(self, accepted=False):
+        case = CaseFactory()
+        letter = LetterFactory(case=case, genre="ai_message_staff", status="staff")
+        N8nSimilarCasesRequest.objects.create(
+            request_id=f"sim-{case.pk}",
+            environment="TEST",
+            question="q",
+            case=case,
+            letter=letter,
+            accepted_at=letter.created_on if accepted else None,
+        )
+        return case
 
     def test_all_checked_returns_every_case(self):
         self.assertEqual(
@@ -120,3 +132,65 @@ class CaseAjaxDatatableSimilarCasesFilterTestCase(TestCase):
             ),
             set(),
         )
+
+
+class CaseAjaxDatatableRowsTestCase(CaseAjaxDatatableMixin, TestCase):
+    def _login(self, user):
+        self.client.login(username=user.username, password="pass")
+
+    def _case_with_all_columns(self, user):
+        case = CaseFactory()
+        AdviceFactory(case=case)
+        LetterFactory(case=case, status="done")
+        LetterFactory(case=case, status="staff")
+        assign_perm("cases.can_view", user, case)
+        for staff in (user, StaffFactory()):
+            assign_perm("cases.can_add_record", staff, case)
+        return case
+
+    def test_query_count_does_not_depend_on_number_of_rows(self):
+        user = StaffFactory()
+        self._login(user)
+        self._case_with_all_columns(user)
+        params = self._get_table_params()
+        with CaptureQueriesContext(connection) as one_row:
+            self.assertEqual(len(self._get_rows(params)), 1)
+        for _ in range(4):
+            self._case_with_all_columns(user)
+        with self.assertNumQueries(len(one_row)):
+            self.assertEqual(len(self._get_rows(params)), 5)
+
+    def test_staff_sees_number_of_all_letters(self):
+        user = StaffFactory()
+        self._login(user)
+        case = self._case_with_all_columns(user)
+        empty = CaseFactory()
+        assign_perm("cases.can_view", user, empty)
+        rows = self._get_rows(self._get_table_params())
+        self.assertEqual(int(rows[case.pk]["letter_count_for_user"]), 2)
+        self.assertEqual(int(rows[empty.pk]["letter_count_for_user"]), 0)
+
+    def test_client_sees_number_of_sent_letters(self):
+        user = UserFactory()
+        self._login(user)
+        case = self._case_with_all_columns(user)
+        rows = self._get_rows(self._get_table_params())
+        self.assertEqual(int(rows[case.pk]["letter_count_for_user"]), 1)
+
+    def test_involved_staff_is_listed_once(self):
+        user = StaffFactory()
+        self._login(user)
+        case = self._case_with_all_columns(user)
+        cell = self._get_rows(self._get_table_params())[case.pk]["involved_staff"]
+        self.assertEqual(cell.count("badge"), 2)
+        self.assertEqual(cell.count(user.get_nicename()), 1)
+
+    def test_deleted_advice_has_no_link(self):
+        user = StaffFactory()
+        self._login(user)
+        case = CaseFactory()
+        advice = AdviceFactory(case=case, visible=False)
+        assign_perm("cases.can_view", user, case)
+        cell = self._get_rows(self._get_table_params())[case.pk]["advice_subject"]
+        self.assertIn(advice.subject, cell)
+        self.assertNotIn("<a ", cell)

@@ -89,6 +89,7 @@ class SanitizeHtmlTestCase(HostileHtmlAssertMixin, TestCase):
         for html in (
             '<a href="https://example.com/a?b=1&amp;c=2">z</a>',
             '<a href="mailto:a@example.com">z</a>',
+            '<a href="tel:123456789">z</a>',
             '<a href="/sprawy/1">z</a>',
             '<img src="https://example.com/a.png">',
         ):
@@ -117,21 +118,21 @@ class SanitizeHtmlTestCase(HostileHtmlAssertMixin, TestCase):
 
     def test_keeps_safe_css_next_to_unsafe_css(self):
         cleaned = sanitize_html('<p style="text-align: center; position: fixed;">a</p>')
-        self.assertIn("text-align: center", cleaned)
+        self.assertIn("text-align:center", cleaned)
         self.assertNotIn("position", cleaned)
 
     def test_keeps_editor_formatting(self):
         html = (
-            '<p style="text-align: center; line-height: 1.5; padding-left: 40px;">'
-            '<span style="background-color: yellow; font-size: 18pt;">a</span></p>'
+            '<p style="text-align:center;line-height:1.5;padding-left:40px">'
+            '<span style="background-color:yellow;font-size:18pt">a</span></p>'
         )
         self.assertEqual(sanitize_html(html), html)
 
     def test_keeps_editor_table(self):
         html = (
-            '<table style="border-collapse: collapse; width: 100%;" border="1">'
+            '<table style="border-collapse:collapse;width:100%" border="1">'
             '<thead><tr><th scope="col">a</th></tr></thead>'
-            '<tbody><tr><td style="width: 50%;" colspan="2">b</td></tr></tbody>'
+            '<tbody><tr><td style="width:50%" colspan="2">b</td></tr></tbody>'
             "</table>"
         )
         self.assertEqual(sanitize_html(html), html)

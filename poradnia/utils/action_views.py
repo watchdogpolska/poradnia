@@ -31,22 +31,16 @@ class MessageMixin:
 
 
 class DeleteMessageMixin:
-    hide_field = None
-
     def get_success_message(self):
         template = dict(object=self.object, verbose_name=self.model._meta.verbose_name)
         return _("{verbose_name} {object} deleted!").format(**template)
 
-    def delete(self, request, *args, **kwargs):
-        self.object = self.get_object()
-        success_url = self.get_success_url()
-        if self.hide_field:
-            setattr(self.object, self.hide_field, False)
-            self.object.save()
-        else:
-            self.object.delete()
-        messages.add_message(request, messages.SUCCESS, self.get_success_message())
-        return HttpResponseRedirect(success_url)
+    # DeleteView handles POST in form_valid() since Django 4.0, not in delete().
+    def form_valid(self, form):
+        message = str(self.get_success_message())  # deleting clears the pk
+        response = super().form_valid(form)
+        messages.success(self.request, message)
+        return response
 
 
 class ActionMixin:

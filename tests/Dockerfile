@@ -1,4 +1,4 @@
-FROM cypress/included:16.5.1
+FROM cypress/included:16.6.0
 
 RUN apt-get update && apt-get install -y --no-install-recommends wait-for-it \
  && rm -rf /var/lib/apt/lists/*
