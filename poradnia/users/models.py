@@ -3,6 +3,7 @@ import re
 from email.utils import formataddr
 
 from allauth.account.models import EmailAddress
+from allauth.core import ratelimit
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
@@ -218,16 +219,44 @@ class CustomUserManager(UserManager.from_queryset(UserQuerySet)):
         # or e-mailed until they follow the activation link and set one.
         user = self.create_user(username, email, password=None, **extra_fields)
         if notify:
-            self.send_activation_email(user)
+            self.send_activation_email(user, existing_account=False)
+        # Lets callers that still hold this instance skip a second link.
+        user.activation_email_sent = notify
         return user
 
-    def send_activation_email(self, user):
+    def send_activation_email(self, user, existing_account=True):
         activation_path = user.get_activation_path()
         TemplateMailManager.send(
             TemplateKey.USER_ACTIVATION,
             recipient_list=[user.email],
-            context={"user": user, "activation_path": activation_path},
+            context={
+                "user": user,
+                "activation_path": activation_path,
+                "existing_account": existing_account,
+            },
         )
+
+    def send_case_activation_email(self, request, user):
+        """Send an activation link in place of the case registered e-mail.
+
+        For a client whose address is unverified, so the case content is
+        withheld (see User.has_confirmed_mailbox). An account that
+        register_by_email() has just created already got a link. Limited per
+        account so a client opening many cases is not flooded.
+
+        Returns False if no link was sent: the limit held it back or the
+        account belongs to the team (see User.can_activate_by_link).
+        """
+        if not user.can_activate_by_link:
+            return False
+        if getattr(user, "activation_email_sent", False):
+            return True
+        if not ratelimit.consume(
+            request, action="case_activation_email", key=str(user.pk)
+        ):
+            return False
+        self.send_activation_email(user)
+        return True
 
     def with_verified_email(self):
         subquery = EmailAddress.objects.filter(user=OuterRef("pk"), verified=True)
@@ -345,7 +374,45 @@ class User(GuardianUserMixin, AbstractUser):
         return reverse("users:activate", kwargs={"uidb64": uid, "token": token})
 
     @property
+    def has_confirmed_mailbox(self):
+        """Whether case content may be e-mailed to self.email.
+
+        Clients without it get an activation link (needs_activation_link).
+        Only a verified address counts: account activation and allauth's
+        confirmation link verify it, and Google sign-in arrives verified. A
+        password alone does not: allauth's signup form sets one before the
+        address is confirmed.
+        """
+        return self.emailaddress_set.filter(
+            email__iexact=self.email, verified=True
+        ).exists()
+
+    @property
+    def can_activate_by_link(self):
+        """Whether an activation link may set the password and sign in.
+
+        Never for the team. The link does not record a password login, so
+        EnforceStaffMfaOnPasswordLoginMiddleware would not ask for the second
+        factor. Team members set a password with allauth's password reset.
+        """
+        return not (self.is_staff or self.is_superuser)
+
+    @property
+    def needs_activation_link(self):
+        return self.can_activate_by_link and not self.has_confirmed_mailbox
+
+    def confirm_mailbox(self):
+        """Mark self.email as verified and primary once ownership is proven."""
+        email_address, _created = EmailAddress.objects.get_or_create(
+            user=self, email=self.email
+        )
+        email_address.set_verified()
+        email_address.set_as_primary(conditional=True)
+
+    @property
     def has_verified_email(self):
+        """Whether any address is verified, not necessarily self.email; see
+        has_confirmed_mailbox before e-mailing case content."""
         return self.emailaddress_set.filter(verified=True).exists()
 
     class Meta:

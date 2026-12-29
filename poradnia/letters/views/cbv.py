@@ -69,6 +69,25 @@ NEW_CASE_ANONYMOUS_TEXT = _(
 logger = logging.getLogger(__name__)
 
 
+def notify_case_registered(request, case, actor):
+    """
+    Confirm the new case to its client by e-mail.
+
+    The case content is withheld until the client proves they own the mailbox
+    (see User.has_confirmed_mailbox); a neutral activation link tells them the
+    case arrived. The From: header of inbound mail is easy to forge.
+
+    Returns None if the confirmation was sent, else whether a link was.
+    """
+    client = case.client
+    if client.has_confirmed_mailbox:
+        client.notify(
+            actor=actor, verb="registered", target=case, from_email=case.get_email()
+        )
+        return None
+    return get_user_model().objects.send_case_activation_email(request, client)
+
+
 class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
     model = Letter
     form_class = NewCaseForm
@@ -111,20 +130,9 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
         # that opens one.
         self.object.enqueue_new_case_pipeline()
 
-        if self.object.client.password and self.object.client.has_usable_password():
-            # An unverified/auto-created client (unusable password) already
-            # got a neutral activation e-mail from register_by_email(); the
-            # case-registered content itself is withheld until they confirm
-            # ownership of the mailbox by activating. has_usable_password()
-            # alone would wrongly pass a literal empty-string password (a
-            # legacy data artifact - see the admin resend_activation_email
-            # fix), so also require a non-empty password field.
-            self.object.client.notify(
-                actor=self.object.created_by,
-                verb="registered",
-                target=self.object.case,
-                from_email=self.object.case.get_email(),
-            )
+        link_sent = notify_case_registered(
+            self.request, self.object.case, actor=self.object.created_by
+        )
         if self.request.user.is_anonymous:
             # Anonymous submitters never get to see the case (they have no
             # session for it), and the redirect target/message must be
@@ -136,7 +144,36 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
             self.request,
             _("Case about {object} created!").format(object=self.object.name),
         )
+        if link_sent is not None:
+            messages.info(self.request, self.get_activation_text(link_sent))
         return HttpResponseRedirect(self.object.case.get_absolute_url())
+
+    def get_activation_text(self, link_sent):
+        if not self.object.case.client.can_activate_by_link:
+            return _(
+                "The client of this case is a team account with an unconfirmed "
+                "e-mail address, so no case confirmation was sent."
+            )
+        if self.request.user == self.object.case.client:
+            if link_sent:
+                return _(
+                    "Your e-mail address is not confirmed, so we sent you an "
+                    "activation link instead of the case confirmation. Please "
+                    "check your mailbox."
+                )
+            return _(
+                "Your e-mail address is not confirmed. We already sent you an "
+                "activation link within the last day. Please check your mailbox."
+            )
+        if link_sent:
+            return _(
+                "The client's e-mail address is not confirmed, so they got an "
+                "activation link instead of the case confirmation."
+            )
+        return _(
+            "The client's e-mail address is not confirmed. They already got an "
+            "activation link within the last day."
+        )
 
 
 class LetterCreateView(
@@ -661,19 +698,12 @@ class ReceiveEmailView(View):
                 name=subject[:NAME_MAX_LENGTH], created_by=actor, client=actor
             )
             created = True
-            if actor.password and actor.has_usable_password():
-                # See NewCaseCreateView.formset_valid(): don't disclose case
-                # content to a mailbox that hasn't proven ownership yet (the
-                # From: header on inbound mail is trivially spoofable).
-                # has_usable_password() alone would wrongly pass a literal
-                # empty-string password (a legacy data artifact - see the
-                # admin resend_activation_email fix), so also require a
-                # non-empty password field.
-                actor.notify(
-                    actor=actor,
-                    verb="registered",
-                    target=case,
-                    from_email=case.get_email(),
+            link_sent = notify_case_registered(self.request, case, actor=actor)
+            if link_sent is not None:
+                logger.info(
+                    "Case %s: address not confirmed, activation link %s",
+                    case.pk,
+                    "sent" if link_sent else "not sent (limit or team account)",
                 )
         except Case.MultipleObjectsReturned:
             case = Case.objects.by_addresses(addresses).first()

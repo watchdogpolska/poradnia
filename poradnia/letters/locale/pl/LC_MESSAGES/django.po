@@ -380,6 +380,46 @@ msgstr "Tworzenie nowej sprawy"
 msgid "Case about {object} created!"
 msgstr "Sprawa o tytule {object} została zarejestrowana!"
 
+#: poradnia/letters/views/cbv.py
+msgid ""
+"Your e-mail address is not confirmed, so we sent you an activation link "
+"instead of the case confirmation. Please check your mailbox."
+msgstr ""
+"Twój adres e-mail nie jest potwierdzony, więc zamiast potwierdzenia "
+"rejestracji sprawy wysłaliśmy Ci link aktywacyjny. Sprawdź skrzynkę."
+
+#: poradnia/letters/views/cbv.py
+msgid ""
+"Your e-mail address is not confirmed. We already sent you an activation link "
+"within the last day. Please check your mailbox."
+msgstr ""
+"Twój adres e-mail nie jest potwierdzony. Link aktywacyjny wysłaliśmy Ci już w "
+"ciągu ostatniej doby. Sprawdź skrzynkę."
+
+#: poradnia/letters/views/cbv.py
+msgid ""
+"The client of this case is a team account with an unconfirmed e-mail address, "
+"so no case confirmation was sent."
+msgstr ""
+"Klientem tej sprawy jest konto zespołu z niepotwierdzonym adresem e-mail, "
+"więc potwierdzenie sprawy nie zostało wysłane."
+
+#: poradnia/letters/views/cbv.py
+msgid ""
+"The client's e-mail address is not confirmed, so they got an activation link "
+"instead of the case confirmation."
+msgstr ""
+"Klient nie ma potwierdzonego adresu e-mail, więc zamiast potwierdzenia "
+"rejestracji sprawy otrzymał link aktywacyjny."
+
+#: poradnia/letters/views/cbv.py
+msgid ""
+"The client's e-mail address is not confirmed. They already got an activation "
+"link within the last day."
+msgstr ""
+"Klient nie ma potwierdzonego adresu e-mail. Link aktywacyjny wysłano mu już w "
+"ciągu ostatniej doby."
+
 #: poradnia/letters/views/cbv.py:160
 msgid "Status"
 msgstr "Status"

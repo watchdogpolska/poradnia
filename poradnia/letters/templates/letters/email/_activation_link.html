@@ -1,7 +1,7 @@
 {% load cases_tags %}
-{% if user == target.case.client and not user.has_usable_password %}
+{% if user == target.case.client and user.needs_activation_link %}
 <p>
-Aby zalogować się do Poradni i zobaczyć akta swojej sprawy, dokończ zakładanie konta i ustaw hasło:
+Aby zalogować się do Poradni i zobaczyć akta swojej sprawy, potwierdź adres e-mail i ustaw hasło:
 <b><a href="{% full_link user.get_activation_path %}" style="color: blue;">{% full_link user.get_activation_path %}</a></b>
 </p>
 {% endif %}

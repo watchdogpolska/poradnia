@@ -100,8 +100,17 @@ msgstr "Wysłano ponownie e-mail aktywacyjny dla %(sent)s użytkownik(ów)."
 
 #: poradnia/users/admin.py:320
 #, python-format
-msgid "Skipped %(skipped)s user(s) who already have a password set."
-msgstr "Pominięto %(skipped)s użytkownik(ów), którzy mają już ustawione hasło."
+msgid "Skipped %(skipped)s user(s) with a confirmed e-mail address."
+msgstr "Pominięto %(skipped)s użytkownik(ów) z potwierdzonym adresem e-mail."
+
+#: poradnia/users/admin.py
+#, python-format
+msgid ""
+"Skipped %(team)s team account(s). Team members set their password with the "
+"password reset on the sign-in page."
+msgstr ""
+"Pominięto konta zespołu: %(team)s. Pracownicy ustawiają hasło przez reset "
+"hasła na stronie logowania."
 
 #: poradnia/users/apps.py:7 poradnia/users/forms/permissions.py:38
 #: poradnia/users/models.py:323

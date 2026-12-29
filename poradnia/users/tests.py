@@ -1,11 +1,13 @@
 import re
 from datetime import datetime, timedelta
 from hashlib import md5
+from importlib import import_module
 from io import StringIO
 from unittest.mock import patch
 from urllib.parse import quote
 
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
+from allauth.core import context
 from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import (
     TOTP,
@@ -14,8 +16,15 @@ from allauth.mfa.totp.internal.auth import (
     hotp_value,
     yield_hotp_counters_from_time,
 )
+from allauth.socialaccount.adapter import get_adapter as get_social_adapter
+from allauth.socialaccount.internal.flows.login import complete_login
+from allauth.socialaccount.models import SocialAccount
+from django.apps import apps
 from django.conf import settings
 from django.contrib.admin import helpers
+from django.contrib.auth.models import AnonymousUser
+from django.contrib.messages.middleware import MessageMiddleware
+from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
@@ -632,6 +641,59 @@ class AccountActivationViewTestCase(TestCase):
         resp = self.client.get(url)
         self.assertNotContains(resp, 'name="new_password1"')
 
+    def test_link_does_not_sign_in_the_team(self):
+        # The link would skip two-factor authentication. Links sent before the
+        # account joined the team must stop working too.
+        url = self.get_url()
+        for role in ("is_staff", "is_superuser"):
+            with self.subTest(role=role):
+                User.objects.filter(pk=self.user.pk).update(
+                    is_staff=False, is_superuser=False
+                )
+                self.assertContains(self.client.get(url), 'name="new_password1"')
+                User.objects.filter(pk=self.user.pk).update(**{role: True})
+                self.assertNotContains(self.client.get(url), 'name="new_password1"')
+                resp = self.client.post(
+                    url,
+                    data={
+                        "new_password1": "a-Very-Str0ng-Pass",
+                        "new_password2": "a-Very-Str0ng-Pass",
+                    },
+                )
+                self.assertContains(resp, "Nieprawidłowy link aktywacyjny")
+                self.assertNotIn("_auth_user_id", self.client.session)
+                self.user.refresh_from_db()
+                self.assertFalse(self.user.has_usable_password())
+                self.assertFalse(self.user.has_confirmed_mailbox)
+
+    @override_settings(MFA_ENFORCE_ENABLED=True)
+    @patch("turnstile.fields.TurnstileField.validate", return_value=True)
+    def test_team_member_sets_password_with_reset_and_needs_mfa(self, _mock):
+        staff = User.objects.register_by_email(
+            email="staff@example.com", notify=False, is_staff=True
+        )
+        self.client.post(
+            reverse("account_reset_password"),
+            data={"email": staff.email, "turnstile": "valid"},
+        )
+        self.assertEqual(mail.outbox[-1].to, [staff.email])
+        link = re.search(r"https?://[^/]+(/\S+)", mail.outbox[-1].body)[1]
+        form_url = self.client.get(link, follow=True).request["PATH_INFO"]
+        password = "a-Very-Str0ng-Pass"
+        self.client.post(form_url, data={"password1": password, "password2": password})
+        staff.refresh_from_db()
+        self.assertTrue(staff.check_password(password))
+        staff.confirm_mailbox()
+        self.client.post(
+            reverse("account_login"), data={"login": staff.email, "password": password}
+        )
+        self.assertEqual(int(self.client.session["_auth_user_id"]), staff.pk)
+        self.assertRedirects(
+            self.client.get(reverse("cases:list")),
+            reverse("mfa_index"),
+            fetch_redirect_response=False,
+        )
+
     @override_settings(ACCOUNT_RATE_LIMITS={"account_activation": "2/m/ip"})
     def test_post_beyond_rate_limit_returns_429(self):
         url = self.get_url(token="bogus-token")
@@ -699,9 +761,16 @@ class AccountActivationResendViewTestCase(TestCase):
         self.assertIn(self.user.email, mail.outbox[0].to)
 
     @patch("turnstile.fields.TurnstileField.validate", return_value=True)
-    def test_resend_is_noop_for_already_activated_account(self, _mock):
+    def test_resend_works_for_password_without_confirmed_address(self, _mock):
         self.user.set_password("a-Very-Str0ng-Pass")
         self.user.save()
+        self.client.post(self.get_url(), data=self.turnstile_data)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(self.user.email, mail.outbox[0].to)
+
+    @patch("turnstile.fields.TurnstileField.validate", return_value=True)
+    def test_resend_is_noop_for_already_activated_account(self, _mock):
+        self.user.confirm_mailbox()
         resp = self.client.post(self.get_url(), data=self.turnstile_data)
         self.assertRedirects(resp, reverse("account_login"))
         self.assertEqual(len(mail.outbox), 0)
@@ -728,6 +797,21 @@ class AccountActivationResendViewTestCase(TestCase):
         )
         self.assertEqual(real_resp.status_code, bogus_resp.status_code)
         self.assertEqual(real_resp.url, bogus_resp.url)
+
+    @patch("turnstile.fields.TurnstileField.validate", return_value=True)
+    def test_team_gets_no_link_and_the_same_message(self, _mock):
+        def resend(user):
+            resp = self.client.post(
+                self.get_url(user), data=self.turnstile_data, follow=True
+            )
+            return [str(message) for message in resp.context["messages"]]
+
+        expected = resend(self.user)
+        self.assertEqual(len(expected), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        for user in (StaffFactory(), UserFactory(is_superuser=True)):
+            self.assertEqual(resend(user), expected)
+        self.assertEqual(len(mail.outbox), 1)
 
     @override_settings(ACCOUNT_RATE_LIMITS={"account_activation_resend": "2/m/ip"})
     @patch("turnstile.fields.TurnstileField.validate", return_value=True)
@@ -777,6 +861,18 @@ class UserAdminResendActivationEmailActionTestCase(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(self.unactivated.email, mail.outbox[0].to)
 
+    def test_skips_the_team_and_says_so(self):
+        resp = self.post_action(
+            [self.unactivated, StaffFactory(), UserFactory(is_superuser=True)]
+        )
+        self.assertEqual([m.to for m in mail.outbox], [[self.unactivated.email]])
+        self.assertContains(resp, "Pominięto konta zespołu: 2.")
+
+    def test_password_does_not_count_as_confirmed(self):
+        client = UserFactory()
+        self.post_action([client])
+        self.assertIn(client.email, mail.outbox[0].to)
+
     def test_does_not_confirm_the_email_address(self):
         # Staff clicking "resend" is not proof of mailbox ownership - only
         # the user completing AccountActivationView is, so this action must
@@ -786,6 +882,7 @@ class UserAdminResendActivationEmailActionTestCase(TestCase):
 
     def test_skips_already_activated_account(self):
         activated = UserFactory(email="active@example.com")
+        activated.confirm_mailbox()
         self.post_action([activated])
         self.assertEqual(len(mail.outbox), 0)
 
@@ -1137,3 +1234,107 @@ class UserDisplayTestCase(TestCase):
         resp = self.client.get(reverse("account_confirm_email", args=[key]))
 
         self.assertContains(resp, "użytkowniczki Jan Nowak.")
+
+
+class HasConfirmedMailboxTestCase(TestCase):
+    def setUp(self):
+        self.user = UserFactory()
+
+    def test_password_without_verified_address(self):
+        EmailAddress.objects.create(user=self.user, email=self.user.email)
+        self.assertTrue(self.user.has_usable_password())
+        self.assertFalse(self.user.has_confirmed_mailbox)
+
+    def test_verified_address_without_password(self):
+        self.user.set_unusable_password()
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email.upper(), verified=True
+        )
+        self.assertTrue(self.user.has_confirmed_mailbox)
+
+    def test_only_another_address_verified(self):
+        EmailAddress.objects.create(
+            user=self.user, email="other@example.com", verified=True
+        )
+        self.assertFalse(self.user.has_confirmed_mailbox)
+
+
+class GoogleSignInConfirmsMailboxTestCase(TestCase):
+    """Goes through allauth's own Google login flow, which connects an
+    existing account by e-mail without saving the address."""
+
+    def google_login(self, email, uid="1234567890"):
+        request = RequestFactory().get("/")
+        SessionMiddleware(lambda r: None).process_request(request)
+        MessageMiddleware(lambda r: None).process_request(request)
+        request.user = AnonymousUser()
+        provider = get_social_adapter().get_provider(request, "google")
+        sociallogin = provider.sociallogin_from_response(
+            request,
+            {"sub": uid, "email": email, "email_verified": True, "name": "Jan Nowak"},
+        )
+        with context.request_context(request):
+            complete_login(request, sociallogin)
+
+    def test_existing_account_connected_by_email(self):
+        user = UserFactory()
+        self.assertFalse(user.has_confirmed_mailbox)
+        self.google_login(user.email.upper())
+        user.refresh_from_db()
+        self.assertTrue(SocialAccount.objects.filter(user=user).exists())
+        self.assertTrue(user.has_confirmed_mailbox)
+        self.assertTrue(user.emailaddress_set.get().primary)
+
+    def test_already_connected_account_heals_on_next_login(self):
+        user = UserFactory()
+        user.set_unusable_password()
+        user.save()
+        SocialAccount.objects.create(
+            user=user, provider="google", uid="1234567890", extra_data={}
+        )
+        self.google_login(user.email)
+        self.assertTrue(user.has_confirmed_mailbox)
+
+
+class ConfirmGoogleMailboxesMigrationTestCase(TestCase):
+    def migrate(self):
+        module = import_module(
+            "poradnia.users.migrations.0032_confirm_mailbox_of_google_accounts"
+        )
+        module.confirm_google_mailboxes(apps, None)
+
+    def google_account(self, user, email=None, verified=None):
+        extra = {"email": email or user.email}
+        if verified is not None:
+            extra["email_verified"] = verified
+        SocialAccount.objects.create(
+            user=user, provider="google", uid=str(user.pk), extra_data=extra
+        )
+
+    def test_confirms_matching_address(self):
+        user = UserFactory()
+        self.google_account(user, email=user.email.upper(), verified=True)
+        self.migrate()
+        self.assertTrue(user.has_confirmed_mailbox)
+        self.assertTrue(user.emailaddress_set.get().primary)
+
+    def test_skips_other_address_or_unverified(self):
+        other = UserFactory()
+        self.google_account(other, email="someone-else@example.com")
+        unverified = UserFactory()
+        self.google_account(unverified, verified=False)
+        self.migrate()
+        self.assertFalse(other.has_confirmed_mailbox)
+        self.assertFalse(unverified.has_confirmed_mailbox)
+
+    def test_keeps_existing_primary(self):
+        user = UserFactory()
+        EmailAddress.objects.create(
+            user=user, email="old@example.com", verified=True, primary=True
+        )
+        self.google_account(user)
+        self.migrate()
+        self.assertTrue(user.has_confirmed_mailbox)
+        self.assertEqual(
+            user.emailaddress_set.get(primary=True).email, "old@example.com"
+        )
