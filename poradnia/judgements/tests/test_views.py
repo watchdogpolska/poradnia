@@ -1,5 +1,7 @@
+from django.contrib.messages import get_messages
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from poradnia.cases.factories import CaseFactory
 from poradnia.judgements.factories import CourtCaseFactory
@@ -47,5 +49,9 @@ class CaseCourtDeleteViewTestCase(PermissionStatusMixin, TestCase):
             response,
             self.court_case.case.get_absolute_url(),
             fetch_redirect_response=False,
+        )
+        self.assertEqual(
+            [str(message) for message in get_messages(response.wsgi_request)],
+            [_("{0} deleted!").format(self.court_case)],
         )
         self.assertFalse(CourtCase.objects.filter(pk=self.court_case.pk).exists())
