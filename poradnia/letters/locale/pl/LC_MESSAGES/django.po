@@ -35,9 +35,22 @@ msgid "Enqueue text extraction for selected attachments (20s apart)"
 msgstr ""
 "Skolejkuj wyodrębnianie tekstu dla wybranych załączników (odstęp 20 sekund)"
 
+#: poradnia/letters/admin.py:93
+#, python-format
+msgid ""
+"Enqueued %(attachments)d attachment text extraction task(s) from %(letters)d "
+"letter(s) with 20-second spacing."
+msgstr ""
+"Zlecono wyodrębnienie tekstu z załączników: %(attachments)d (z listów: "
+"%(letters)d), co 20 sekund."
+
 #: poradnia/letters/admin.py:149
-msgid "with 20-second spacing."
-msgstr "z odstępem 20 sekund."
+#, python-format
+msgid ""
+"Enqueued %(attachments)d attachment text extraction task(s) with 20-second "
+"spacing."
+msgstr ""
+"Zlecono wyodrębnienie tekstu z załączników: %(attachments)d, co 20 sekund."
 
 #: poradnia/letters/apps.py:7 poradnia/letters/models.py:114
 #: poradnia/letters/views/cbv.py:212

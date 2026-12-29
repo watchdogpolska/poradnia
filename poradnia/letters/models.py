@@ -218,7 +218,7 @@ class Letter(AbstractRecord):
 
         return super().send_notification(*args, **kwargs)
 
-    def save_attachments(self, files=[]):
+    def save_attachments(self, files=()):
         content_type = ContentType.objects.get_for_model(Attachment)
         for file in files:
             obj = Attachment.objects.create(attachment=file, letter=self)
