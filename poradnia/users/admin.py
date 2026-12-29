@@ -165,7 +165,12 @@ class UserAdmin(AdminImageMixin, AuthUserAdmin):
             _("Avatar"),
             {"fields": ("picture",)},
         ),
+        (
+            _("Newsletter"),
+            {"fields": ("newsletter_consent_on", "newsletter_subscribed_on")},
+        ),
     ]
+    readonly_fields = ("newsletter_consent_on", "newsletter_subscribed_on")
     date_hierarchy = "date_joined"
     list_display = (
         "id",

@@ -509,3 +509,26 @@ msgstr ""
 
 #~ msgid "Notify about letter in free cases"
 #~ msgstr "Powiadamiaj o pismach w wolnych sprawach"
+
+#: poradnia/users/admin.py
+msgid "Newsletter"
+msgstr "Newsletter"
+
+#: poradnia/users/models.py
+msgid "Newsletter consent on"
+msgstr "Zgoda na newsletter"
+
+#: poradnia/users/models.py
+msgid "Newsletter ordered on"
+msgstr "Newsletter zamówiony"
+
+#: poradnia/users/forms/account.py
+msgid ""
+"I want to receive the newsletter of Sieć Obywatelska Watchdog Polska "
+"(optional). I can withdraw my consent at any time. Details are in the <a "
+"href=\"https://siecobywatelska.pl/polityka-prywatnosci\">privacy policy</a>."
+msgstr ""
+"Chcę otrzymywać newsletter Sieci Obywatelskiej Watchdog Polska "
+"(nieobowiązkowe). Zgodę mogę wycofać w każdej chwili. Szczegóły są w <a "
+"href=\"https://siecobywatelska.pl/polityka-prywatnosci\">polityce "
+"prywatności</a>."

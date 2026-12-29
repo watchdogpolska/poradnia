@@ -282,6 +282,12 @@ class User(GuardianUserMixin, AbstractUser):
     must_change_password = models.BooleanField(
         default=False, verbose_name=_("Must change password")
     )
+    newsletter_consent_on = models.DateTimeField(
+        null=True, blank=True, editable=False, verbose_name=_("Newsletter consent on")
+    )
+    newsletter_subscribed_on = models.DateTimeField(
+        null=True, blank=True, editable=False, verbose_name=_("Newsletter ordered on")
+    )
     objects = CustomUserManager()
 
     def save(self, *args, **kwargs):

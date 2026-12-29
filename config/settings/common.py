@@ -781,6 +781,12 @@ FILE_TO_TEXT_REQUEST_TIMEOUTS = (
     FILE_TO_TEXT_READ_TIMEOUT,
 )
 
+# The newsletter checkbox on the sign-up form is shown only when both are set.
+# The list id is the campaignId from the GetResponse API.
+GETRESPONSE_API_KEY = env("GETRESPONSE_API_KEY", default="")
+GETRESPONSE_LIST_ID = env("GETRESPONSE_LIST_ID", default="")
+GETRESPONSE_TIMEOUT = 10
+
 # n8n API settings for workflow automation
 N8N_ADVICE_WEBHOOK_URL = env("N8N_ADVICE_WEBHOOK_URL", default="")
 N8N_ADVICE_WEBHOOK_TOKEN = env("N8N_ADVICE_WEBHOOK_TOKEN", default="")
