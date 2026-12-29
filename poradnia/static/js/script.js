@@ -19202,6 +19202,115 @@ window.addEventListener(
     return Pikaday;
 }));
 
+// Shared setup of the tables in the *_datatables.js files. `name` is the last
+// part of the table id. Every "check_*" checkbox in .filters is sent to the
+// server as 1 or 0, without the prefix. Options:
+// - extraData: functions that return more values to send,
+// - onFilterCell: extra setup of a cell in the row with column filters,
+// - capWrapper: false when .filters is taller than the window, as #tableWrapper
+//   does not scroll and its content would spill over the page footer.
+const DATATABLE_LANGUAGE = {
+  processing: "Przetwarzanie...",
+  search: "Szukaj:",
+  lengthMenu: "Pokaż _MENU_ pozycji",
+  info: "Pozycje od _START_ do _END_ z _TOTAL_ łącznie",
+  infoEmpty: "Pozycji 0 z 0 dostępnych",
+  infoFiltered: "(filtrowanie spośród _MAX_ dostępnych pozycji)",
+  infoPostFix: "",
+  loadingRecords: "Wczytywanie...",
+  zeroRecords: "Nie znaleziono pasujących pozycji",
+  emptyTable: "Brak danych",
+  paginate: {
+    first: "Pierwsza",
+    previous: "Poprzednia",
+    next: "Następna",
+    last: "Ostatnia",
+  },
+  aria: {
+    orderable: ": aktywuj, by posortować kolumnę",
+    orderableRemove: ": aktywuj, by usunąć sortowanie",
+    orderableReverse: ": aktywuj, by odwrócić sortowanie",
+    paginate: {
+      first: "Pierwsza",
+      previous: "Poprzednia",
+      next: "Następna",
+      last: "Ostatnia",
+    },
+  },
+};
+
+function setUpFilterCell(cell) {
+  cell.style.padding = "0";
+  const control = cell.querySelector("input[type=text], select");
+  if (!control) return;
+
+  if (control.matches("input")) {
+    control.style.width = "100%";
+    control.style.boxSizing = "border-box";
+  }
+  // The library renders filter controls without an accessible name.
+  const header = cell.closest("thead").rows[0].cells[cell.cellIndex];
+  control.setAttribute("aria-label", header.textContent.trim());
+}
+
+function initDatatable(
+  name,
+  url,
+  { extraData = {}, capWrapper = true, onFilterCell } = {},
+) {
+  document.addEventListener("DOMContentLoaded", () => {
+    const table = document.getElementById(`datatable_${name}`);
+    if (!table) return;
+
+    const wrapper = document.getElementById("tableWrapper");
+    const maxHeight = window.innerHeight - wrapper.getBoundingClientRect().top;
+    if (capWrapper) {
+      wrapper.style.maxHeight = `${maxHeight}px`;
+    }
+
+    table.addEventListener("initComplete", () => {
+      wrapper
+        .querySelectorAll("tr.datatable-column-filter-row th")
+        .forEach((cell) => {
+          setUpFilterCell(cell);
+          onFilterCell?.(cell);
+        });
+    });
+
+    const filters = document.querySelector(".filters");
+    const checkboxes = filters?.querySelectorAll("input[name^='check_']") ?? [];
+    const checkboxData = Object.fromEntries(
+      [...checkboxes].map((checkbox) => [
+        checkbox.name.replace("check_", ""),
+        () => (checkbox.checked ? 1 : 0),
+      ]),
+    );
+
+    AjaxDatatableViewUtils.initialize_table(
+      table,
+      url,
+      {
+        processing: true,
+        serverSide: true,
+        autoWidth: true,
+        full_row_select: false,
+        a11y_mode: document.documentElement.dataset.uiMode === "wcag",
+        // Group the length selector/search box, and the info/paging controls,
+        // each into one row (default dom string stacks every feature separately).
+        dom: '<"toolbar"><"dt-top-row"lf>rt<"dt-bottom-row"ip>',
+        scrollX: true,
+        scrollY: maxHeight - 250,
+        language: DATATABLE_LANGUAGE,
+      },
+      { ...checkboxData, ...extraData },
+    );
+
+    filters?.addEventListener("change", () => {
+      AjaxDatatableViewUtils.redraw_table(table);
+    });
+  });
+}
+
 // Drafts of forms with data-form-save.
 // They can hold confidential legal questions, so they live only in the current
 // tab and are removed once the form is sent or the user logs out.
@@ -33028,502 +33137,30 @@ window.AjaxDatatableViewUtils = (function() {
 
 })();
 
-document.addEventListener("DOMContentLoaded", function () {
-  const table1 = document.getElementById("datatable_cases");
-  if (!table1) return;
-  const tableWrapper = document.getElementById("tableWrapper");
-  const tableTop = tableWrapper.getBoundingClientRect().top;
-  const viewportHeight = window.innerHeight;
-  const maxHeight = viewportHeight - tableTop;
-  // Only the DataTable itself (via scrollY below) should be height-capped.
-  // Capping #tableWrapper too used to be harmless because the .filters
-  // sidebar's content happened to fit within that height under BS3's
-  // tighter spacing - BS5's taller checkbox/label spacing pushes .filters
-  // past the cap, and since it's not independently scrollable, it
-  // visibly spills into whatever follows (e.g. the page footer).
-  // Subscribe "initComplete" event
-  table1.addEventListener("initComplete", function () {
-    // Code to resize input fields
-    const filterRowCells = tableWrapper.querySelectorAll(
-      "tr.datatable-column-filter-row th",
-    );
-    filterRowCells.forEach(function (th) {
-      th.style.padding = "0";
-      const input = th.querySelector("input[type=text]");
-      if (input) {
-        input.style.width = "100%";
-        input.style.boxSizing = "border-box";
-      }
-      // The library renders filter controls without an accessible name.
-      const control = th.querySelector("input[type=text], select");
-      if (control) {
-        const header = th.closest("thead").rows[0].cells[th.cellIndex];
-        control.setAttribute("aria-label", header.textContent.trim());
-      }
-    });
-  });
-  // Initialize table
-  AjaxDatatableViewUtils.initialize_table(
-    table1,
-    "/sprawy/case_table_ajax_data/",
-    {
-      // extra_options (example)
-      processing: true,
-      serverSide: true,
-      autoWidth: true,
-      full_row_select: false,
-      a11y_mode: document.documentElement.dataset.uiMode === "wcag",
-      // Group the length selector/search box, and the info/paging controls,
-      // each into one row (default dom string stacks every feature separately).
-      dom: '<"toolbar"><"dt-top-row"lf>rt<"dt-bottom-row"ip>',
-      scrollX: true,
-      // searching: false,
-      scrollY: maxHeight - 250,
-      // TODO make fixedColumns working !!!
-      // fixedColumns: {
-      //     left: 1,
-      //     // right: 1
-      // }
-      language: {
-        processing: "Przetwarzanie...",
-        search: "Szukaj:",
-        lengthMenu: "Pokaż _MENU_ pozycji",
-        info: "Pozycje od _START_ do _END_ z _TOTAL_ łącznie",
-        infoEmpty: "Pozycji 0 z 0 dostępnych",
-        infoFiltered: "(filtrowanie spośród _MAX_ dostępnych pozycji)",
-        infoPostFix: "",
-        loadingRecords: "Wczytywanie...",
-        zeroRecords: "Nie znaleziono pasujących pozycji",
-        emptyTable: "Brak danych",
-        paginate: {
-          first: "Pierwsza",
-          previous: "Poprzednia",
-          next: "Następna",
-          last: "Ostatnia",
-        },
-        aria: {
-          orderable: ": aktywuj, by posortować kolumnę",
-          orderableRemove: ": aktywuj, by usunąć sortowanie",
-          orderableReverse: ": aktywuj, by odwrócić sortowanie",
-          paginate: {
-            first: "Pierwsza",
-            previous: "Poprzednia",
-            next: "Następna",
-            last: "Ostatnia",
-          },
-        },
-      },
-    },
-    {
-      // extra_data
-      status_free: function () {
-        return document.querySelector("input[name='check_status_free']").checked
-          ? 1
-          : 0;
-      },
-      status_assigned: function () {
-        return document.querySelector("input[name='check_status_assigned']")
-          .checked
-          ? 1
-          : 0;
-      },
-      status_moderated: function () {
-        return document.querySelector("input[name='check_status_moderated']")
-          .checked
-          ? 1
-          : 0;
-      },
-      status_closed: function () {
-        return document.querySelector("input[name='check_status_closed']")
-          .checked
-          ? 1
-          : 0;
-      },
-      handled_yes: function () {
-        return document.querySelector("input[name='check_handled_yes']").checked
-          ? 1
-          : 0;
-      },
-      handled_no: function () {
-        return document.querySelector("input[name='check_handled_no']").checked
-          ? 1
-          : 0;
-      },
-      has_tag_yes: function () {
-        return document.querySelector("input[name='check_has_tag_yes']").checked
-          ? 1
-          : 0;
-      },
-      has_tag_no: function () {
-        return document.querySelector("input[name='check_has_tag_no']").checked
-          ? 1
-          : 0;
-      },
-      has_deadline_yes: function () {
-        return document.querySelector("input[name='check_has_deadline_yes']")
-          .checked
-          ? 1
-          : 0;
-      },
-      has_deadline_no: function () {
-        return document.querySelector("input[name='check_has_deadline_no']")
-          .checked
-          ? 1
-          : 0;
-      },
-      has_ai_articles_yes: function () {
-        return document.querySelector("input[name='check_has_ai_articles_yes']")
-          .checked
-          ? 1
-          : 0;
-      },
-      has_ai_articles_no: function () {
-        return document.querySelector("input[name='check_has_ai_articles_no']")
-          .checked
-          ? 1
-          : 0;
-      },
-      has_ai_articles_to_review_yes: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_articles_to_review_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_articles_to_review_no: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_articles_to_review_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_similar_cases_yes: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_similar_cases_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_similar_cases_no: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_similar_cases_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_similar_cases_to_review_yes: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_similar_cases_to_review_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_similar_cases_to_review_no: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_similar_cases_to_review_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_tag_suggestion_yes: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_tag_suggestion_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_tag_suggestion_no: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_tag_suggestion_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      involved_staff_filter: function () {
-        return document.querySelector("select[name='involved_staff_select']")
-          .value;
-      },
-    },
-  );
-  const filtersContainer = document.querySelector(".filters");
-  if (filtersContainer) {
-    filtersContainer.addEventListener("change", function () {
-      AjaxDatatableViewUtils.redraw_table(table1);
-    });
-  }
+initDatatable("cases", "/sprawy/case_table_ajax_data/", {
+  capWrapper: false,
+  extraData: {
+    involved_staff_filter: () =>
+      document.querySelector("select[name='involved_staff_select']").value,
+  },
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  const table1 = document.getElementById("datatable_advices");
-  if (!table1) return;
-  const tableWrapper = document.getElementById("tableWrapper");
-  const tableTop = tableWrapper.getBoundingClientRect().top;
-  const viewportHeight = window.innerHeight;
-  const maxHeight = viewportHeight - tableTop;
-  tableWrapper.style.maxHeight = maxHeight + "px";
-  // Subscribe "initComplete" event
-  table1.addEventListener("initComplete", function () {
-    // Code to resize input fields
-    const filterRowCells = tableWrapper.querySelectorAll(
-      "tr.datatable-column-filter-row th",
-    );
-    filterRowCells.forEach(function (th) {
-      th.style.padding = "0";
-      const input = th.querySelector("input[type=text]");
-      if (input) {
-        input.style.width = "100%";
-        input.style.boxSizing = "border-box";
-      }
-      const select = th.querySelector("select");
-      if (select) {
-        select.style.boxSizing = "border-box";
-        select.style.width = "100%";
-        // The library's "no filter" option is blank; next to the "(brak)"
-        // options that reads as "empty value", so label it explicitly.
-        const allOption = select.querySelector('option[value=""]');
-        if (allOption && !allOption.textContent.trim()) {
-          allOption.textContent = "(wszystkie)";
-        }
-      }
-      // The library renders filter controls without an accessible name.
-      const control = input || select;
-      if (control) {
-        const header = th.closest("thead").rows[0].cells[th.cellIndex];
-        control.setAttribute("aria-label", header.textContent.trim());
-      }
-    });
-  });
-  // Initialize table
-  AjaxDatatableViewUtils.initialize_table(
-    table1,
-    "/porady/advice_table_ajax_data/",
-    {
-      // extra_options (example)
-      processing: true,
-      serverSide: true,
-      autoWidth: true,
-      full_row_select: false,
-      a11y_mode: document.documentElement.dataset.uiMode === "wcag",
-      // Group the length selector/search box, and the info/paging controls,
-      // each into one row (default dom string stacks every feature separately).
-      dom: '<"toolbar"><"dt-top-row"lf>rt<"dt-bottom-row"ip>',
-      scrollX: true,
-      // searching: false,
-      scrollY: maxHeight - 250,
-      // TODO make fixedColumns working !!!
-      // fixedColumns: {
-      //     left: 1,
-      //     // right: 1
-      // }
-      language: {
-        processing: "Przetwarzanie...",
-        search: "Szukaj:",
-        lengthMenu: "Pokaż _MENU_ pozycji",
-        info: "Pozycje od _START_ do _END_ z _TOTAL_ łącznie",
-        infoEmpty: "Pozycji 0 z 0 dostępnych",
-        infoFiltered: "(filtrowanie spośród _MAX_ dostępnych pozycji)",
-        infoPostFix: "",
-        loadingRecords: "Wczytywanie...",
-        zeroRecords: "Nie znaleziono pasujących pozycji",
-        emptyTable: "Brak danych",
-        paginate: {
-          first: "Pierwsza",
-          previous: "Poprzednia",
-          next: "Następna",
-          last: "Ostatnia",
-        },
-        aria: {
-          orderable: ": aktywuj, by posortować kolumnę",
-          orderableRemove: ": aktywuj, by usunąć sortowanie",
-          orderableReverse: ": aktywuj, by odwrócić sortowanie",
-          paginate: {
-            first: "Pierwsza",
-            previous: "Poprzednia",
-            next: "Następna",
-            last: "Ostatnia",
-          },
-        },
-      },
-    },
-    {
-      // extra_data
-      helped_yes: function () {
-        return document.querySelector("input[name='check_helped_yes']").checked
-          ? 1
-          : 0;
-      },
-      helped_no: function () {
-        return document.querySelector("input[name='check_helped_no']").checked
-          ? 1
-          : 0;
-      },
-      helped_blank: function () {
-        return document.querySelector("input[name='check_helped_blank']")
-          .checked
-          ? 1
-          : 0;
-      },
-      visible_yes: function () {
-        return document.querySelector("input[name='check_visible_yes']").checked
-          ? 1
-          : 0;
-      },
-      visible_no: function () {
-        return document.querySelector("input[name='check_visible_no']").checked
-          ? 1
-          : 0;
-      },
-      interesting_case_yes: function () {
-        return document.querySelector(
-          "input[name='check_interesting_case_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      interesting_case_no: function () {
-        return document.querySelector("input[name='check_interesting_case_no']")
-          .checked
-          ? 1
-          : 0;
-      },
-      for_knowledge_base_yes: function () {
-        return document.querySelector(
-          "input[name='check_for_knowledge_base_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      for_knowledge_base_no: function () {
-        return document.querySelector(
-          "input[name='check_for_knowledge_base_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_tag_suggestion_yes: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_tag_suggestion_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_tag_suggestion_no: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_tag_suggestion_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_tag_suggestion_to_review_yes: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_tag_suggestion_to_review_yes']",
-        ).checked
-          ? 1
-          : 0;
-      },
-      has_ai_tag_suggestion_to_review_no: function () {
-        return document.querySelector(
-          "input[name='check_has_ai_tag_suggestion_to_review_no']",
-        ).checked
-          ? 1
-          : 0;
-      },
-    },
-  );
-  const filtersContainer = document.querySelector(".filters");
-  if (filtersContainer) {
-    filtersContainer.addEventListener("change", function () {
-      AjaxDatatableViewUtils.redraw_table(table1);
-    });
-  }
+initDatatable("advices", "/porady/advice_table_ajax_data/", {
+  onFilterCell: (cell) => {
+    const select = cell.querySelector("select");
+    if (!select) return;
+    select.style.boxSizing = "border-box";
+    select.style.width = "100%";
+    // The library's "no filter" option is blank; next to the "(brak)"
+    // options that reads as "empty value", so label it explicitly.
+    const allOption = select.querySelector('option[value=""]');
+    if (allOption && !allOption.textContent.trim()) {
+      allOption.textContent = "(wszystkie)";
+    }
+  },
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  const table1 = document.getElementById("datatable_letters");
-  if (!table1) return;
-  const tableWrapper = document.getElementById("tableWrapper");
-  const tableTop = tableWrapper.getBoundingClientRect().top;
-  const viewportHeight = window.innerHeight;
-  const maxHeight = viewportHeight - tableTop;
-  tableWrapper.style.maxHeight = maxHeight + "px";
-  // Subscribe "initComplete" event
-  table1.addEventListener("initComplete", function () {
-    // Code to resize input fields
-    const filterRowCells = tableWrapper.querySelectorAll(
-      "tr.datatable-column-filter-row th",
-    );
-    filterRowCells.forEach(function (th) {
-      th.style.padding = "0";
-      const input = th.querySelector("input[type=text]");
-      if (input) {
-        input.style.width = "100%";
-        input.style.boxSizing = "border-box";
-      }
-      // The library renders filter controls without an accessible name.
-      const control = th.querySelector("input[type=text], select");
-      if (control) {
-        const header = th.closest("thead").rows[0].cells[th.cellIndex];
-        control.setAttribute("aria-label", header.textContent.trim());
-      }
-    });
-  });
-  // Initialize table
-  AjaxDatatableViewUtils.initialize_table(
-    table1,
-    "/listy/letters_table_ajax_data/",
-    {
-      // extra_options (example)
-      processing: true,
-      serverSide: true,
-      autoWidth: true,
-      full_row_select: false,
-      a11y_mode: document.documentElement.dataset.uiMode === "wcag",
-      // Group the length selector/search box, and the info/paging controls,
-      // each into one row (default dom string stacks every feature separately).
-      dom: '<"toolbar"><"dt-top-row"lf>rt<"dt-bottom-row"ip>',
-      scrollX: true,
-      // searching: false,
-      scrollY: maxHeight - 250,
-      // TODO make fixedColumns working !!!
-      // fixedColumns: {
-      //     left: 1,
-      //     // right: 1
-      // },
-      language: {
-        processing: "Przetwarzanie...",
-        search: "Szukaj:",
-        lengthMenu: "Pokaż _MENU_ pozycji",
-        info: "Pozycje od _START_ do _END_ z _TOTAL_ łącznie",
-        infoEmpty: "Pozycji 0 z 0 dostępnych",
-        infoFiltered: "(filtrowanie spośród _MAX_ dostępnych pozycji)",
-        infoPostFix: "",
-        loadingRecords: "Wczytywanie...",
-        zeroRecords: "Nie znaleziono pasujących pozycji",
-        emptyTable: "Brak danych",
-        paginate: {
-          first: "Pierwsza",
-          previous: "Poprzednia",
-          next: "Następna",
-          last: "Ostatnia",
-        },
-        aria: {
-          orderable: ": aktywuj, by posortować kolumnę",
-          orderableRemove: ": aktywuj, by usunąć sortowanie",
-          orderableReverse: ": aktywuj, by odwrócić sortowanie",
-          paginate: {
-            first: "Pierwsza",
-            previous: "Poprzednia",
-            next: "Następna",
-            last: "Ostatnia",
-          },
-        },
-      },
-    },
-    {
-      // extra_data
-    },
-  );
-});
+initDatatable("letters", "/listy/letters_table_ajax_data/");
 
 document.addEventListener("DOMContentLoaded", function () {
   var dropZone = document.getElementById("drop-zone");
@@ -33732,226 +33369,9 @@ AjaxDatatableViewUtils.init({
   },
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-  const table1 = document.getElementById("datatable_events");
-  if (!table1) return;
-  const tableWrapper = document.getElementById("tableWrapper");
-  const tableTop = tableWrapper.getBoundingClientRect().top;
-  const viewportHeight = window.innerHeight;
-  const maxHeight = viewportHeight - tableTop;
-  tableWrapper.style.maxHeight = maxHeight + "px";
-  // Subscribe "initComplete" event
-  table1.addEventListener("initComplete", function () {
-    // Code to resize input fields
-    const filterRowCells = tableWrapper.querySelectorAll(
-      "tr.datatable-column-filter-row th",
-    );
-    filterRowCells.forEach(function (th) {
-      th.style.padding = "0";
-      const input = th.querySelector("input[type=text]");
-      if (input) {
-        input.style.width = "100%";
-        input.style.boxSizing = "border-box";
-      }
-      // The library renders filter controls without an accessible name.
-      const control = th.querySelector("input[type=text], select");
-      if (control) {
-        const header = th.closest("thead").rows[0].cells[th.cellIndex];
-        control.setAttribute("aria-label", header.textContent.trim());
-      }
-    });
-  });
-  // Initialize table
-  AjaxDatatableViewUtils.initialize_table(
-    table1,
-    "/wydarzenia/events_table_ajax_data/",
-    {
-      // extra_options (example)
-      processing: true,
-      serverSide: true,
-      autoWidth: true,
-      full_row_select: false,
-      a11y_mode: document.documentElement.dataset.uiMode === "wcag",
-      // Group the length selector/search box, and the info/paging controls,
-      // each into one row (default dom string stacks every feature separately).
-      dom: '<"toolbar"><"dt-top-row"lf>rt<"dt-bottom-row"ip>',
-      scrollX: true,
-      // searching: false,
-      scrollY: maxHeight - 250,
-      // TODO make fixedColumns working !!!
-      // fixedColumns: {
-      //     left: 1,
-      //     // right: 1
-      // }
-      language: {
-        processing: "Przetwarzanie...",
-        search: "Szukaj:",
-        lengthMenu: "Pokaż _MENU_ pozycji",
-        info: "Pozycje od _START_ do _END_ z _TOTAL_ łącznie",
-        infoEmpty: "Pozycji 0 z 0 dostępnych",
-        infoFiltered: "(filtrowanie spośród _MAX_ dostępnych pozycji)",
-        infoPostFix: "",
-        loadingRecords: "Wczytywanie...",
-        zeroRecords: "Nie znaleziono pasujących pozycji",
-        emptyTable: "Brak danych",
-        paginate: {
-          first: "Pierwsza",
-          previous: "Poprzednia",
-          next: "Następna",
-          last: "Ostatnia",
-        },
-        aria: {
-          orderable: ": aktywuj, by posortować kolumnę",
-          orderableRemove: ": aktywuj, by usunąć sortowanie",
-          orderableReverse: ": aktywuj, by odwrócić sortowanie",
-          paginate: {
-            first: "Pierwsza",
-            previous: "Poprzednia",
-            next: "Następna",
-            last: "Ostatnia",
-          },
-        },
-      },
-    },
-    {
-      // extra_data
-      deadline_yes: function () {
-        return document.querySelector("input[name='check_deadline_yes']")
-          .checked
-          ? 1
-          : 0;
-      },
-      deadline_no: function () {
-        return document.querySelector("input[name='check_deadline_no']").checked
-          ? 1
-          : 0;
-      },
-      completed_yes: function () {
-        return document.querySelector("input[name='check_completed_yes']")
-          .checked
-          ? 1
-          : 0;
-      },
-      completed_no: function () {
-        return document.querySelector("input[name='check_completed_no']")
-          .checked
-          ? 1
-          : 0;
-      },
-      public_yes: function () {
-        return document.querySelector("input[name='check_public_yes']").checked
-          ? 1
-          : 0;
-      },
-      public_no: function () {
-        return document.querySelector("input[name='check_public_no']").checked
-          ? 1
-          : 0;
-      },
-      courtsession_yes: function () {
-        return document.querySelector("input[name='check_courtsession_yes']")
-          .checked
-          ? 1
-          : 0;
-      },
-      courtsession_no: function () {
-        return document.querySelector("input[name='check_courtsession_no']")
-          .checked
-          ? 1
-          : 0;
-      },
-      // involved_staff_filter: function() { return document.querySelector("select[name='involved_staff_select']").value; },
-    },
-  );
-  const filtersContainer = document.querySelector(".filters");
-  if (filtersContainer) {
-    filtersContainer.addEventListener("change", function () {
-      AjaxDatatableViewUtils.redraw_table(table1);
-    });
-  }
-});
+initDatatable("events", "/wydarzenia/events_table_ajax_data/");
 
-document.addEventListener("DOMContentLoaded", function () {
-  const table1 = document.getElementById("datatable_users");
-  if (!table1) return;
-  const tableWrapper = document.getElementById("tableWrapper");
-  const tableTop = tableWrapper.getBoundingClientRect().top;
-  const viewportHeight = window.innerHeight;
-  const maxHeight = viewportHeight - tableTop;
-  tableWrapper.style.maxHeight = maxHeight + "px";
-
-  // Subscribe "initComplete" event
-  table1.addEventListener("initComplete", function () {
-    // Code to resize input fields
-    const filterRowCells = tableWrapper.querySelectorAll(
-      "tr.datatable-column-filter-row th",
-    );
-    filterRowCells.forEach(function (th) {
-      th.style.padding = "0";
-      const input = th.querySelector("input[type=text]");
-      if (input) {
-        input.style.width = "100%";
-        input.style.boxSizing = "border-box";
-      }
-      // The library renders filter controls without an accessible name.
-      const control = th.querySelector("input[type=text], select");
-      if (control) {
-        const header = th.closest("thead").rows[0].cells[th.cellIndex];
-        control.setAttribute("aria-label", header.textContent.trim());
-      }
-    });
-  });
-
-  // Initialize table
-  AjaxDatatableViewUtils.initialize_table(
-    table1,
-    "/uzytkownik/users_table_ajax_data/",
-    {
-      processing: true,
-      serverSide: true,
-      autoWidth: true,
-      full_row_select: false,
-      a11y_mode: document.documentElement.dataset.uiMode === "wcag",
-      // Group the length selector/search box, and the info/paging controls,
-      // each into one row (default dom string stacks every feature separately).
-      dom: '<"toolbar"><"dt-top-row"lf>rt<"dt-bottom-row"ip>',
-      scrollX: true,
-      scrollY: maxHeight - 250,
-      language: {
-        processing: "Przetwarzanie...",
-        search: "Szukaj:",
-        lengthMenu: "Pokaż _MENU_ pozycji",
-        info: "Pozycje od _START_ do _END_ z _TOTAL_ łącznie",
-        infoEmpty: "Pozycji 0 z 0 dostępnych",
-        infoFiltered: "(filtrowanie spośród _MAX_ dostępnych pozycji)",
-        infoPostFix: "",
-        loadingRecords: "Wczytywanie...",
-        zeroRecords: "Nie znaleziono pasujących pozycji",
-        emptyTable: "Brak danych",
-        paginate: {
-          first: "Pierwsza",
-          previous: "Poprzednia",
-          next: "Następna",
-          last: "Ostatnia",
-        },
-        aria: {
-          orderable: ": aktywuj, by posortować kolumnę",
-          orderableRemove: ": aktywuj, by usunąć sortowanie",
-          orderableReverse: ": aktywuj, by odwrócić sortowanie",
-          paginate: {
-            first: "Pierwsza",
-            previous: "Poprzednia",
-            next: "Następna",
-            last: "Ostatnia",
-          },
-        },
-      },
-    },
-    {
-      // extra_data
-    },
-  );
-});
+initDatatable("users", "/uzytkownik/users_table_ajax_data/");
 
 (function () {
   "use strict";
