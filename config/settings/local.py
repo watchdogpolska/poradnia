@@ -54,6 +54,10 @@ DEBUG_TOOLBAR_CONFIG = {
 }
 
 ACCOUNT_EMAIL_VERIFICATION = env("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
+# Tests post the captcha field, so they need it also where a developer turned it off.
+if sys.argv[1:2] == ["test"]:
+    TURNSTILE_ENABLE = True
+
 CSRF_TRUSTED_ORIGINS = [
     "http://*",
     env("NGROK_URL", default="http://localhost").strip(),
