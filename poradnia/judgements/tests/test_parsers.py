@@ -2,8 +2,11 @@
 import datetime
 import inspect
 import os
+import socket
 
-from django.test import TestCase
+import requests
+from django.conf import settings
+from django.test import SimpleTestCase, TestCase
 from pytz import timezone
 from vcr import VCR
 
@@ -26,6 +29,23 @@ my_vcr = VCR(
     serializer="yaml",
     path_transformer=VCR.ensure_suffix(".yaml"),
 )
+
+
+class ParserTimeoutTestCase(SimpleTestCase):
+    def test_gives_up_on_server_that_does_not_answer(self):
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            parser = parser_registry["NSA"]()
+            parser.URL = f"http://127.0.0.1:{server.getsockname()[1]}/"
+            parser.TIMEOUT = (1, 0.2)
+            with (
+                self.assertLogs("poradnia.judgements.parsers.nsa", "ERROR"),
+                self.assertRaises(requests.exceptions.ReadTimeout),
+            ):
+                parser.get_content()
+
+    def test_all_courts_fit_in_the_task_time_limit(self):
+        waiting = sum(max(parser.TIMEOUT) for parser in parser_registry.values())
+        self.assertLess(waiting, settings.CELERY_TASK_SOFT_TIME_LIMIT)
 
 
 class ParserTestCaseMixin(TestCase):
