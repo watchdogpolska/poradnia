@@ -1,12 +1,5 @@
 import datetime
-
-from poradnia.judgements.tests.test_parsers import my_vcr
-
-try:
-    from StringIO import StringIO
-except ImportError:
-    from io import StringIO
-
+from io import StringIO
 from unittest import mock
 
 from django.core import mail
@@ -22,6 +15,7 @@ from poradnia.judgements.factories import (
     CourtSessionFactory,
     SessionRowFactory,
 )
+from poradnia.judgements.tests.test_parsers import my_vcr
 from poradnia.judgements.utils import Manager
 from poradnia.users.factories import UserFactory
 
