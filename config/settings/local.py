@@ -73,3 +73,9 @@ if TESTING:
     CELERY_TASK_STORE_EAGER_RESULT = True
     CELERY_BROKER_URL = "memory://"
     CELERY_RESULT_BACKEND = "cache+memory://"
+
+# Hashing passwords is slow on purpose, which only wastes time in tests. Do not use
+# TESTING here: the Cypress server sets it too, but works on a regular database,
+# where passwords saved this way would stop working without this setting.
+if sys.argv[1:2] == ["test"]:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
