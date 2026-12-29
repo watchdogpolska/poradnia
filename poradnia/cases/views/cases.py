@@ -279,6 +279,8 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
     ]
 
     def prepare_results(self, request, qs):
+        # The library passes a Page. Iterating it here turns its rows into a list
+        # that the library then reuses, so they are not fetched twice.
         self.letter_counts = Letter.objects.for_user(request.user).count_by_case(qs)
         return super().prepare_results(request, qs)
 

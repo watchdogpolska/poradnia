@@ -1,10 +1,12 @@
 import json
 from datetime import timedelta
+from importlib import import_module
 from io import BytesIO, StringIO
 from unittest.mock import MagicMock, call, patch
 
 import openpyxl
 import requests as requests_lib
+from django.apps import apps
 from django.contrib import admin as django_admin
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management import CommandError, call_command
@@ -969,6 +971,14 @@ class SyncSimilarCasesIndexCommandTestCase(TestCase):
 class SimilarCasesPeriodicTasksMigrationTestCase(TestCase):
     def test_beat_tasks_exist_and_are_disabled(self):
         from django_celery_beat.models import PeriodicTask
+
+        # TransactionTestCase empties the tables, so with --keepdb the rows from the
+        # migration are gone in the next run.
+        migration = import_module(
+            "poradnia.ai_assistant.migrations"
+            ".0008_add_similar_cases_sync_periodic_tasks"
+        )
+        migration.add_periodic_tasks(apps, None)
 
         tasks = {
             task.name: task
