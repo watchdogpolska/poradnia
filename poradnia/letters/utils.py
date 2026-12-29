@@ -26,6 +26,9 @@ URI_NOISE_RE = re.compile(r"[`\x00-\x20\x7f-\xa0�]+")
 # No SVG: it is the one image format that can carry script.
 DATA_IMAGE_RE = re.compile(r"data:image/(?:png|jpe?g|gif);base64,[a-z0-9+/=]*", re.I)
 
+CSS_FUNCTION_RE = re.compile(r"([^\s:,()]+)\s*\(")
+SAFE_CSS_FUNCTIONS = {"rgb", "rgba", "hsl", "hsla", "calc"}
+
 
 class HTMLFilter(HTMLParser):
     text = ""
@@ -34,7 +37,29 @@ class HTMLFilter(HTMLParser):
         self.text += data
 
 
+def filter_css(style):
+    """
+    Prepare inline styles for nh3, which then checks the property names.
+
+    nh3 only knows lowercase names, while old e-mails have "COLOR: Red". It also
+    keeps any function in a value, such as the old Internet Explorer expression().
+    """
+    declarations = []
+    for declaration in style.split(";"):
+        name, colon, value = declaration.partition(":")
+        # Look in the whole declaration: a comment with a semicolon can leave a
+        # part without a colon.
+        functions = {
+            function.lower() for function in CSS_FUNCTION_RE.findall(declaration)
+        }
+        if functions <= SAFE_CSS_FUNCTIONS:
+            declarations.append(name.lower() + colon + value)
+    return ";".join(declarations)
+
+
 def filter_html_attribute(tag, name, value):
+    if name == "style":
+        return filter_css(value)
     if name not in ("href", "src"):
         return value
     # The URL schemes apply to every tag, so "data" being allowed for pasted
@@ -55,7 +80,7 @@ html_cleaner = nh3.Cleaner(
         **{tag: set(names) for tag, names in settings.HTML_ALLOWED_ATTRIBUTES.items()},
     },
     attribute_filter=filter_html_attribute,
-    url_schemes={"http", "https", "mailto", "tel", "data"},
+    url_schemes={"http", "https", "mailto", "tel", "sms", "data"},
     filter_style_properties=settings.HTML_ALLOWED_CSS_PROPERTIES,
     link_rel=None,
 )
