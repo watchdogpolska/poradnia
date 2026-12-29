@@ -3,10 +3,10 @@
 {% block title %}{% trans 'Advice list' %} - {{ block.super }}{% endblock %}
 {% block breadcrumbs_rows %}
     <li class="breadcrumb-item active">{% trans 'Advice index' %}</li>
-    <div class="float-end">
+    <li class="float-end">
         <a href="{% url 'advicer:create' %}" class="btn btn-success"><i
                 class="fas fa-pencil"></i> {% trans 'Add' %}</a>
-    </div>
+    </li>
 {% endblock %}
 {% block content %}
 
