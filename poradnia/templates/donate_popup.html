@@ -68,7 +68,7 @@
 </style>
 
 <div id="popup-backdrop"></div>
-<div id="popup-container" role="dialog" aria-modal="true" aria-label="Przekaż 1,5% podatku" tabindex="-1">
+<div id="popup-container" data-donate-popup="popup-backdrop" data-closed-cookie="popupShown" role="dialog" aria-modal="true" aria-label="Przekaż 1,5% podatku" tabindex="-1">
     {% tinycontent 'donate_popup:message' %}
         <h3>Przekaż 1,5% podatku na działanie poradni Watchdoga!</h3>
         <a href="https://siecobywatelska.pl/dbamy-o-orla/">
@@ -80,8 +80,8 @@
     {% endtinycontent %}
     <!-- Add any other content or buttons as needed -->
     <p>&nbsp;</p>
-    <input type="checkbox" id="alreadyDonated" name="alreadyDonated" value="donated">
+    <input type="checkbox" id="alreadyDonated" name="alreadyDonated" value="donated" data-donated-days="60">
     <label for="alreadyDonated">Już przekazałem/am</label>
     <p>&nbsp;</p>
-    <button class="btn btn-primary" id="donate-button" onclick="closePopup()">Zamknij</button>
+    <button class="btn btn-primary donate-popup-close" id="donate-button">Zamknij</button>
 </div>
