@@ -4,14 +4,16 @@ from pathlib import Path
 
 import django
 from django.contrib.admin.sites import AdminSite
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.core import mail
 from django.core.exceptions import PermissionDenied
+from django.db import connection
 from django.test import RequestFactory
-from django.test.utils import override_settings
+from django.test.utils import CaptureQueriesContext, override_settings
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.html import escape
+from django.utils.translation import gettext
 from guardian.shortcuts import assign_perm, remove_perm
 from test_plus.test import TestCase
 
@@ -39,7 +41,7 @@ from poradnia.cases.views import CaseListView
 from poradnia.events.factories import EventFactory
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
 from poradnia.letters.models import Letter
-from poradnia.users.factories import UserFactory
+from poradnia.users.factories import StaffFactory, UserFactory
 from poradnia.utils.tests.mixins import AdminTestCaseMixin, PermissionStatusMixin
 from poradnia.utils.ui_mode import UI_MODE_WCAG, _ui_mode_var
 
@@ -614,6 +616,47 @@ class CaseDetailViewTestCase(TestCase):
 
     def test_can_view(self):
         self.client.get(self.object.get_absolute_url())
+
+    def _add_involved(self):
+        user = StaffFactory()
+        assign_perm("can_view", user, self.object)
+        assign_perm("can_send_to_client", user, self.object)
+        return user
+
+    def test_shows_permissions_of_involved_people(self):
+        self._set_staff(True)
+        self._add_involved()
+        names = sorted(
+            gettext(name)
+            for name in Permission.objects.filter(
+                content_type__app_label="cases",
+                codename__in=["can_view", "can_send_to_client"],
+            ).values_list("name", flat=True)
+        )
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertContains(resp, f'title="{", ".join(names)}"')
+
+    def test_query_count_does_not_depend_on_number_of_involved_people(self):
+        self._set_staff(True)
+        self._add_involved()
+        url = self.object.get_absolute_url()
+        self.client.get(url)  # fill the caches
+        with CaptureQueriesContext(connection) as one_person:
+            self.client.get(url)
+        for _ in range(4):
+            self._add_involved()
+        with self.assertNumQueries(len(one_person)):
+            self.client.get(url)
+
+    def test_query_count_does_not_depend_on_number_of_permission_groups(self):
+        self._set_staff(True)
+        url = self.object.get_absolute_url()
+        self.client.get(url)
+        with CaptureQueriesContext(connection) as before:
+            self.client.get(url)
+        PermissionGroupFactory.create_batch(3)
+        with self.assertNumQueries(len(before)):
+            self.client.get(url)
 
     def test_display_letter(self):
         obj = LetterFactory(case=self.object)
