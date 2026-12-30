@@ -38,7 +38,7 @@ def _parse_ai_response(response_text):
         return {}
     try:
         return json.loads(response_text)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return {}
 
 

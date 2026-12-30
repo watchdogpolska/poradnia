@@ -59,5 +59,5 @@ def get_user_from_uidb64(uidb64):
     try:
         uid = force_str(urlsafe_base64_decode(uidb64))
         return User.objects.get(pk=uid)
-    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+    except TypeError, ValueError, OverflowError, User.DoesNotExist:
         return None

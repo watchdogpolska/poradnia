@@ -35,7 +35,7 @@ class KeyAuthMixin:
                 key.used_on = now()
                 key.save()
                 user = key.user
-            except (Key.MultipleObjectsReturned, Key.DoesNotExist):
+            except Key.MultipleObjectsReturned, Key.DoesNotExist:
                 user = None
             if user is not None and user.is_active:
                 request.user = user

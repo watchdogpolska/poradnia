@@ -25,6 +25,7 @@ from poradnia.ai_assistant.admin import (
     STANDARD_COLUMN_WIDTH,
     N8nArticlesSearchRequestAdmin,
     N8nCaseTagsRequestAdmin,
+    _parse_ai_response,
 )
 from poradnia.ai_assistant.models import N8nArticlesSearchRequest, N8nCaseTagsRequest
 from poradnia.cases.factories import CaseFactory
@@ -1603,6 +1604,16 @@ class N8nArticlesSearchRequestAdminChangeViewTestCase(TestCase):
         self.assertIn("\n", rendered)  # indented, not a single compact line
         unescaped = rendered.replace("&quot;", '"').replace("&amp;", "&")
         self.assertEqual(json.loads(unescaped), SAMPLE_PHRASE_MATCHES)
+
+
+class ParseAiResponseTestCase(SimpleTestCase):
+    def test_returns_data_from_json(self):
+        self.assertEqual(_parse_ai_response('{"scope": 1}'), {"scope": 1})
+
+    def test_ignores_what_is_not_json(self):
+        for response in ("", None, "not json", 5.5j):
+            with self.subTest(response=response):
+                self.assertEqual(_parse_ai_response(response), {})
 
 
 class N8nArticlesSearchRequestAdminExportTestCase(TestCase):

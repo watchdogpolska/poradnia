@@ -651,7 +651,7 @@ class ScopeFilteredAutocompleteMixin:
             return qs
         try:
             scope = Scope.objects.get(pk=int(self.forwarded.get("scope")))
-        except (TypeError, ValueError, Scope.DoesNotExist):
+        except TypeError, ValueError, Scope.DoesNotExist:
             return qs.none()
         return qs.filter(active=True, **scope.flags_filter())
 

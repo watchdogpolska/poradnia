@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from .ui_mode import UI_MODE_NORMAL
 
 

@@ -185,7 +185,7 @@ class N8nCaseTagsRequest(models.Model):
             return None
         try:
             data = json.loads(self.response)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
         scope_check = data.get("scope_check") if isinstance(data, dict) else None
         if not isinstance(scope_check, dict):
