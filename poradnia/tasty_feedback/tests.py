@@ -7,6 +7,18 @@ from poradnia.tasty_feedback.models import Feedback
 from poradnia.users.factories import UserFactory
 
 
+class FeedbackListViewTestCase(TestCase):
+    def test_shows_the_newest_feedback_first(self) -> None:
+        user = UserFactory(is_staff=True, is_superuser=True)
+        feedbacks = [
+            Feedback.objects.create(user=user, text=f"Remark {i}", url="/")
+            for i in range(3)
+        ]
+        self.client.force_login(user)
+        response = self.client.get(reverse("tasty_feedback:list"))
+        self.assertEqual(list(response.context["object_list"]), feedbacks[::-1])
+
+
 class FeedbackStatusViewTestCase(TestCase):
     def test_switches_the_status_and_keeps_the_feedback(self):
         user = UserFactory(is_staff=True, is_superuser=True)
