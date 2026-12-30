@@ -78,8 +78,7 @@ wcag-assets-sha:
 		> tests/wcag/playwright/baseline/assets.sha256
 
 wait_mysql:
-	docker compose up -d --remove-orphans db
-	docker compose run web bash -c 'wait-for-it db:3306'
+	docker compose up -d --wait --remove-orphans db
 
 migrate:
 	docker compose run -e DB_READ_TIMEOUT=300 -e DB_WRITE_TIMEOUT=300 web python manage.py migrate
