@@ -617,7 +617,6 @@ HTML_ALLOWED_TAGS = {
     "h5",
     "h6",
     "strong",
-    "em",
     "p",
     "ul",
     "ol",

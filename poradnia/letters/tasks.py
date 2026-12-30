@@ -124,10 +124,10 @@ def update_attachment_text_content_task(
 def enqueue_attachment_text_content_updates(
     self,
     max_batch_size=0,
-    exclude_text_content_update_result=[
+    exclude_text_content_update_result=(
         "File type not supported",
         "Processed",
-    ],
+    ),
 ):
     """
     Periodic task that tops up the attachment text extraction queue only until
@@ -142,7 +142,6 @@ def enqueue_attachment_text_content_updates(
     """
     from poradnia.celery_monitor.tasks import rabbit_api
     from poradnia.letters.models import Attachment
-    from poradnia.letters.tasks import update_attachment_text_content_task
 
     lock_key = "enqueue_attachment_text_content_updates_lock"
     lock_ttl = int(getattr(settings, "CELERY_ATTACHMENT_TEXT_ENQUEUE_LOCK_TTL", 240))

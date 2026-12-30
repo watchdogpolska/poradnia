@@ -90,9 +90,10 @@ class LetterAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             _(
-                f"Enqueued {len(attachment_ids)} attachment text extraction task(s) "
-                f"from {queryset.count()} letter(s) with 20-second spacing."
-            ),
+                "Enqueued %(attachments)d attachment text extraction task(s) "
+                "from %(letters)d letter(s) with 20-second spacing."
+            )
+            % {"attachments": len(attachment_ids), "letters": queryset.count()},
             level=messages.SUCCESS,
         )
 
@@ -145,8 +146,9 @@ class AttachmentAdmin(admin.ModelAdmin):
         self.message_user(
             request,
             _(
-                f"Enqueued {len(attachment_ids)} attachment text extraction task(s) "
-                f"with 20-second spacing."
-            ),
+                "Enqueued %(attachments)d attachment text extraction task(s) "
+                "with 20-second spacing."
+            )
+            % {"attachments": len(attachment_ids)},
             level=messages.SUCCESS,
         )
