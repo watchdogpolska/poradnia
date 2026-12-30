@@ -57,6 +57,10 @@ DEBUG_TOOLBAR_CONFIG = {
 }
 
 ACCOUNT_EMAIL_VERIFICATION = env("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
+# Tests post the captcha field, so they need it also where a developer turned it off.
+if sys.argv[1:2] == ["test"]:
+    TURNSTILE_ENABLE = True
+
 CSRF_TRUSTED_ORIGINS = [
     "http://*",
     env("NGROK_URL", default="http://localhost").strip(),
@@ -76,3 +80,9 @@ if TESTING:
     CELERY_TASK_STORE_EAGER_RESULT = True
     CELERY_BROKER_URL = "memory://"
     CELERY_RESULT_BACKEND = "cache+memory://"
+
+# Hashing passwords is slow on purpose, which only wastes time in tests. Do not use
+# TESTING here: the Cypress server sets it too, but works on a regular database,
+# where passwords saved this way would stop working without this setting.
+if sys.argv[1:2] == ["test"]:
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

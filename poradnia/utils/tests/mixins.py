@@ -41,7 +41,8 @@ class AdminTestCaseMixin:
     change_viewname = None
     delete_viewname = None
     history_viewname = None
-    QUERY_LIMIT = 30
+    # The transaction of the request takes two queries of it.
+    QUERY_LIMIT = 32
 
     def get_changelist_viewname(self):
         if self.changelist_viewname is None and self.model is None:

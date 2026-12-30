@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # This is Dockerfile for development purposes only.
 ARG PYTHON_VERSION='3.13'
 FROM python:${PYTHON_VERSION}-slim
@@ -9,24 +10,27 @@ WORKDIR /code
 # Install python dependencies
 ENV PYTHONUNBUFFERED=1
 RUN apt-get update \
-&& apt-get install -y --no-install-recommends \
-   default-libmysqlclient-dev build-essential \
-   default-mysql-client libssl-dev pkg-config \
-   gcc \
-   git \
-   curl \
-   nano \
-   htop \
-   ca-certificates \
-   gettext libgettextpo-dev wait-for-it
-RUN curl -o /usr/local/share/ca-certificates/certum-trusted-root-g2.crt \
-   https://repository.certum.pl/ctrca.pem
-RUN curl -o /usr/local/share/ca-certificates/certum-ov-tls-g2-r39-ca.crt \
-   https://repository.certum.pl/certumovtlsg2r39ca.crt
-RUN update-ca-certificates
+ && apt-get install -y --no-install-recommends \
+    default-libmysqlclient-dev build-essential \
+    default-mysql-client libssl-dev pkg-config \
+    gcc \
+    git \
+    curl \
+    nano \
+    htop \
+    ca-certificates \
+    gettext libgettextpo-dev wait-for-it \
+ && rm -rf /var/lib/apt/lists/* \
+ && curl -fsSL -o /usr/local/share/ca-certificates/certum-trusted-root-g2.crt \
+    https://repository.certum.pl/ctrca.pem \
+ && curl -fsSL -o /usr/local/share/ca-certificates/certum-ov-tls-g2-r39-ca.crt \
+    https://repository.certum.pl/certumovtlsg2r39ca.crt \
+ && update-ca-certificates
 COPY requirements/*.txt ./requirements/
-RUN pip install --upgrade pip
-RUN pip install --no-cache-dir -r requirements/dev.txt
+# The pip cache survives between builds, so changing one requirement
+# does not download all the others again.
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements/dev.txt
 RUN groupadd -g ${GID} appuser \
  && useradd -u ${UID} -g ${GID} -m -s /bin/bash appuser
 USER appuser

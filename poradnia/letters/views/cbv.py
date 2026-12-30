@@ -41,6 +41,7 @@ from django_filters.views import FilterView
 from poradnia.cases.models import Case
 from poradnia.letters.settings import LETTER_RECEIVE_SECRET
 from poradnia.letters.utils import get_html_from_eml_file, sanitize_html
+from poradnia.template_mail.delivery import set_requester_email
 from poradnia.template_mail.utils import TemplateKey, TemplateMailManager
 from poradnia.users.utils import PermissionMixin
 from poradnia.utils.constants import NAME_MAX_LENGTH
@@ -120,6 +121,10 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
         return context
 
     def form_valid(self, form):
+        if self.request.user.is_anonymous:
+            # Both branches below send mail to this address, so a notice that
+            # it failed does not reveal whether the account exists.
+            set_requester_email(form.cleaned_data["email_registration"])
         if getattr(form, "existing_account", False):
             # The submitted e-mail already belongs to a client account.
             # Don't create a case for it (that would attach anonymous,
@@ -818,10 +823,10 @@ class MobileAttachmentPreviewView(PermissionMixin, View):
 
 class ProtectedMediaView(LoginRequiredMixin, View):
     def get(self, request, path, *args, **kwargs):
-        obj, file_field = self._resolve_object(request.user, path)
+        name = self._resolve_name(request.user, path)
 
         try:
-            full_path = safe_join(settings.MEDIA_ROOT, file_field.name)
+            full_path = safe_join(settings.MEDIA_ROOT, name)
         except ValueError:
             raise Http404("Invalid path")
 
@@ -834,12 +839,12 @@ class ProtectedMediaView(LoginRequiredMixin, View):
             open(full_path, "rb"),
             content_type=content_type or "application/octet-stream",
             as_attachment=True,
-            filename=os.path.basename(file_field.name),
+            filename=os.path.basename(name),
         )
 
-    def _resolve_object(self, user, path):
+    def _resolve_name(self, user, path):
         """
-        Resolve path → (object, file_field)
+        Resolve path → name of the file
         and enforce permissions via .for_user()
         """
 
@@ -851,7 +856,7 @@ class ProtectedMediaView(LoginRequiredMixin, View):
                     .for_user(user)
                     .get(attachment=path)
                 )
-                return obj, obj.attachment
+                return obj.attachment.name
             except Attachment.DoesNotExist:
                 raise Http404("Attachment not found")
 
@@ -859,8 +864,17 @@ class ProtectedMediaView(LoginRequiredMixin, View):
         if path.startswith("messages/"):
             try:
                 obj = Letter.objects.for_user(user).get(eml=path)
-                return obj, obj.eml
+                return obj.eml.name
             except Letter.DoesNotExist:
                 raise Http404("Message file not found")
+
+        # --- PROFILE PICTURES ---
+        # Thumbnails are made only from profile pictures, which every logged-in
+        # user sees next to letters. The originals are linked only in the admin.
+        # "cache/../letters/..." would skip the checks above.
+        if ".." not in path.split("/") and (
+            path.startswith("cache/") or (path.startswith("avatars/") and user.is_staff)
+        ):
+            return path
 
         raise Http404("Unsupported media path")

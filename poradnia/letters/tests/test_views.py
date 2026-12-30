@@ -5,7 +5,6 @@ import zipfile
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
-import bleach
 from django.conf import settings
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -20,6 +19,7 @@ from poradnia.letters.models import Letter
 from poradnia.letters.settings import LETTER_RECEIVE_SECRET
 from poradnia.letters.views.cbv import LetterAjaxDatatableView
 from poradnia.users.factories import UserFactory
+from poradnia.users.templatetags.users_tags import get_avatar_url
 from poradnia.utils.tests.mixins import AssertSendMailMixin
 
 from .compat import refresh_from_db
@@ -645,18 +645,12 @@ class ReceiveEmailTestCase(TestCase):
             letter.attachment_set.all()[0].attachment.read().decode("utf-8")
         )
         html_content = letter.html
-        html_eml_part = (
-            "<html>\n<body>\n<p>Hello,</p>\n<p>This is an example email with "
-            "<b>HTML</b> content.</p>\n<p>Regards,<br/>Sender</p>\n</body>\n</html>"
-        )
-        html_eml_part_sanitized = bleach.clean(
-            html_eml_part,
-            tags=settings.BLEACH_ALLOWED_TAGS,
-            attributes=settings.BLEACH_ALLOWED_ATTRIBUTES,
-            strip=True,
+        expected_html = (
+            "<p>Hello,</p>\n<p>This is an example email with "
+            "<b>HTML</b> content.</p>\n<p>Regards,<br>Sender</p>"
         )
         self.assertEqual(eml_content, self.get_eml_content().decode("utf-8"))
-        self.assertEqual(html_content, html_eml_part_sanitized)
+        self.assertEqual(html_content.strip(), expected_html)
         self.assertEqual(attachment_content, "my-content")
 
     def test_reopen_case_free(self):
@@ -960,6 +954,34 @@ class ProtectedMediaViewTestCase(TestCase):
         resp = self.client.get(self.attachment_url)
         self.assertEqual(resp.status_code, 200)
         self._content(resp)
+
+    def test_logged_in_user_sees_profile_picture(self) -> None:
+        url = get_avatar_url(UserFactory())
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(UserFactory())
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "image/jpeg")
+        self._content(resp)
+
+    def test_only_staff_sees_original_profile_picture(self) -> None:
+        url = UserFactory().picture.url
+        for is_staff, status in ((False, 404), (True, 200)):
+            self.client.force_login(UserFactory(is_staff=is_staff))
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, status)
+            if is_staff:
+                self._content(resp)
+
+    def test_path_outside_the_profile_pictures_gets_404(self) -> None:
+        self.client.force_login(UserFactory(is_staff=True))
+        for path in (
+            f"cache/../{self.attachment.attachment.name}",
+            f"avatars/../{self.letter.eml.name}",
+            "cache/../../../etc/passwd",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(f"/media/{path}").status_code, 404)
 
     def test_unsupported_path_gets_404(self):
         self._login_with_case_access()

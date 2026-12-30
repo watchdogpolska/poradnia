@@ -562,6 +562,10 @@ msgstr "Ukryj szczegóły"
 msgid "No items."
 msgstr "Brak pozycji."
 
+#: poradnia/templates/wcag/_form_error_summary.html:4
+msgid "The form below contains errors:"
+msgstr "Formularz zawiera błędy:"
+
 #~ msgid ""
 #~ "(No content defined: <a href=\"%(add_url)s?name=%(name_url)s\" title=\"Add "
 #~ "content here\">Add some</a>)"

@@ -69,7 +69,11 @@ class GetBytesFromFileTestCase(SimpleTestCase):
 
     def test_non_eml_non_gzip_returns_empty(self):
         upload = SimpleUploadedFile("m.bin", b"\x00\x01 not an e-mail")
-        self.assertEqual(get_bytes_from_file(upload), b"")
+        with self.assertLogs("poradnia.letters.utils", "ERROR") as logs:
+            self.assertEqual(get_bytes_from_file(upload), b"")
+        # The message used to carry a stray argument, so logging failed to
+        # format it and printed a traceback instead.
+        self.assertIn("Skipping m.bin due to eml decompression error: ", logs.output[0])
 
     def test_unsupported_file_type_returns_empty(self):
         # The error log reads file.name, so the object needs one; a plain

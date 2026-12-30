@@ -102,6 +102,8 @@ MIDDLEWARE = (
     "poradnia.utils.middleware.UiModeMiddleware",
     "poradnia.utils.middleware.MobileAccountLayoutMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # Adds a message, so it has to come after MessageMiddleware.
+    "poradnia.utils.middleware.FailedMailMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Add the account middleware:
     "allauth.account.middleware.AccountMiddleware",
@@ -181,7 +183,7 @@ ACCOUNT_RATE_LIMITS = {
     # any "/key" rate, which the ip-only check never has.
     "account_activation_resend_target": "5/h/key",
 }
-MFA_ADAPTER = "allauth.mfa.adapter.DefaultMFAAdapter"
+MFA_ADAPTER = "poradnia.users.adapters.MFAAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes"]
 MFA_TOTP_ISSUER = f"Poradnia {APP_MODE} SO MFA"  # shown in authenticator app
 MFA_TOTP_DIGITS = 6
@@ -193,6 +195,8 @@ MFA_TOTP_TOLERANCE = 0
 # Select the correct user model
 AUTH_USER_MODEL = "users.User"
 ACCOUNT_SIGNUP_FORM_CLASS = "poradnia.users.forms.SignupForm"
+# allauth shows the username by default, e.g. "signed in as jan123".
+ACCOUNT_USER_DISPLAY = "poradnia.users.utils.user_display"
 ACCOUNT_FORMS = {"login": "poradnia.users.login_form.CustomLoginForm"}
 ACCOUNT_ADAPTER = "poradnia.users.adapters.AccountAdapter"
 LOGIN_REDIRECT_URL = "home"
@@ -280,6 +284,11 @@ DATABASES["default"]["OPTIONS"] = {
 }
 
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", 60)
+
+# Every request is one transaction: an error undoes everything it saved.
+# Send mail with send_after_commit() and start tasks in transaction.on_commit().
+# Mark views that wait for other services with transaction.non_atomic_requests.
+DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # END DATABASE CONFIGURATION
 
 # CACHING
@@ -460,17 +469,13 @@ elif APP_MODE == "DEMO" and not TESTING:
 PORADNIA_EMAIL_OUTPUT = f"sprawa-%(id)s@{PORADNIA_EMAIL_DOMAIN}"
 PORADNIA_EMAIL_INPUT = rf"sprawa-(?P<pk>\d+)@{re.escape(PORADNIA_EMAIL_DOMAIN)}"
 
-# Other Poradnia settings
-ATOMIC_REQUESTS = True
-
-AVATAR_GRAVATAR_DEFAULT = "retro"
 FEEDBACK_FILTER = "poradnia.feedback_custom.filters.AtomFeedbackFilter"
 FEEDBACK_FORM_SUBMIT = "poradnia.feedback_custom.forms.FeedbackForm"
 FEEDBACK_GITHUB_REPO = "https://github.com/watchdogpolska/poradnia"
 
 DJANGO_MAILBOX_STORE_ORIGINAL_MESSAGE = True
 
-TEST_RUNNER = "django.test.runner.DiscoverRunner"
+TEST_RUNNER = "poradnia.utils.tests.runner.TestRunner"
 
 EMAIL_BACKEND = env.str(
     "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
@@ -600,7 +605,7 @@ NOTIFY_AUTHOR = env.bool("NOTIFY_AUTHOR", True)
 # The number of years after which cases will be listed to delete
 YEARS_TO_STORE_CASES = env.int("YEARS_TO_STORE_CASES", 6)
 
-BLEACH_ALLOWED_TAGS = {
+HTML_ALLOWED_TAGS = {
     "a",
     "abbr",
     "acronym",
@@ -641,7 +646,7 @@ BLEACH_ALLOWED_TAGS = {
     "td",
 }
 
-BLEACH_ALLOWED_ATTRIBUTES = ALLOWED_ATTRIBUTES = {
+HTML_ALLOWED_ATTRIBUTES = {
     "a": ["href", "title", "target", "rel"],
     "abbr": ["title"],
     "acronym": ["title"],
@@ -654,7 +659,7 @@ BLEACH_ALLOWED_ATTRIBUTES = ALLOWED_ATTRIBUTES = {
 # Inline styles TinyMCE writes into letters. Layout properties that can take an
 # element out of the letter's box (position, margin, transform, z-index...) and
 # anything loading a URL (background, background-image...) must stay out.
-BLEACH_ALLOWED_CSS_PROPERTIES = {
+HTML_ALLOWED_CSS_PROPERTIES = {
     "background-color",
     "border-collapse",
     "border-color",

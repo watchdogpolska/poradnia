@@ -146,12 +146,13 @@ class MobileCaseTests(TestCase):
 
     def test_case_page_query_count(self):
         # Session/user (2), global/object permissions (4), case, records,
-        # attachments and signatures (4), template permissions (2).
-        self.assert_case_queries("mobile:case", 12)
+        # attachments and signatures (4), template permissions (2), and
+        # the transaction of the request (2).
+        self.assert_case_queries("mobile:case", 14)
 
     def test_export_query_count(self):
-        # Same ten shared queries, plus the team and client.
-        self.assert_case_queries("mobile:case_export", 12)
+        # Same twelve shared queries, plus the team and client.
+        self.assert_case_queries("mobile:case_export", 14)
 
     def test_export_downloads_markdown_with_frontmatter(self):
         response = self.get("mobile:case_export")

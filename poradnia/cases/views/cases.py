@@ -13,6 +13,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
@@ -263,6 +264,9 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
     ]
     length_menu = [[200, 20, 50, 100], [200, 20, 50, 100]]
     search_values_separator = "|"
+    # The rows show more fields than the columns name, e.g. advice.visible.
+    # Loading only the named ones means another query for every row.
+    disable_queryset_optimization_only = True
 
     column_defs = [
         {
@@ -336,6 +340,12 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
         },
     ]
 
+    def prepare_results(self, request, qs):
+        # The library passes a Page. Iterating it here turns its rows into a list
+        # that the library then reuses, so they are not fetched twice.
+        self.letter_counts = Letter.objects.for_user(request.user).count_by_case(qs)
+        return super().prepare_results(request, qs)
+
     def customize_row(self, row, obj):
         row["name"] = obj.render_case_link(self.request.user)
         # row["name"] = obj.render_case_link_formatted(self.request.user)
@@ -352,9 +362,7 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
             row["advice_subject"] = obj.advice.render_advice_link()
         except Case.advice.RelatedObjectDoesNotExist:
             row["advice_subject"] = ""
-        row["letter_count_for_user"] = obj.letter_set.for_user(
-            self.request.user
-        ).count()
+        row["letter_count_for_user"] = self.letter_counts.get(obj.pk, 0)
         return
 
     def get_initial_queryset(self, request=None):
@@ -453,6 +461,9 @@ class CaseMergeView(RaisePermissionRequiredMixin, UserFormKwargsMixin, UpdateVie
         return redirect(obj)
 
 
+# n8n can call back as soon as it gets the request, so the row it asks for
+# must be saved by then.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CaseSearchArticlesView(SingleObjectPermissionMixin, DetailView):
     model = Case
     permission_required = ["cases.can_change_case"]
@@ -486,6 +497,9 @@ class CaseSearchArticlesView(SingleObjectPermissionMixin, DetailView):
         return redirect(self.object)
 
 
+# n8n can call back as soon as it gets the request, so the row it asks for
+# must be saved by then.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CaseFindSimilarCasesView(SingleObjectPermissionMixin, DetailView):
     model = Case
     permission_required = ["cases.can_change_case"]
@@ -528,6 +542,9 @@ class CaseFindSimilarCasesView(SingleObjectPermissionMixin, DetailView):
         return redirect(self.object)
 
 
+# n8n can call back as soon as it gets the request, so the row it asks for
+# must be saved by then.
+@method_decorator(transaction.non_atomic_requests, name="dispatch")
 class CaseRequestAiTagsView(SingleObjectPermissionMixin, DetailView):
     model = Case
     permission_required = ["cases.can_change_case"]

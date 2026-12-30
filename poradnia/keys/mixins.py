@@ -7,11 +7,21 @@ from .models import Key
 
 
 class KeyAuthMixin:
+    @staticmethod
+    def parse_basic_credentials(value):
+        """Return (username, key), or None when the value is malformed."""
+        try:
+            decoded = base64.b64decode(value).decode("utf-8")
+        except ValueError:  # includes binascii.Error and UnicodeDecodeError
+            return None
+        username, separator, password = decoded.partition(":")
+        return (username, password) if separator else None
+
     def get_user_data(self, request):
         if "authorization" in request.headers:
             auth = request.headers["authorization"].split()
             if len(auth) == 2 and auth[0].lower() == "basic":
-                return base64.b64decode(auth[1]).split(":")
+                return self.parse_basic_credentials(auth[1])
         if "user" in request.GET and "password" in request.GET:
             return (request.GET["user"], request.GET["password"])
         return None

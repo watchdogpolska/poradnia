@@ -28,3 +28,8 @@ class SuperuserPermissionMixin(PermissionMixin):
         if not request.user.is_superuser:
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
+
+
+def user_display(user):
+    """Name allauth shows in its pages, messages and e-mails."""
+    return user.get_nicename()

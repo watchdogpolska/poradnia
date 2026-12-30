@@ -104,6 +104,7 @@ class N8nArticlesSearchRequest(models.Model):
                     "chatInput": self.question,
                     "environment": environment,
                     "direct_search": self.direct_search,
+                    "case_id": self.case_id,
                 },
                 headers={
                     "Authorization": f"Bearer {webhook_token}",
@@ -259,6 +260,7 @@ class N8nCaseTagsRequest(models.Model):
         payload = {
             "question": self.question,
             "environment": environment,
+            "case_id": self.case_id,
             "scopes_list": json.loads(Scope.active_as_json()),
             "issues_list": json.loads(Issue.active_as_json()),
             "areas_list": json.loads(Area.active_as_json()),
