@@ -1064,6 +1064,18 @@ class LetterUpdateViewTestCase(TestCase):
         self._login(other)
         self.assertEqual(self.client.get(self.url).status_code, 200)
 
+    def test_message_after_saving_is_translated(self):
+        assign_perm("cases.can_change_own_record", self.author, self.case)
+        self._login(self.author)
+        management = self.client.get(self.url).context["formset"].management_form
+        data = {field.html_name: field.value() for field in management}
+        data.update(name="Odpowiedź na pytanie", text="Treść")
+        resp = self.client.post(self.url, data, follow=True)
+        self.assertEqual(
+            [str(message) for message in resp.context["messages"]],
+            ["List Odpowiedź na pytanie zaktualizowany!"],
+        )
+
     def test_anonymous_forbidden(self):
         # No LoginRequiredMixin here: the per-case permission check rejects
         # anonymous users with 403 instead of redirecting to the login page.

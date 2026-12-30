@@ -253,7 +253,7 @@ class LetterUpdateView(SetHeadlineMixin, FormSetMixin, UserFormKwargsMixin, Upda
         return obj
 
     def get_formset_valid_message(self):
-        return ("Letter %(object)s updated!") % {"object": self.object}
+        return _("Letter %(object)s updated!") % {"object": self.object}
 
     def get_success_url(self):
         return self.object.case.get_absolute_url()

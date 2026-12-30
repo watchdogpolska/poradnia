@@ -27,8 +27,6 @@ pin ".readthedocs.yml (build.tools.python)" "$(sed -nE \
   's/^\s+python:\s*"?([0-9]+\.[0-9]+)"?\s*$/\1/p' .readthedocs.yml)"
 pin "pyproject.toml (black target-version)" "$(sed -nE \
   "s/^target-version = \['py3([0-9]+)'\]\s*$/3.\1/p" pyproject.toml)"
-pin ".pre-commit-config.yaml (pyupgrade)" "$(sed -nE \
-  's/^\s+- --py3([0-9]+)-plus\s*$/3.\1/p' .pre-commit-config.yaml)"
 pin "pyproject.toml (ruff target-version)" "$(sed -nE \
   's/^target-version = "py3([0-9]+)"\s*$/3.\1/p' pyproject.toml)"
 unique=$(echo $versions | tr ' ' '\n' | sort -u)

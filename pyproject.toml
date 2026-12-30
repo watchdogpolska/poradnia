@@ -9,18 +9,20 @@ exclude = '''
 )/
 '''
 
-[tool.isort]
-profile = "black"
-
-# Ruff only runs rules that flake8, isort and pyupgrade do not have.
+# Black formats the code and ruff checks it. Ruff also sorts imports.
 [tool.ruff]
 target-version = "py313"
 extend-exclude = ["docs"]
 
 [tool.ruff.lint]
 select = [
+    "E",       # code style
+    "W",       # code style, warnings
+    "F",       # unused imports and names that do not exist
+    "C90",     # functions that are too complex
+    "I",       # import order
+    "UP",      # old Python syntax
     "B",       # likely bugs, such as a mutable default value
-    "F601",    # the same key twice in a dictionary
     "INT",     # an f-string inside gettext, which cannot be translated
     "LOG",     # wrong use of logging
     "PIE794",  # a class field defined twice
@@ -31,9 +33,14 @@ ignore = [
     "B026", # f(a=1, *args), common in our forms
     "B904", # raise without "from"
     "B905", # zip() without "strict"
+    "UP031", # "%s" % value
+    "UP032", # "{}".format(value)
 ]
 
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
 [tool.ruff.lint.per-file-ignores]
-# flake8 skips these files too.
-"**/{tests,migrations}/**" = ["ALL"]
-"**/{tests,test_*}.py" = ["ALL"]
+# Tests and migrations only get the import order and the Python syntax rules.
+"**/{tests,migrations}/**" = ["B", "C90", "E", "F", "INT", "LOG", "PIE", "PLE", "PLW", "W"]
+"**/{tests,test_*}.py" = ["B", "C90", "E", "F", "INT", "LOG", "PIE", "PLE", "PLW", "W"]
