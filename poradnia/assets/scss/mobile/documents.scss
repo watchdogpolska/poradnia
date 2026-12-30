@@ -30,10 +30,13 @@
 	width: 100%;
 	border-collapse: collapse;
 }
-.mobile-document .table-responsive table {
+/* Two columns fit a phone once their text wraps; only wider tables scroll. */
+.mobile-document .table-responsive table:has(tr > :nth-child(3)) {
 	min-width: 29rem;
 }
 .mobile-document :is(th, td) {
+	/* Size columns to whole words; "anywhere" would split them mid-word. */
+	overflow-wrap: break-word;
 	padding: 0.55rem;
 	border: 1px solid var(--landing-line);
 	text-align: start;
