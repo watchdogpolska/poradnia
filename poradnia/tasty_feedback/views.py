@@ -4,7 +4,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import reverse
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
-from django.views.generic import CreateView, DeleteView, DetailView
+from django.views.generic import CreateView, DetailView, UpdateView
 from django_filters.views import FilterView
 
 from poradnia.utils.view_mixins import (
@@ -24,6 +24,7 @@ class FeedbackListView(
     filterset_class = get_filter()
     select_related = ["user"]
     paginate_by = 25
+    ordering = ["-pk"]
     model = Feedback
 
 
@@ -49,22 +50,20 @@ class FeedbackDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView
     model = Feedback
 
 
-class FeedbackStatusView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+# UpdateView without fields shows only the confirmation. It must not be a DeleteView,
+# which would delete the feedback.
+class FeedbackStatusView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     permission_required = "tasty_feedback.change_feedback"
     model = Feedback
+    fields = []
     template_name_suffix = "_switch_status"
     success_url = reverse_lazy("tasty_feedback:list")
 
     def get_success_message(self):
         return _("%s updated") % (self.object)
 
-    def delete(self, request, *args, **kwargs):
-        """
-        Update status the fetched object and then redirects to the success URL.
-        """
-        self.object = self.get_object()
-        success_url = self.get_success_url()
+    def form_valid(self, form):
         self.object.status = not self.object.status
         self.object.save()
-        messages.add_message(request, messages.SUCCESS, self.get_success_message())
-        return HttpResponseRedirect(success_url)
+        messages.success(self.request, self.get_success_message())
+        return HttpResponseRedirect(self.get_success_url())

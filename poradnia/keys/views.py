@@ -34,7 +34,7 @@ class KeyDeleteView(
     SuperuserPermissionMixin, PermissionMixin, DeleteMessageMixin, DeleteView
 ):
     model = Key
-    success_url = reverse_lazy("list")
+    success_url = reverse_lazy("keys:list")
 
     def get_success_message(self):
         return _("{object} deleted!").format(object=self.object)

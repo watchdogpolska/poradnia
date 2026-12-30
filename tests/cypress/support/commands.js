@@ -55,8 +55,8 @@ Cypress.Commands.add("closeDonatePopup", () => {
     // Both popups now render a full-page backdrop while shown (so the
     // rest of the page is genuinely unclickable, not just visually
     // covered - see donate_popup.html/donate_popup_alternative.html).
-    // The real close buttons already clear their own backdrop via
-    // closePopup()/closeAltPopup(), but the invoke('hide') fallback
+    // The real close buttons already clear their own backdrop (see
+    // donate_popup.js), but the invoke('hide') fallback
     // above only touches the popup box itself, so explicitly hide both
     // backdrops here too regardless of which path ran. Hiding an
     // already-hidden element is a harmless no-op.

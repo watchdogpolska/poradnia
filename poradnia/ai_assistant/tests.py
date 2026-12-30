@@ -438,7 +438,18 @@ class N8nArticlesSearchRequestModelTestCase(TestCase):
         self.assertEqual(kwargs["json"]["chatInput"], "Is this FOI?")
         self.assertEqual(kwargs["json"]["environment"], "TEST")
         self.assertFalse(kwargs["json"]["direct_search"])
+        self.assertIsNone(kwargs["json"]["case_id"])
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer webhook-secret")
+
+    @override_settings(**WEBHOOK_SETTINGS)
+    @patch("poradnia.ai_assistant.models.requests.post")
+    def test_search_articles_sends_case_id(self, mock_post):
+        mock_post.return_value.json.return_value = {"request_id": "abc-124"}
+        case = CaseFactory()
+
+        N8nArticlesSearchRequest(question="Is this FOI?", case=case).search_articles()
+
+        self.assertEqual(mock_post.call_args.kwargs["json"]["case_id"], case.pk)
 
     @override_settings(**WEBHOOK_SETTINGS)
     @patch("poradnia.ai_assistant.models.requests.post")
@@ -905,6 +916,7 @@ class N8nCaseTagsRequestModelTestCase(TestCase):
         self.assertEqual(args[0], CASE_TAGS_WEBHOOK_URL)
         self.assertEqual(kwargs["json"]["question"], "What is the question?")
         self.assertEqual(kwargs["json"]["environment"], "TEST")
+        self.assertIsNone(kwargs["json"]["case_id"])
         self.assertEqual(
             kwargs["headers"],
             {
@@ -986,6 +998,7 @@ class N8nCaseTagsRequestModelTestCase(TestCase):
 
         saved = N8nCaseTagsRequest.objects.get(pk=obj.pk)
         self.assertEqual(saved.case, case)
+        self.assertEqual(mock_post.call_args.kwargs["json"]["case_id"], case.pk)
 
     @override_settings(**CASE_TAGS_WEBHOOK_SETTINGS)
     @patch("poradnia.ai_assistant.models.requests.post")

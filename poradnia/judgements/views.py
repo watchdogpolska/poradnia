@@ -1,6 +1,6 @@
 from django import forms
 from django.shortcuts import get_object_or_404
-from django.urls import reverse, reverse_lazy
+from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 from django.views.generic import CreateView, DeleteView, UpdateView
@@ -93,7 +93,6 @@ class CourtCaseUpdateView(
 
 class CourtCaseDeleteView(RaisePermissionRequiredMixin, DeleteMessageMixin, DeleteView):
     model = CourtCase
-    success_url = reverse_lazy("judgements:list")
     permission_required = ["cases.can_add_record"]
 
     def get_permission_object(self):
@@ -101,3 +100,6 @@ class CourtCaseDeleteView(RaisePermissionRequiredMixin, DeleteMessageMixin, Dele
 
     def get_success_message(self):
         return _("{0} deleted!").format(self.object)
+
+    def get_success_url(self):
+        return self.object.case.get_absolute_url()

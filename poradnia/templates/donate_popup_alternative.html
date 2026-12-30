@@ -79,12 +79,12 @@
 </style>
 
 <div id="alt-popup-backdrop"></div>
-<div id="alt-popup-container" role="dialog" aria-modal="true" aria-label="Wesprzyj naszą działalność" tabindex="-1">
+<div id="alt-popup-container" data-donate-popup="alt-popup-backdrop" data-closed-cookie="altPopupShown" role="dialog" aria-modal="true" aria-label="Wesprzyj naszą działalność" tabindex="-1">
     {% include '_donate_alternative_message.html' %}
     <!-- Add any other content or buttons as needed -->
     <p>&nbsp;</p>
-    <!-- <input type="checkbox" id="altAlreadyDonated" name="altAlreadyDonated" value="donated">
+    <!-- <input type="checkbox" id="altAlreadyDonated" name="altAlreadyDonated" value="donated" data-donated-days="30">
     <label for="altAlreadyDonated">Już przekazałem/am</label> -->
     <p>&nbsp;</p>
-    <button class="btn btn-primary" id="alt-donate-button" onclick="closeAltPopup()">Zamknij</button>
+    <button class="btn btn-primary donate-popup-close" id="alt-donate-button">Zamknij</button>
 </div>

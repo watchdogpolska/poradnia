@@ -1,71 +1,75 @@
-document.addEventListener("DOMContentLoaded", function () {
-  var alreadyDonated = Cookies.get("alreadyDonated");
-  var popupShown = Cookies.get("popupShown");
-  var container = document.getElementById("popup-container");
-  var backdrop = document.getElementById("popup-backdrop");
+// Both donate popups use this script. The template gives the id of the backdrop
+// in data-donate-popup, the cookie that keeps the popup closed for a day in
+// data-closed-cookie, and may have an "already donated" checkbox. The id of the
+// checkbox is also the name of its cookie, kept for data-donated-days.
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  if (!(alreadyDonated || popupShown)) {
-    container.classList.add("show");
-    backdrop.classList.add("show");
-    container.focus();
-  }
+function setUpDonatePopup(container) {
+  const { donatePopup, closedCookie } = container.dataset;
+  const backdrop = document.getElementById(donatePopup);
+  const checkbox = container.querySelector("[data-donated-days]");
 
-  var checkbox = document.getElementById("alreadyDonated");
-  if (checkbox) {
-    checkbox.addEventListener("change", function () {
-      if (this.checked) {
-        Cookies.set("alreadyDonated", "true", { expires: 60 });
-      } else {
-        Cookies.remove("alreadyDonated");
-      }
-    });
-  }
+  const toggle = (shown) => {
+    container.classList.toggle("show", shown);
+    backdrop.classList.toggle("show", shown);
+  };
+  const close = () => {
+    toggle(false);
+    Cookies.set(closedCookie, "true", { expires: 1 });
+  };
 
-  // Blocking the rest of the page with #popup-backdrop (see the
-  // template's CSS) only stops mouse clicks - without this, a keyboard
-  // user could still Tab straight past the popup into content that's
-  // visually hidden behind the backdrop. Traps Tab/Shift+Tab within the
-  // popup's own focusable children and lets Escape close it, same
-  // pattern as donate_popup_alternative.js / wcag.js's modal fix.
-  document.addEventListener("keydown", function (event) {
+  container
+    .querySelector(".donate-popup-close")
+    .addEventListener("click", close);
+
+  checkbox?.addEventListener("change", () => {
+    if (checkbox.checked) {
+      const expires = Number(checkbox.dataset.donatedDays);
+      Cookies.set(checkbox.id, "true", { expires });
+    } else {
+      Cookies.remove(checkbox.id);
+    }
+  });
+
+  // The backdrop only stops mouse clicks. Without this a keyboard user could
+  // Tab past the popup into the content hidden behind it.
+  document.addEventListener("keydown", (event) => {
     if (!container.classList.contains("show")) {
       return;
     }
-
     if (event.key === "Escape") {
-      closePopup();
+      close();
       return;
     }
-
     if (event.key !== "Tab") {
       return;
     }
 
-    var focusable = container.querySelectorAll(
-      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    );
-    if (focusable.length === 0) {
-      return;
-    }
+    const focusable = [...container.querySelectorAll(FOCUSABLE)];
+    const first = focusable.at(0);
+    const last = focusable.at(-1);
+    const active = document.activeElement;
 
-    var first = focusable[0];
-    var last = focusable[focusable.length - 1];
-
-    if (event.shiftKey && document.activeElement === first) {
+    if (event.shiftKey && active === first) {
       event.preventDefault();
       last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
+    } else if (!event.shiftKey && active === last) {
       event.preventDefault();
       first.focus();
-    } else if (!container.contains(document.activeElement)) {
+    } else if (!container.contains(active)) {
       event.preventDefault();
       first.focus();
     }
   });
-});
 
-function closePopup() {
-  document.getElementById("popup-container").classList.remove("show");
-  document.getElementById("popup-backdrop").classList.remove("show");
-  Cookies.set("popupShown", "true", { expires: 1 });
+  const donated = checkbox && Cookies.get(checkbox.id);
+  if (!donated && !Cookies.get(closedCookie)) {
+    toggle(true);
+    container.focus();
+  }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-donate-popup]").forEach(setUpDonatePopup);
+});
