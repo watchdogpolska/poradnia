@@ -121,21 +121,71 @@ class SanitizeHtmlTestCase(HostileHtmlAssertMixin, TestCase):
         self.assertIn("text-align:center", cleaned)
         self.assertNotIn("position", cleaned)
 
-    def test_keeps_editor_formatting(self):
-        html = (
-            '<p style="text-align:center;line-height:1.5;padding-left:40px">'
-            '<span style="background-color:yellow;font-size:18pt">a</span></p>'
+    def test_keeps_uppercase_css(self):
+        self.assertEqual(
+            sanitize_html('<p style="COLOR: Red; FONT-SIZE: 12px">a</p>'),
+            '<p style="color:Red;font-size:12px">a</p>',
         )
+        self.assertNotIn(
+            "fixed", sanitize_html('<p style="POSITION: fixed; COLOR: red">a</p>')
+        )
+
+    def test_keeps_only_safe_css_functions(self):
+        for css in ("color:rgb(1, 2, 3)", "color:RGBA(1, 2, 3, .5)"):
+            with self.subTest(css=css):
+                self.assertIn("(1", sanitize_html(f'<p style="{css}">a</p>'))
+        for value in (
+            "expression(alert(1))",
+            "EXPRESSION (alert(1);alert(2))",
+            "expr/**/ession(alert(1))",
+            r"expr\65ssion(alert(1))",
+            "url(https://example.com/a.png)",
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    sanitize_html(f'<p style="width: {value}; color: red">a</p>'),
+                    '<p style="color:red">a</p>',
+                )
+
+    def test_css_comment_does_not_hide_functions(self):
+        for value in (
+            "1px /*;*/ expression(alert(1))",
+            "/*;*/expression(alert(1))",
+            "/*;*/url(https://example.com/a.png)",
+        ):
+            with self.subTest(value=value):
+                self.assertNotIn(
+                    "(", sanitize_html(f'<p style="width: {value}; color: red">a</p>')
+                )
+
+    def test_keeps_phone_links(self):
+        html = '<a href="tel:+48123456789">a</a><a href="sms:+48123456789">b</a>'
         self.assertEqual(sanitize_html(html), html)
 
+    def test_keeps_editor_formatting(self):
+        # TinyMCE writes spaces and a final semicolon, nh3 leaves them out.
+        self.assertEqual(
+            sanitize_html(
+                '<p style="text-align: center; line-height: 1.5; padding-left: 40px;">'
+                '<span style="background-color: yellow; font-size: 18pt;">a</span></p>'
+            ),
+            '<p style="text-align:center;line-height:1.5;padding-left:40px">'
+            '<span style="background-color:yellow;font-size:18pt">a</span></p>',
+        )
+
     def test_keeps_editor_table(self):
-        html = (
+        self.assertEqual(
+            sanitize_html(
+                '<table style="border-collapse: collapse; width: 100%;" border="1">'
+                '<thead><tr><th scope="col">a</th></tr></thead>'
+                '<tbody><tr><td style="width: 50%;" colspan="2">b</td></tr></tbody>'
+                "</table>"
+            ),
             '<table style="border-collapse:collapse;width:100%" border="1">'
             '<thead><tr><th scope="col">a</th></tr></thead>'
             '<tbody><tr><td style="width:50%" colspan="2">b</td></tr></tbody>'
-            "</table>"
+            "</table>",
         )
-        self.assertEqual(sanitize_html(html), html)
 
     def test_keeps_ai_assistant_markup(self):
         html = _format_articles_html(

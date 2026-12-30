@@ -11,7 +11,7 @@ cleaner = nh3.Cleaner(
     attributes={
         tag: set(names) for tag, names in settings.HTML_ALLOWED_ATTRIBUTES.items()
     },
-    url_schemes={"http", "https", "mailto"},
+    url_schemes={"http", "https", "mailto", "tel"},
     link_rel=None,
 )
 
