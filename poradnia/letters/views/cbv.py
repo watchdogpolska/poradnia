@@ -708,10 +708,10 @@ class AttachmentTextContentModalView(PermissionMixin, View):
 
 class ProtectedMediaView(LoginRequiredMixin, View):
     def get(self, request, path, *args, **kwargs):
-        obj, file_field = self._resolve_object(request.user, path)
+        name = self._resolve_name(request.user, path)
 
         try:
-            full_path = safe_join(settings.MEDIA_ROOT, file_field.name)
+            full_path = safe_join(settings.MEDIA_ROOT, name)
         except ValueError:
             raise Http404("Invalid path")
 
@@ -724,12 +724,12 @@ class ProtectedMediaView(LoginRequiredMixin, View):
             open(full_path, "rb"),
             content_type=content_type or "application/octet-stream",
             as_attachment=True,
-            filename=os.path.basename(file_field.name),
+            filename=os.path.basename(name),
         )
 
-    def _resolve_object(self, user, path):
+    def _resolve_name(self, user, path):
         """
-        Resolve path → (object, file_field)
+        Resolve path → name of the file
         and enforce permissions via .for_user()
         """
 
@@ -741,7 +741,7 @@ class ProtectedMediaView(LoginRequiredMixin, View):
                     .for_user(user)
                     .get(attachment=path)
                 )
-                return obj, obj.attachment
+                return obj.attachment.name
             except Attachment.DoesNotExist:
                 raise Http404("Attachment not found")
 
@@ -749,8 +749,17 @@ class ProtectedMediaView(LoginRequiredMixin, View):
         if path.startswith("messages/"):
             try:
                 obj = Letter.objects.for_user(user).get(eml=path)
-                return obj, obj.eml
+                return obj.eml.name
             except Letter.DoesNotExist:
                 raise Http404("Message file not found")
+
+        # --- PROFILE PICTURES ---
+        # Thumbnails are made only from profile pictures, which every logged-in
+        # user sees next to letters. The originals are linked only in the admin.
+        # "cache/../letters/..." would skip the checks above.
+        if ".." not in path.split("/") and (
+            path.startswith("cache/") or (path.startswith("avatars/") and user.is_staff)
+        ):
+            return path
 
         raise Http404("Unsupported media path")
