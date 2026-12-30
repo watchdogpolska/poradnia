@@ -39,6 +39,7 @@ from django_filters.views import FilterView
 from poradnia.cases.models import Case
 from poradnia.letters.settings import LETTER_RECEIVE_SECRET
 from poradnia.letters.utils import get_html_from_eml_file, sanitize_html
+from poradnia.template_mail.delivery import set_requester_email
 from poradnia.template_mail.utils import TemplateKey, TemplateMailManager
 from poradnia.users.utils import PermissionMixin
 from poradnia.utils.constants import NAME_MAX_LENGTH
@@ -85,6 +86,10 @@ class NewCaseCreateView(SetHeadlineMixin, UserFormKwargsMixin, CreateView):
         return context
 
     def form_valid(self, form):
+        if self.request.user.is_anonymous:
+            # Both branches below send mail to this address, so a notice that
+            # it failed does not reveal whether the account exists.
+            set_requester_email(form.cleaned_data["email_registration"])
         if getattr(form, "existing_account", False):
             # The submitted e-mail already belongs to a client account.
             # Don't create a case for it (that would attach anonymous,

@@ -101,6 +101,8 @@ MIDDLEWARE = (
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "poradnia.utils.middleware.UiModeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # Adds a message, so it has to come after MessageMiddleware.
+    "poradnia.utils.middleware.FailedMailMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Add the account middleware:
     "allauth.account.middleware.AccountMiddleware",
@@ -280,6 +282,11 @@ DATABASES["default"]["OPTIONS"] = {
 }
 
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", 60)
+
+# Every request is one transaction: an error undoes everything it saved.
+# Send mail with send_after_commit() and start tasks in transaction.on_commit().
+# Mark views that wait for other services with transaction.non_atomic_requests.
+DATABASES["default"]["ATOMIC_REQUESTS"] = True
 # END DATABASE CONFIGURATION
 
 # CACHING
@@ -460,17 +467,13 @@ elif APP_MODE == "DEMO" and not TESTING:
 PORADNIA_EMAIL_OUTPUT = f"sprawa-%(id)s@{PORADNIA_EMAIL_DOMAIN}"
 PORADNIA_EMAIL_INPUT = rf"sprawa-(?P<pk>\d+)@{re.escape(PORADNIA_EMAIL_DOMAIN)}"
 
-# Other Poradnia settings
-ATOMIC_REQUESTS = True
-
-AVATAR_GRAVATAR_DEFAULT = "retro"
 FEEDBACK_FILTER = "poradnia.feedback_custom.filters.AtomFeedbackFilter"
 FEEDBACK_FORM_SUBMIT = "poradnia.feedback_custom.forms.FeedbackForm"
 FEEDBACK_GITHUB_REPO = "https://github.com/watchdogpolska/poradnia"
 
 DJANGO_MAILBOX_STORE_ORIGINAL_MESSAGE = True
 
-TEST_RUNNER = "django.test.runner.DiscoverRunner"
+TEST_RUNNER = "poradnia.utils.tests.runner.TestRunner"
 
 EMAIL_BACKEND = env.str(
     "DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
