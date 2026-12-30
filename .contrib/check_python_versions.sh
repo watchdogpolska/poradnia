@@ -29,6 +29,8 @@ pin "pyproject.toml (black target-version)" "$(sed -nE \
   "s/^target-version = \['py3([0-9]+)'\]\s*$/3.\1/p" pyproject.toml)"
 pin ".pre-commit-config.yaml (pyupgrade)" "$(sed -nE \
   's/^\s+- --py3([0-9]+)-plus\s*$/3.\1/p' .pre-commit-config.yaml)"
+pin "pyproject.toml (ruff target-version)" "$(sed -nE \
+  's/^target-version = "py3([0-9]+)"\s*$/3.\1/p' pyproject.toml)"
 unique=$(echo $versions | tr ' ' '\n' | sort -u)
 if [ "$(echo "$unique" | grep -c .)" -gt 1 ]; then
   echo "::error::Pinned Python versions differ:" $unique

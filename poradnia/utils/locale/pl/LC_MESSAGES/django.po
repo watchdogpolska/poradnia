@@ -68,5 +68,10 @@ msgstr ""
 msgid "Apply Filter"
 msgstr "Zastosuj filtr"
 
+#: poradnia/utils/middleware.py
+msgid "We could not send you an e-mail. Your data has been saved."
+msgstr ""
+"Nie udało się wysłać do Ciebie wiadomości e-mail. Twoje dane zostały zapisane."
+
 #~ msgid "Utils"
 #~ msgstr "Narzędzia"
