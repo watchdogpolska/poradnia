@@ -9,5 +9,4 @@ class FeedbackAdmin(admin.ModelAdmin):
     list_display = ["id", "user", "created", "url"]
     list_filter = ["status", "url"]
     search_fields = ["id", "url"]
-    date_hierarchy = "created"
     actions = ["delete_selected"]

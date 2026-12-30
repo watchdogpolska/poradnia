@@ -11,3 +11,29 @@ exclude = '''
 
 [tool.isort]
 profile = "black"
+
+# Ruff only runs rules that flake8, isort and pyupgrade do not have.
+[tool.ruff]
+target-version = "py313"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = [
+    "B",       # likely bugs, such as a mutable default value
+    "F601",    # the same key twice in a dictionary
+    "INT",     # an f-string inside gettext, which cannot be translated
+    "LOG",     # wrong use of logging
+    "PIE794",  # a class field defined twice
+    "PLE",     # certain errors
+    "PLW0406", # a module that imports itself
+]
+ignore = [
+    "B026", # f(a=1, *args), common in our forms
+    "B904", # raise without "from"
+    "B905", # zip() without "strict"
+]
+
+[tool.ruff.lint.per-file-ignores]
+# flake8 skips these files too.
+"**/{tests,migrations}/**" = ["ALL"]
+"**/{tests,test_*}.py" = ["ALL"]
