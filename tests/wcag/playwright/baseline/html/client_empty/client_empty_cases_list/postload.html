@@ -206,7 +206,7 @@
                  CSS (.collapse:not(.show) { display: none; }) then hid
                  the entire page until reload. -->
             <button aria-expanded="false" class="navbar-toggler collapsed" data-bs-target="body" type="button">
-                <span class="visually-hidden">Toggle navigation</span>
+                <span class="visually-hidden">Przełącz nawigację</span>
                 <i class="navbar-burger"></i>
             </button>
             <a class="navbar-brand" href="#">Poradnia</a>
@@ -325,6 +325,7 @@
             
             <div class="container-fluid">
                 
+<h1 class="visually-hidden">Wykaz spraw</h1>
 <div class="row">
     <div class="col-lg-8 col-md-10 col-sm-12 col-12 offset-lg-2 offset-md-1">
         
@@ -413,7 +414,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="navsearch_modal_label">Wyszukaj</h2>
-                <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
                 
@@ -424,6 +425,7 @@
 			<input class="form-control navsearch__input" hx-get="/navsearch/" hx-swap="innerHTML" hx-target=".navsearch__results" hx-trigger="input changed delay:300ms" id="search" name="q" type="search">
 		</div>
 	</form>
+	<div class="visually-hidden" role="status"></div>
 	<div class="navsearch__results"></div>
 </div>
 

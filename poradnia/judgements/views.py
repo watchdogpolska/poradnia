@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.generic import CreateView, DeleteView, UpdateView
 
 from poradnia.cases.models import Case
@@ -42,6 +43,9 @@ class CourtCaseForm(UserKwargModelFormMixin, SingleButtonMixin, forms.ModelForm)
     class Meta:
         model = CourtCase
         fields = ["court", "signature"]
+        labels = {"signature": gettext_lazy("Court signature")}
+        # The label says the same.
+        help_texts = {"signature": ""}
 
 
 class CourtCaseCreateView(

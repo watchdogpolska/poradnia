@@ -28,6 +28,7 @@ from poradnia.cases.models import Case, CaseUserObjectPermission
 from poradnia.utils.action_views import ActionMessageMixin, ActionView
 from poradnia.utils.mixins import ExprAutocompleteMixin
 from poradnia.utils.view_mixins import (
+    FormValidMessageMixin,
     NoRowDetailsMixin,
     StaffuserRequiredMixin,
     UserFormKwargsMixin,
@@ -195,11 +196,14 @@ class AccountActivationResendView(FormView):
         return HttpResponseRedirect(reverse("account_login"))
 
 
-class UserUpdateView(LoginRequiredMixin, UpdateView):
+class UserUpdateView(FormValidMessageMixin, LoginRequiredMixin, UpdateView):
     form_class = UserForm
 
     # we already imported User in the view code above, remember?
     model = User
+
+    def get_form_valid_message(self):
+        return _("Your data has been saved.")
 
     # send the user back to their own page after a successful update
     def get_success_url(self):
@@ -210,9 +214,14 @@ class UserUpdateView(LoginRequiredMixin, UpdateView):
         return User.objects.get(username=self.request.user.username)
 
 
-class ProfileUpdateView(UserFormKwargsMixin, LoginRequiredMixin, UpdateView):
+class ProfileUpdateView(
+    FormValidMessageMixin, UserFormKwargsMixin, LoginRequiredMixin, UpdateView
+):
     form_class = ProfileForm
     model = Profile
+
+    def get_form_valid_message(self):
+        return _("Your data has been saved.")
 
     def get_success_url(self):
         return reverse("users:detail", kwargs={"username": self.request.user.username})

@@ -69,6 +69,7 @@ html[data-ui-mode="wcag"] .event-month-link {
 
 // The links to people in a case are 16px high and close to each other. How
 // the text wraps on a phone decided if they were 24px apart (WCAG 2.5.8).
+html[data-ui-mode="wcag"] .btn-tooltip,
 html[data-ui-mode="wcag"] .involved-link {
 	display: inline-block;
 	min-width: 24px;

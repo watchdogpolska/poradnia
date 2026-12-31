@@ -636,6 +636,15 @@ class CaseDetailViewTestCase(TestCase):
         resp = self.client.get(self.object.get_absolute_url())
         self.assertContains(resp, f'title="{", ".join(names)}"')
 
+    def test_involved_people_are_in_separate_lines(self):
+        assign_perm("can_view", self.object.created_by, self.object)
+        self._add_involved()
+        resp = self.client.get(self.object.get_absolute_url())
+        self.assertNotContains(resp, "/uprawnienia/")
+        people = resp.content.decode().split('class="btn-tooltip"')
+        self.assertEqual(len(people), 3)
+        self.assertIn("<br>", people[1])
+
     def test_query_count_does_not_depend_on_number_of_involved_people(self):
         self._set_staff(True)
         self._add_involved()

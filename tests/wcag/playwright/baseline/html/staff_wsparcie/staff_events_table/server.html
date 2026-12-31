@@ -82,7 +82,7 @@
                  CSS (.collapse:not(.show) { display: none; }) then hid
                  the entire page until reload. -->
             <button aria-expanded="false" class="navbar-toggler collapsed" data-bs-target="body" type="button">
-                <span class="visually-hidden">Toggle navigation</span>
+                <span class="visually-hidden">Przełącz nawigację</span>
                 <i class="navbar-burger"></i>
             </button>
             <a class="navbar-brand" href="#">Poradnia</a>
@@ -257,10 +257,10 @@
     <div class="col-sm-1 filters">
         <br><br><br><br>
         <h2 class="h4">Filtry:</h2><br>
-        <div>
+        <div aria-labelledby="deadline_label" role="group">
             <i class="fa-regular fa-circle-question" data-bs-toggle="tooltip" data-placement="bottom" title="Istotne wydarzenie, szczególnie podkreślone np. na liście spraw.">
             </i>
-            <label>Termin:</label><br>
+            <label id="deadline_label">Termin:</label><br>
             <input checked id="deadline_yes" name="check_deadline_yes" type="checkbox">
             <label class="small" for="deadline_yes">Tak&nbsp;
                 <span class="fas fa-hourglass-half" style="color: black;"></span></label><br>
@@ -269,10 +269,10 @@
                 <span class="fas fa-hourglass" style="color: gray;"></span></label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="completed_label" role="group">
             <i class="fa-regular fa-circle-question" data-bs-toggle="tooltip" data-placement="bottom" title="Wydarzenie zostało zakończone, nie będzie przypomnień.">
             </i>
-            <label>Zakończone:</label><br>
+            <label id="completed_label">Zakończone:</label><br>
             <input checked id="completed_yes" name="check_completed_yes" type="checkbox">
             <label class="small" for="completed_yes">Tak&nbsp;
                 <span class="fas fa-check" style="color: black;"></span></label><br>
@@ -281,10 +281,10 @@
                 <span class="fas fa-xmark" style="color: gray;"></span></label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="public_label" role="group">
             <i class="fa-regular fa-circle-question" data-bs-toggle="tooltip" data-placement="bottom" title="Zdarzenie jest widoczne dla klientów (ext).">
             </i>
-            <label>Publiczny:</label><br>
+            <label id="public_label">Publiczny:</label><br>
             <input checked id="public_yes" name="check_public_yes" type="checkbox">
             <label class="small" for="public_yes">Tak&nbsp;
                 <span class="fas fa-earth-europe" style="color: black;"></span></label><br>
@@ -293,10 +293,10 @@
                 <span class="fas fa-house-user" style="color: gray;"></span></label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="courtsession_label" role="group">
             <i class="fa-regular fa-circle-question" data-bs-toggle="tooltip" data-placement="bottom" title="Wydarzenie jest rozprawą sądową">
             </i>
-            <label>Rozprawa sądowa:</label><br>
+            <label id="courtsession_label">Rozprawa sądowa:</label><br>
             <input checked id="courtsession_yes" name="check_courtsession_yes" type="checkbox">
             <label class="small" for="courtsession_yes">Tak&nbsp;
                 <span class="fas fa-scale-balanced" style="color: black;
@@ -373,7 +373,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="navsearch_modal_label">Wyszukaj</h2>
-                <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
                 
@@ -384,6 +384,7 @@
 			<input class="form-control navsearch__input" hx-get="/navsearch/" hx-swap="innerHTML" hx-target=".navsearch__results" hx-trigger="input changed delay:300ms" id="search" name="q" type="search">
 		</div>
 	</form>
+	<div class="visually-hidden" role="status"></div>
 	<div class="navsearch__results"></div>
 </div>
 

@@ -82,7 +82,7 @@
                  CSS (.collapse:not(.show) { display: none; }) then hid
                  the entire page until reload. -->
             <button aria-expanded="false" class="navbar-toggler collapsed" data-bs-target="body" type="button">
-                <span class="visually-hidden">Toggle navigation</span>
+                <span class="visually-hidden">Przełącz nawigację</span>
                 <i class="navbar-burger"></i>
             </button>
             <a class="navbar-brand" href="#">Poradnia</a>
@@ -267,8 +267,8 @@
     <div class="col-sm-1 filters">
         <br><br><br><br>
         <h4>Filtry:</h4><br>
-        <div>
-            <label>Udzieliliśmy porady? (kol. H?):</label><br>
+        <div aria-labelledby="helped_label" role="group">
+            <label id="helped_label">Udzieliliśmy porady? (kol. H?):</label><br>
             <input checked id="helped_yes" name="check_helped_yes" type="checkbox">
             <label class="small" for="helped_yes">Tak &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -283,8 +283,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>Widoczne (kol. W.):</label><br>
+        <div aria-labelledby="visible_label" role="group">
+            <label id="visible_label">Widoczne (kol. W.):</label><br>
             <input checked id="visible_yes" name="check_visible_yes" type="checkbox">
             <label class="small" for="visible_yes">Tak  &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -295,8 +295,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>Ciekawa sprawa:</label><br>
+        <div aria-labelledby="interesting_case_label" role="group">
+            <label id="interesting_case_label">Ciekawa sprawa:</label><br>
             <input checked id="interesting_case_yes" name="check_interesting_case_yes" type="checkbox">
             <label class="small" for="interesting_case_yes">Tak &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -307,8 +307,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>Do poradnika:</label><br>
+        <div aria-labelledby="for_knowledge_base_label" role="group">
+            <label id="for_knowledge_base_label">Do poradnika:</label><br>
             <input checked id="for_knowledge_base_yes" name="check_for_knowledge_base_yes" type="checkbox">
             <label class="small" for="for_knowledge_base_yes">Tak &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -319,8 +319,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>Ma sugestie tagów AI:</label><br>
+        <div aria-labelledby="has_ai_tag_suggestion_label" role="group">
+            <label id="has_ai_tag_suggestion_label">Ma sugestie tagów AI:</label><br>
             <input checked id="has_ai_tag_suggestion_yes" name="check_has_ai_tag_suggestion_yes" type="checkbox">
             <label class="small" for="has_ai_tag_suggestion_yes">Tak &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -331,8 +331,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>Sugestie tagów AI do oceny:</label><br>
+        <div aria-labelledby="has_ai_tag_suggestion_to_review_label" role="group">
+            <label id="has_ai_tag_suggestion_to_review_label">Sugestie tagów AI do oceny:</label><br>
             <input checked id="has_ai_tag_suggestion_to_review_yes" name="check_has_ai_tag_suggestion_to_review_yes" type="checkbox">
             <label class="small" for="has_ai_tag_suggestion_to_review_yes">Tak &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -411,7 +411,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="navsearch_modal_label">Wyszukaj</h2>
-                <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
                 
@@ -422,6 +422,7 @@
 			<input class="form-control navsearch__input" hx-get="/navsearch/" hx-swap="innerHTML" hx-target=".navsearch__results" hx-trigger="input changed delay:300ms" id="search" name="q" type="search">
 		</div>
 	</form>
+	<div class="visually-hidden" role="status"></div>
 	<div class="navsearch__results"></div>
 </div>
 

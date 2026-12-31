@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from unittest.mock import patch
 
@@ -5,11 +6,35 @@ from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.test import RequestFactory, TestCase
 from django.urls import reverse, reverse_lazy
+from django.utils.timezone import localtime
 from tinycontent.models import TinyContent
 
 from config.urls import handler500
+from poradnia.events.factories import EventFactory
 from poradnia.users.factories import StaffFactory, UserFactory
 from poradnia.utils.messages_catalog import CATALOG
+
+
+class NamesForScreenReadersTestCase(TestCase):
+    def setUp(self):
+        self.client.force_login(StaffFactory(is_superuser=True))
+
+    def test_filters_of_tables_are_named_groups(self):
+        for name in ("cases:table", "events:table", "advicer:table"):
+            with self.subTest(name=name):
+                html = self.client.get(reverse(name)).content.decode()
+                groups = re.findall(r'role="group" aria-labelledby="(\w+)"', html)
+                self.assertTrue(groups)
+                self.assertCountEqual(groups, re.findall(r'<label id="(\w+)"', html))
+
+    def test_pages_have_a_heading(self):
+        time = localtime(EventFactory().time)
+        month = {"year": time.year, "month": time.month}
+        for url in (reverse("keys:list"), reverse("events:calendar", kwargs=month)):
+            with self.subTest(url=url):
+                self.assertContains(
+                    self.client.get(url), '<h1 class="visually-hidden">'
+                )
 
 
 class StaticPagesTestCase(TestCase):

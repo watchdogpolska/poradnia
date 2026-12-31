@@ -29,6 +29,7 @@ html[data-ui-mode=wcag] .event-month-link {
   padding: 6px 4px;
 }
 
+html[data-ui-mode=wcag] .btn-tooltip,
 html[data-ui-mode=wcag] .involved-link {
   display: inline-block;
   min-width: 24px;

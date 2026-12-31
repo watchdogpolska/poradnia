@@ -88,7 +88,7 @@
                  CSS (.collapse:not(.show) { display: none; }) then hid
                  the entire page until reload. -->
             <button aria-expanded="false" class="navbar-toggler collapsed" data-bs-target="body" type="button">
-                <span class="visually-hidden">Toggle navigation</span>
+                <span class="visually-hidden">Przełącz nawigację</span>
                 <i class="navbar-burger"></i>
             </button>
             <a class="navbar-brand" href="#">Poradnia</a>
@@ -263,10 +263,10 @@
     <div class="col-sm-1 filters">
         <br><br><br><br>
         <h2 class="h4">Filtry:</h2><br>
-        <div>
+        <div aria-labelledby="status_label" role="group">
             <i aria-label="Zgłoszona przez Ciebie sprawa otrzymuje najpierw status &quot;wolna&quot;. To znaczy, że nie wiadomo jeszcze, która z udzielających porad osób Ci pomoże. Kiedy już wyznaczona zostanie ta osoba, porada zmieni status na &quot;przypisana&quot;. A gdy już Ci pomożemy &quot;zakończona&quot;." class="fa-regular fa-circle-question" data-bs-original-title="Zgłoszona przez Ciebie sprawa otrzymuje najpierw status &quot;wolna&quot;. To znaczy, że nie wiadomo jeszcze, która z udzielających porad osób Ci pomoże. Kiedy już wyznaczona zostanie ta osoba, porada zmieni status na &quot;przypisana&quot;. A gdy już Ci pomożemy &quot;zakończona&quot;." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Status (kol. "S"):</label><br>
+            <label id="status_label">Status (kol. "S"):</label><br>
             
               <input checked="" id="status_free" name="check_status_free" style="" type="checkbox">
               <label class="small" for="status_free">wolna</label> &nbsp;
@@ -306,80 +306,80 @@
                 
             </select><br><br><br>
         </div>        
-        <div>
+        <div aria-labelledby="handled_label" role="group">
             <i aria-label="Sprawy, które mają list ze statusem `wykonany` (temat sprawy nie jest pogrubiony)." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy, które mają list ze statusem `wykonany` (temat sprawy nie jest pogrubiony)." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Odpowiedziana:</label><br>
+            <label id="handled_label">Odpowiedziana:</label><br>
             <input checked="" id="handled_yes" name="check_handled_yes" style="" type="checkbox">
             <label class="small" for="handled_yes">Tak</label><br>
             <input checked="" id="handled_no" name="check_handled_no" style="" type="checkbox">
             <label class="small" for="handled_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_tag_label" role="group">
             <i aria-label="Sprawy, które mają tag." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy, które mają tag." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Ma tag:</label><br>
+            <label id="has_tag_label">Ma tag:</label><br>
             <input checked="" id="has_tag_yes" name="check_has_tag_yes" style="" type="checkbox">
             <label class="small" for="has_tag_yes">Tak</label><br>
             <input checked="" id="has_tag_no" name="check_has_tag_no" style="" type="checkbox">
             <label class="small" for="has_tag_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_deadline_label" role="group">
             <i aria-label="Sprawy, które mają zdarzenie z terminem." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy, które mają zdarzenie z terminem." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Ma termin:</label><br>
+            <label id="has_deadline_label">Ma termin:</label><br>
             <input checked="" id="has_deadline_yes" name="check_has_deadline_yes" style="" type="checkbox">
             <label class="small" for="has_deadline_yes">Tak</label><br>
             <input checked="" id="has_deadline_no" name="check_has_deadline_no" style="" type="checkbox">
             <label class="small" for="has_deadline_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_ai_articles_label" role="group">
             <i aria-label="Sprawy, które mają list z sugestią artykułów wygenerowaną przez AI." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy, które mają list z sugestią artykułów wygenerowaną przez AI." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Ma artykuły AI:</label><br>
+            <label id="has_ai_articles_label">Ma artykuły AI:</label><br>
             <input checked="" id="has_ai_articles_yes" name="check_has_ai_articles_yes" style="" type="checkbox">
             <label class="small" for="has_ai_articles_yes">Tak</label><br>
             <input checked="" id="has_ai_articles_no" name="check_has_ai_articles_no" style="" type="checkbox">
             <label class="small" for="has_ai_articles_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_ai_articles_to_review_label" role="group">
             <i aria-label="Sprawy z listem z artykułami wygenerowanym przez AI, jeszcze niezaakceptowanym ani nieodrzuconym przez członka zespołu." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy z listem z artykułami wygenerowanym przez AI, jeszcze niezaakceptowanym ani nieodrzuconym przez członka zespołu." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Artykuły AI do oceny:</label><br>
+            <label id="has_ai_articles_to_review_label">Artykuły AI do oceny:</label><br>
             <input checked="" id="has_ai_articles_to_review_yes" name="check_has_ai_articles_to_review_yes" style="" type="checkbox">
             <label class="small" for="has_ai_articles_to_review_yes">Tak</label><br>
             <input checked="" id="has_ai_articles_to_review_no" name="check_has_ai_articles_to_review_no" style="" type="checkbox">
             <label class="small" for="has_ai_articles_to_review_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_ai_similar_cases_label" role="group">
             <i aria-label="Sprawy, które mają list z podobnymi sprawami wygenerowany przez AI." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy, które mają list z podobnymi sprawami wygenerowany przez AI." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Ma podobne sprawy AI:</label><br>
+            <label id="has_ai_similar_cases_label">Ma podobne sprawy AI:</label><br>
             <input checked="" id="has_ai_similar_cases_yes" name="check_has_ai_similar_cases_yes" style="" type="checkbox">
             <label class="small" for="has_ai_similar_cases_yes">Tak</label><br>
             <input checked="" id="has_ai_similar_cases_no" name="check_has_ai_similar_cases_no" style="" type="checkbox">
             <label class="small" for="has_ai_similar_cases_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_ai_similar_cases_to_review_label" role="group">
             <i aria-label="Sprawy z listem z podobnymi sprawami wygenerowanym przez AI, jeszcze niezaakceptowanym ani nieodrzuconym przez członka zespołu." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy z listem z podobnymi sprawami wygenerowanym przez AI, jeszcze niezaakceptowanym ani nieodrzuconym przez członka zespołu." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Podobne sprawy AI do oceny:</label><br>
+            <label id="has_ai_similar_cases_to_review_label">Podobne sprawy AI do oceny:</label><br>
             <input checked="" id="has_ai_similar_cases_to_review_yes" name="check_has_ai_similar_cases_to_review_yes" style="" type="checkbox">
             <label class="small" for="has_ai_similar_cases_to_review_yes">Tak</label><br>
             <input checked="" id="has_ai_similar_cases_to_review_no" name="check_has_ai_similar_cases_to_review_no" style="" type="checkbox">
             <label class="small" for="has_ai_similar_cases_to_review_no">Nie</label><br>
             <br><br>
         </div>
-        <div>
+        <div aria-labelledby="has_ai_tag_suggestion_label" role="group">
             <i aria-label="Sprawy, których tag ma sugestię tagów wygenerowaną przez AI." class="fa-regular fa-circle-question" data-bs-original-title="Sprawy, których tag ma sugestię tagów wygenerowaną przez AI." data-bs-toggle="tooltip" data-placement="bottom">
             </i>
-            <label>Ma sugestie tagów AI:</label><br>
+            <label id="has_ai_tag_suggestion_label">Ma sugestie tagów AI:</label><br>
             <input checked="" id="has_ai_tag_suggestion_yes" name="check_has_ai_tag_suggestion_yes" style="" type="checkbox">
             <label class="small" for="has_ai_tag_suggestion_yes">Tak</label><br>
             <input checked="" id="has_ai_tag_suggestion_no" name="check_has_ai_tag_suggestion_no" style="" type="checkbox">
@@ -502,7 +502,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="navsearch_modal_label">Wyszukaj</h2>
-                <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
                 
@@ -513,6 +513,7 @@
 			<input class="form-control navsearch__input" hx-get="/navsearch/" hx-swap="innerHTML" hx-target=".navsearch__results" hx-trigger="input changed delay:300ms" id="search" name="q" style="" type="search">
 		</div>
 	</form>
+	<div class="visually-hidden" role="status"></div>
 	<div class="navsearch__results"></div>
 </div>
 
