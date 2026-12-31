@@ -29,6 +29,12 @@ html[data-ui-mode=wcag] .event-month-link {
   padding: 6px 4px;
 }
 
+html[data-ui-mode=wcag] .involved-link {
+  display: inline-block;
+  min-width: 24px;
+  min-height: 24px;
+}
+
 html[data-ui-mode=wcag] {
   --bs-link-color: #c42020;
   --bs-link-color-rgb: 196, 32, 32;
