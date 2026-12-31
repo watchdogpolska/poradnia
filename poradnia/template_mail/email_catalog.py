@@ -102,13 +102,13 @@ def _actor(is_staff=False):
 
 
 def _unactivated_client():
-    """A client whose account has no usable password yet (e.g. auto-created
+    """A client whose address is not confirmed yet (e.g. account auto-created
     from an inbound e-mail) - used to preview the activation-link block
     shared by letter_created/letter_updated/letter_send_to_client (see
     _activation_link.html/.txt)."""
     return Mock(
         "Jan Kowalski",
-        has_usable_password=lambda: False,
+        needs_activation_link=True,
         get_activation_path=lambda: "/uzytkownik/aktywuj/MQ/abc123-token/",
     )
 
@@ -200,12 +200,13 @@ CATALOG = [
         key="case_registered",
         title="Potwierdzenie zarejestrowania sprawy (do klienta)",
         trigger=(
-            "NewCaseCreateView.formset_valid (letters/views/cbv.py) - wysyłane "
+            "NewCaseCreateView.form_valid (letters/views/cbv.py) - wysyłane "
             "do klienta po zarejestrowaniu nowej sprawy, o ile jego konto ma już "
-            "ustawione hasło (client.has_usable_password())."
+            "potwierdzony adres e-mail (aktywacja konta, link z allauth "
+            "albo logowanie przez Google; client.has_confirmed_mailbox)."
         ),
         sender=_CASE_ADDRESS_SENDER + " (osoba rejestrująca sprawę)",
-        recipient="klient (tylko jeśli jego konto ma już ustawione hasło)",
+        recipient="klient (tylko jeśli ma potwierdzony adres e-mail)",
         txt_template="cases/email/case_registered.txt",
         html_template="cases/email/case_registered.html",
         split_subject=True,
@@ -391,11 +392,11 @@ CATALOG = [
         title="Nowe pismo w sprawie (konto klienta nieaktywowane)",
         trigger=(
             "Ten sam szablon co wyżej, ale odbiorcą jest klient, którego "
-            "konto nie ma jeszcze ustawionego hasła - patrz "
+            "adres e-mail nie jest jeszcze potwierdzony - patrz "
             "letter_send_to_client_unactivated poniżej po wyjaśnienie."
         ),
         sender=_CASE_ADDRESS_SENDER + " (autor pisma)",
-        recipient="jak wyżej - tu klient jeszcze bez ustawionego hasła",
+        recipient="jak wyżej - tu klient bez potwierdzonego adresu",
         txt_template="letters/email/letter_created.txt",
         html_template="letters/email/letter_created.html",
         split_subject=True,
@@ -432,11 +433,11 @@ CATALOG = [
         title="Pismo zaktualizowane (konto klienta nieaktywowane)",
         trigger=(
             "Ten sam szablon co wyżej, ale odbiorcą jest klient, którego "
-            "konto nie ma jeszcze ustawionego hasła - patrz "
+            "adres e-mail nie jest jeszcze potwierdzony - patrz "
             "letter_send_to_client_unactivated poniżej po wyjaśnienie."
         ),
         sender=_CASE_ADDRESS_SENDER + " (osoba edytująca pismo)",
-        recipient="jak wyżej - tu klient jeszcze bez ustawionego hasła",
+        recipient="jak wyżej - tu klient bez potwierdzonego adresu",
         txt_template="letters/email/letter_updated.txt",
         html_template="letters/email/letter_updated.html",
         split_subject=True,
@@ -467,7 +468,7 @@ CATALOG = [
         trigger=(
             "SendLetterForm.save() (letters/forms.py) - wysyłane do klienta, "
             "gdy pracownik zatwierdzi i wyśle przygotowaną odpowiedź. Jeżeli "
-            "konto klienta nie ma jeszcze ustawionego hasła, szablon dokleja "
+            "adres e-mail klienta nie jest potwierdzony, szablon dokleja "
             "wcześniej dodatkowy link do dokończenia aktywacji konta (blok "
             "_activation_link.html/.txt, współdzielony też przez "
             "letter_created i letter_updated) - zob. wpis niżej."
@@ -487,8 +488,8 @@ CATALOG = [
         key="letter_send_to_client_unactivated",
         title="Pismo wysłane do klienta (konto nieaktywowane)",
         trigger=(
-            "Ten sam szablon co wyżej, ale odbiorcą jest klient, którego konto "
-            "nie ma jeszcze ustawionego hasła (np. utworzone automatycznie z "
+            "Ten sam szablon co wyżej, ale odbiorcą jest klient bez "
+            "potwierdzonego adresu e-mail (np. konto utworzone automatycznie z "
             "przychodzącego e-maila, zanim klient dokończył aktywację - zob. "
             "account_activation poniżej). Ponieważ klient nie może się jeszcze "
             "zalogować, przed odnośnikiem do akt sprawy pojawia się dodatkowy "
@@ -496,7 +497,7 @@ CATALOG = [
         ),
         sender=_CASE_ADDRESS_SENDER + " (pracownik wysyłający pismo)",
         recipient=(
-            "klient bez ustawionego hasła oraz cały personel z uprawnieniami "
+            "klient bez potwierdzonego adresu oraz cały personel z uprawnieniami "
             "do sprawy"
         ),
         txt_template="letters/email/letter_send_to_client.txt",
@@ -554,10 +555,16 @@ CATALOG = [
             "UserManager.send_activation_email (users/models.py), wywoływane z "
             "register_by_email() - wysyłane, gdy nowa sprawa wpłynie od "
             "nieznanego adresu e-mail i zostanie dla niego utworzone konto "
-            "bez hasła."
+            "bez hasła. Także z User.objects.send_case_activation_email() "
+            "zamiast e-maila o rejestracji sprawy, gdy klient ma konto z "
+            "niepotwierdzonym adresem (najwyżej raz na dobę), oraz na prośbę "
+            "takiego klienta lub administratora o ponowną wysyłkę linku."
         ),
         sender=_DEFAULT_SENDER,
-        recipient="nowo utworzone konto (adres e-mail ze zgłoszenia)",
+        recipient=(
+            "nowo utworzone konto (adres e-mail ze zgłoszenia) albo istniejące "
+            "konto z niepotwierdzonym adresem (wariant existing_account)"
+        ),
         txt_template="users/email/account_activation.txt",
         html_template="users/email/account_activation.html",
         split_subject=True,

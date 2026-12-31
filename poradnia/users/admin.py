@@ -278,22 +278,19 @@ class UserAdmin(AdminImageMixin, AuthUserAdmin):
 
     @admin.action(description=_("Resend activation email"))
     def resend_activation_email(self, request, queryset):
-        # Only auto-created accounts still waiting for their first password
-        # count as "unactivated" - already-active accounts are skipped so a
-        # broad selection can't accidentally re-send anything to them. This
-        # mirrors AccountActivationResendView: it only sends a fresh link.
-        # The e-mail address gets marked confirmed later, by
-        # AccountActivationView, only once the user actually clicks that
-        # link - staff resending it is not itself proof of mailbox
-        # ownership, so it must not mark the address verified.
-        sent, skipped = 0, 0
+        # Accounts with a confirmed address are skipped so a broad selection
+        # can't accidentally re-send anything to them. This mirrors
+        # AccountActivationResendView: it only sends a fresh link. The e-mail
+        # address gets marked confirmed later, by AccountActivationView, only
+        # once the user actually clicks that link - staff resending it is not
+        # itself proof of mailbox ownership, so it must not mark the address
+        # verified.
+        sent, skipped, team = 0, 0, 0
         for user in queryset:
-            # has_usable_password() alone treats a bare empty string as
-            # "usable" (it only checks for the "!" unusable-password
-            # prefix), which disagrees with the admin's own password
-            # widget - so also require a non-empty password field to
-            # match what "Hasło: Nie ustawiono hasła." actually means.
-            if user.password and user.has_usable_password():
+            if not user.can_activate_by_link:
+                team += 1
+                continue
+            if user.has_confirmed_mailbox:
                 skipped += 1
                 continue
             User.objects.send_activation_email(user)
@@ -307,8 +304,17 @@ class UserAdmin(AdminImageMixin, AuthUserAdmin):
         if skipped:
             messages.warning(
                 request,
-                _("Skipped %(skipped)s user(s) who already have a password set.")
+                _("Skipped %(skipped)s user(s) with a confirmed e-mail address.")
                 % {"skipped": skipped},
+            )
+        if team:
+            messages.warning(
+                request,
+                _(
+                    "Skipped %(team)s team account(s). Team members set their "
+                    "password with the password reset on the sign-in page."
+                )
+                % {"team": team},
             )
 
 

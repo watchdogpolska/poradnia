@@ -1,7 +1,6 @@
 import re
 
 from ajax_datatable import AjaxDatatableView
-from allauth.account.models import EmailAddress
 from allauth.core import ratelimit
 from dal import autocomplete
 from django.contrib import messages
@@ -98,6 +97,7 @@ class AccountActivationView(FormView):
         self.activation_user = get_user_from_uidb64(kwargs["uidb64"])
         self.token_valid = (
             self.activation_user is not None
+            and self.activation_user.can_activate_by_link
             and account_activation_token.check_token(
                 self.activation_user, kwargs["token"]
             )
@@ -127,11 +127,7 @@ class AccountActivationView(FormView):
         # be able to set a password but still get blocked at their next
         # normal login by allauth's mandatory "please confirm your e-mail"
         # gate, since that login goes through allauth rather than this view.
-        email_address, _created = EmailAddress.objects.get_or_create(
-            user=self.activation_user, email=self.activation_user.email
-        )
-        email_address.set_verified()
-        email_address.set_as_primary(conditional=True)
+        self.activation_user.confirm_mailbox()
         login(
             self.request,
             self.activation_user,
@@ -177,7 +173,7 @@ class AccountActivationResendView(FormView):
 
     def form_valid(self, form):
         user = self.activation_user
-        if user is not None and not user.has_usable_password():
+        if user is not None and user.needs_activation_link:
             allowed = ratelimit.consume(
                 self.request,
                 action="account_activation_resend_target",

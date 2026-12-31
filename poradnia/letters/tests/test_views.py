@@ -5,8 +5,11 @@ import zipfile
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
+from allauth.account.models import EmailAddress
 from django.conf import settings
+from django.contrib.messages import get_messages
 from django.core import mail
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse, reverse_lazy
@@ -17,8 +20,11 @@ from poradnia.cases.models import Case
 from poradnia.letters.factories import AttachmentFactory, LetterFactory
 from poradnia.letters.models import Letter
 from poradnia.letters.settings import LETTER_RECEIVE_SECRET
-from poradnia.letters.views.cbv import LetterAjaxDatatableView
-from poradnia.users.factories import UserFactory
+from poradnia.letters.views.cbv import (
+    NEW_CASE_ANONYMOUS_TEXT,
+    LetterAjaxDatatableView,
+)
+from poradnia.users.factories import StaffFactory, UserFactory
 from poradnia.users.templatetags.users_tags import get_avatar_url
 from poradnia.utils.tests.mixins import AssertSendMailMixin
 
@@ -188,7 +194,42 @@ class UserNewCaseTestCase(NewCaseMixin, TestCase):
 
     def setUp(self):
         self.user = UserFactory()
+        # allauth lets only verified addresses log in (mandatory verification).
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
         self.client.login(username=self.user.username, password="pass")
+
+    def test_user_self_notify(self, mock: MagicMock):
+        self.post()
+        self.assertMailSend(
+            template="cases/email/case_registered.txt",
+            subject="Sprawa Lorem ipsum subject example zarejestrowana w systemie",
+            to=self.user.email,
+        )
+
+
+@patch("turnstile.fields.TurnstileField.validate", return_value=True)
+class GoogleUserNewCaseTestCase(NewCaseMixin, TestCase):
+    """An account from Google sign-in has no password, but a verified address."""
+
+    fields = ["name", "text", "turnstile"]
+
+    def get_data(self):
+        return {
+            "newcase-name": "Lorem ipsum subject example",
+            "newcase-text": "Lorem ipsum example text",
+            "turnstile": "valid-turnstile-response",
+        }
+
+    def setUp(self):
+        self.user = UserFactory()
+        self.user.set_unusable_password()
+        self.user.save()
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
+        self.client.force_login(self.user)
 
     def test_user_self_notify(self, mock: MagicMock):
         self.post()
@@ -880,6 +921,143 @@ class ReceiveEmailTestCase(TestCase):
             "eml": eml,
             "attachment": attachments,
         }
+
+
+@override_settings(SIMILAR_CASES_INDEX_ENABLED=False)
+@patch("poradnia.cases.tasks.process_new_case_pipeline_task.delay")
+class CaseActivationEmailTestCase(AssertSendMailMixin, TestCase):
+    """A new case from an unverified address gets an activation link in place
+    of the case registered e-mail, once, and never twice in a row."""
+
+    get_eml_content = ReceiveEmailTestCase.get_eml_content
+    _get_body = ReceiveEmailTestCase._get_body
+    activation = "users/email/account_activation.txt"
+    registered = "cases/email/case_registered.txt"
+
+    def setUp(self):
+        cache.clear()  # rate limits
+        self.url = f"{reverse('letters:webhook')}?secret={LETTER_RECEIVE_SECRET}"
+
+    def receive(self, sender):
+        response = self.client.post(self.url, data=self._get_body(from_=sender))
+        self.assertEqual(response.json()["status"], "OK")
+
+    def test_new_sender_gets_exactly_one_link(self, delay):
+        self.receive("new-user@example.com")
+        self.assertMailSend(template=self.activation, to="new-user@example.com")
+        self.assertMailSend(template=self.registered, expected_count=0)
+
+    def test_password_without_verified_address_gets_link(self, delay):
+        user = UserFactory()
+        self.receive(user.email)
+        self.assertMailSend(template=self.activation, to=user.email)
+        self.assertMailSend(template=self.registered, expected_count=0)
+        self.assertIn("jest powiązany z kontem", mail.outbox[0].body)
+
+    def test_link_is_rate_limited(self, delay):
+        user = UserFactory()
+        self.receive(user.email)
+        self.receive(user.email)
+        self.assertEqual(Case.objects.filter(client=user).count(), 2)
+        self.assertMailSend(template=self.activation, to=user.email)
+
+    def test_verified_address_gets_case_registered(self, delay):
+        user = UserFactory()
+        EmailAddress.objects.create(user=user, email=user.email, verified=True)
+        self.receive(user.email)
+        self.assertMailSend(template=self.registered, to=user.email)
+        self.assertMailSend(template=self.activation, expected_count=0)
+
+    def add_case(self, **data):
+        data = {
+            "newcase-name": "Subject",
+            "newcase-text": "Text",
+            "turnstile": "valid",
+            **data,
+        }
+        with patch("turnstile.fields.TurnstileField.validate", return_value=True):
+            response = self.client.post(reverse("letters:add"), data=data)
+        self.assertEqual(response.status_code, 302)
+        return [str(message) for message in get_messages(response.wsgi_request)]
+
+    def login_staff(self):
+        staff = StaffFactory()
+        assign_perm("cases.can_select_client", staff)
+        assign_perm("users.can_view_other", staff)
+        self.client.force_login(staff)
+
+    def test_staff_learns_that_client_got_a_link(self, delay):
+        client = UserFactory()
+        self.login_staff()
+        shown = self.add_case(**{"newcase-client": client.pk})
+        self.assertMailSend(template=self.activation, to=client.email)
+        self.assertIn("otrzymał link aktywacyjny", shown[-1])
+        shown = self.add_case(**{"newcase-client": client.pk})
+        self.assertMailSend(template=self.activation, to=client.email)
+        self.assertIn("w ciągu ostatniej doby", shown[-1])
+
+    def test_staff_learns_that_new_client_got_a_link(self, delay):
+        self.login_staff()
+        shown = self.add_case(**{"newcase-email": "new-client@example.com"})
+        self.assertMailSend(template=self.activation, to="new-client@example.com")
+        self.assertIn("otrzymał link aktywacyjny", shown[-1])
+
+    def test_staff_sees_no_note_for_confirmed_client(self, delay):
+        client = UserFactory()
+        client.confirm_mailbox()
+        self.login_staff()
+        self.assertEqual(len(self.add_case(**{"newcase-client": client.pk})), 1)
+
+    def test_team_member_as_client_gets_no_link(self, delay):
+        client = StaffFactory()
+        self.login_staff()
+        shown = self.add_case(**{"newcase-client": client.pk})
+        self.assertMailSend(template=self.activation, expected_count=0)
+        self.assertMailSend(template=self.registered, expected_count=0)
+        self.assertIn("jest konto zespołu", shown[-1])
+
+    def test_client_learns_about_the_link(self, delay):
+        self.client.force_login(UserFactory())
+        self.assertIn("wysłaliśmy Ci link aktywacyjny", self.add_case()[-1])
+        self.assertIn("w ciągu ostatniej doby", self.add_case()[-1])
+
+    def test_anonymous_sees_only_the_general_message(self, delay):
+        shown = self.add_case(
+            **{
+                "newcase-email_registration": "anonymous@example.com",
+                "newcase-giodo": "on",
+            }
+        )
+        self.assertEqual(shown, [str(NEW_CASE_ANONYMOUS_TEXT)])
+
+
+class LetterActivationLinkTestCase(AssertSendMailMixin, TestCase):
+    """Mail about a letter leads a client to activation until the address is
+    confirmed, whether or not the account has a password."""
+
+    def get_mail(self, client):
+        letter = LetterFactory(case__client=client, status=Letter.STATUS.done)
+        letter.send_notification(actor=StaffFactory(), verb="created")
+        return next(message for message in mail.outbox if client.email in message.to)
+
+    def test_password_without_confirmed_address_gets_link(self):
+        message = self.get_mail(UserFactory())
+        self.assertIn("/aktywuj/", message.body)
+        self.assertIn("/aktywuj/", message.alternatives[0][0])
+
+    def test_team_member_as_client_gets_no_link(self):
+        message = self.get_mail(StaffFactory())
+        self.assertNotIn("/aktywuj/", message.body)
+        self.assertNotIn("/aktywuj/", message.alternatives[0][0])
+
+    def test_google_account_with_confirmed_address_gets_no_link(self):
+        client = UserFactory()
+        client.set_unusable_password()
+        client.save()
+        client.confirm_mailbox()
+        message = self.get_mail(client)
+        self.assertNotIn("/aktywuj/", message.body)
+        self.assertNotIn("/aktywuj/", message.alternatives[0][0])
 
 
 class LetterRowToolsTestCase(TestCase):
