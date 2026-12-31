@@ -9,7 +9,8 @@
 // an aggregate logs/wcag/audit/evidence/axe-summary.json (violation id ->
 // affected pages).
 //
-// Fails if any page has a violation or could not be checked.
+// Fails if any page has a violation or could not be checked, also when an
+// interaction did not work (e.g. a modal did not open).
 //
 // Run: node tests/wcag/playwright/axe_run.js [--mode=normal|wcag]
 // Requires A11Y_SEED_PASSWORD; app must be up against poradnia_a11y.
@@ -129,7 +130,6 @@ async function runOnePass(
         role: entry.role,
         viewport: viewportName,
         state: state.id,
-        axeFailed: true,
         error: `axe failed: ${err.message}`,
       });
       continue;
@@ -240,9 +240,12 @@ async function main() {
     );
     for (const page of data.pages) console.log(`    ${page.key}`);
   }
-  const unchecked = report.filter((r) => r.axeFailed);
+  const unchecked = report.filter((r) => r.error);
   for (const r of unchecked) {
-    console.log(`  not checked: ${r.role}/${r.id} ${r.state} ${r.viewport}`);
+    const reason = r.error.split("\n")[0];
+    console.log(
+      `  not checked: ${r.role}/${r.id} ${r.state} ${r.viewport}: ${reason}`,
+    );
   }
   if (totalViolations || unchecked.length) process.exitCode = 1;
 }

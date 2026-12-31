@@ -106,12 +106,12 @@ class CaseQuerySetTestCase(TestCase):
         )
 
     def test_by_involved_in(self):
-        # TODO
-        self.assertTrue(True)
-
-    def test_by_msg(self):
-        # TODO
-        self.assertTrue(True)
+        involved = CaseFactory()
+        assign_perm("cases.can_view", self.user, involved)
+        CaseFactory()
+        self.assertQuerySetEqual(
+            Case.objects.by_involved_in(self.user), [involved], ordered=False
+        )
 
     def test_order_for_user(self):
         a = repr(
