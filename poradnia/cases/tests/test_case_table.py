@@ -1,13 +1,17 @@
+from datetime import timedelta
+
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from guardian.shortcuts import assign_perm
 
 from poradnia.advicer.factories import AdviceFactory
 from poradnia.ai_assistant.models import N8nSimilarCasesRequest
 from poradnia.cases.factories import CaseFactory
 from poradnia.cases.models import Case
+from poradnia.events.factories import EventFactory
 from poradnia.letters.factories import LetterFactory
 from poradnia.users.factories import StaffFactory, UserFactory
 
@@ -77,6 +81,43 @@ class CaseAjaxDatatableMixin:
 
     def _get_case_pks(self, **overrides):
         return set(self._get_rows(self._get_table_params(**overrides)))
+
+
+class CaseAjaxDatatableDeadlineTestCase(CaseAjaxDatatableMixin, TestCase):
+    def setUp(self):
+        self.customer = UserFactory()
+        self.staff = StaffFactory()
+        self.time = timezone.now() + timedelta(days=3)
+        self.public = self._case(public=True)
+        self.internal = self._case(public=False)
+        self.without = CaseFactory(client=self.customer)
+        for case in (self.public, self.internal, self.without):
+            assign_perm("cases.can_view", self.staff, case)
+
+    def _case(self, public):
+        case = CaseFactory(client=self.customer)
+        EventFactory(case=case, time=self.time, deadline=True, public=public)
+        return case
+
+    def _with_date(self):
+        rows = self._get_rows(self._get_table_params())
+        return {pk for pk, row in rows.items() if row["deadline_str"]}
+
+    def test_customer_sees_only_public_deadlines(self):
+        self.client.force_login(self.customer)
+        self.assertEqual(self._with_date(), {self.public.pk})
+        self.assertEqual(self._get_case_pks(has_deadline_no=0), {self.public.pk})
+        self.assertEqual(
+            self._get_case_pks(has_deadline_yes=0),
+            {self.internal.pk, self.without.pk},
+        )
+
+    def test_staff_sees_all_deadlines(self):
+        self.client.force_login(self.staff)
+        both = {self.public.pk, self.internal.pk}
+        self.assertEqual(self._with_date(), both)
+        self.assertEqual(self._get_case_pks(has_deadline_no=0), both)
+        self.assertEqual(self._get_case_pks(has_deadline_yes=0), {self.without.pk})
 
 
 class CaseAjaxDatatableSimilarCasesFilterTestCase(CaseAjaxDatatableMixin, TestCase):
