@@ -72,6 +72,11 @@ msgid "Event"
 msgstr "Wydarzenie"
 
 #: poradnia/judgements/models.py:98
+#, python-format
+msgid "The signature indicates another court: %(court)s."
+msgstr "Sygnatura wskazuje na inny sąd: %(court)s."
+
+#: poradnia/judgements/models.py:98
 msgid "Court session"
 msgstr "Rozprawa sądowa"
 

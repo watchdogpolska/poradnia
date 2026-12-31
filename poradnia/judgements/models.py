@@ -2,6 +2,7 @@ import collections
 from urllib.parse import quote
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
@@ -11,6 +12,7 @@ from model_utils.models import TimeStampedModel
 
 from poradnia.events.models import Event
 from poradnia.judgements.registry import parser_registry
+from poradnia.judgements.signatures import parse_signature
 from poradnia.records.models import AbstractRecord
 
 
@@ -72,6 +74,27 @@ class CourtCase(AbstractRecord):
         verbose_name = _("Court case")
         verbose_name_plural = _("Court cases")
         unique_together = [("court", "signature")]
+
+    def clean(self) -> None:
+        """Write the signature as the court does and check that the court matches.
+
+        Otherwise the sessions of this case would never be found.
+        """
+        super().clean()
+        self.signature, parser_key = parse_signature(self.signature)
+        if not parser_key or (self.court and self.court.parser_key == parser_key):
+            return
+        expected = Court.objects.filter(parser_key=parser_key).order_by("pk").first()
+        if not expected:
+            return
+        if self.court:
+            raise ValidationError(
+                {
+                    "court": _("The signature indicates another court: %(court)s.")
+                    % {"court": expected}
+                }
+            )
+        self.court = expected
 
     @property
     def render_court_order_search_link(self):
