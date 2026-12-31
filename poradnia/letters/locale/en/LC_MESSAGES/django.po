@@ -299,6 +299,11 @@ msgstr ""
 msgid "You can not send one letter twice."
 msgstr ""
 
+#: poradnia/letters/views/cbv.py:256
+#, python-format
+msgid "Letter %(object)s updated!"
+msgstr ""
+
 #: poradnia/letters/views/fbv.py:92
 #, python-format
 msgid "Letter %(object)s send!"

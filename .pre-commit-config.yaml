@@ -20,17 +20,12 @@ repos:
     hooks:
       - id: django-upgrade
         args: [--target-version, "5.2"]
-  - repo: https://github.com/asottile/pyupgrade
-    rev: v3.22.0
+  # Before black, because fixes can change the line length.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
     hooks:
-      - id: pyupgrade
-        args:
-          - --py313-plus
-  - repo: https://github.com/pycqa/isort
-    rev: 10.0.0b4
-    hooks:
-      - id: isort
-        args: ["--filter-files"]
+      - id: ruff-check
+        args: [--fix]
   - repo: https://github.com/sirosen/check-jsonschema
     rev: 0.40.0
     hooks:
@@ -47,16 +42,6 @@ repos:
         args:
           - --config
           - ./pyproject.toml
-  - repo: https://github.com/PyCQA/flake8
-    rev: 7.5.0
-    hooks:
-      - id: flake8
-        args:
-          - --config=./.flake8
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.8
-    hooks:
-      - id: ruff-check
   - repo: local
     hooks:
       - id: prettier

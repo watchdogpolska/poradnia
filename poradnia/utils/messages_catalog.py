@@ -292,21 +292,12 @@ CATALOG = [
     ),
     MessageCatalogEntry(
         group="Pisma",
-        key="formset_mixin_default_created",
-        title="Domyślny komunikat po zapisaniu formularza z załącznikami",
-        trigger=(
-            "FormSetMixin.formset_valid, domyślna get_formset_valid_message() "
-            "(utils/crispy_forms_helpers.py) - używana przez LetterUpdateView, "
-            "która nie nadpisuje tego komunikatu."
-        ),
+        key="letter_updated",
+        title="Zapisano zmiany w piśmie",
+        trigger="LetterUpdateView.get_formset_valid_message (letters/views/cbv.py).",
         level="success",
-        msgid="{0} created!",
-        render=lambda t: t.format("Odpowiedź na pytanie"),
-        note=(
-            "LetterUpdateView to widok EDYCJI pisma, ale odziedziczony komunikat "
-            "mówi „created!” (utworzono), bo nikt go tam nie nadpisał - myląca "
-            "treść, nie literówka w tym podglądzie."
-        ),
+        msgid="Letter %(object)s updated!",
+        render=lambda t: t % {"object": "Odpowiedź na pytanie"},
     ),
     # -- Wydarzenia (events) --------------------------------------------------
     MessageCatalogEntry(

@@ -429,6 +429,11 @@ msgstr "Dodaj list"
 msgid "You can not send one letter twice."
 msgstr "Nie możesz wysłać jednego listu dwukrotnie. "
 
+#: poradnia/letters/views/cbv.py:256
+#, python-format
+msgid "Letter %(object)s updated!"
+msgstr "List %(object)s zaktualizowany!"
+
 #: poradnia/letters/views/fbv.py:69
 #, python-format
 msgid "Letter %(object)s send!"
