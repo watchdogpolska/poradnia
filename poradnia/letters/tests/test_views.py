@@ -918,6 +918,7 @@ class ProtectedMediaViewTestCase(TestCase):
         resp = self.client.get(self.attachment_url)
         self.assertEqual(resp.status_code, 200)
         self.assertIn("attachment;", resp["Content-Disposition"])
+        self.assertNotIn("Cache-Control", resp)
         self.attachment.attachment.open("rb")
         try:
             self.assertEqual(self._content(resp), self.attachment.attachment.read())
@@ -962,16 +963,37 @@ class ProtectedMediaViewTestCase(TestCase):
         resp = self.client.get(url)
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "image/jpeg")
+        self.assertEqual(resp["Cache-Control"], "private, max-age=86400")
+        self.assertIn("inline;", resp["Content-Disposition"])
         self._content(resp)
 
-    def test_only_staff_sees_original_profile_picture(self) -> None:
-        url = UserFactory().picture.url
-        for is_staff, status in ((False, 404), (True, 200)):
-            self.client.force_login(UserFactory(is_staff=is_staff))
-            resp = self.client.get(url)
+    def test_original_profile_picture_is_for_its_owner_and_staff(self) -> None:
+        owner = UserFactory()
+        for user, status in (
+            (UserFactory(), 404),
+            (UserFactory(picture=None), 404),
+            (owner, 200),
+            (UserFactory(is_staff=True), 200),
+        ):
+            self.client.force_login(user)
+            resp = self.client.get(owner.picture.url)
             self.assertEqual(resp.status_code, status)
-            if is_staff:
+            if status == 200:
+                self.assertIn("inline;", resp["Content-Disposition"])
                 self._content(resp)
+
+    def test_link_to_own_picture_in_the_profile_form_works(self) -> None:
+        user = UserFactory()
+        self.client.force_login(user)
+        resp = self.client.get(reverse("users:update"))
+        self.assertContains(resp, f'href="{user.picture.url}"')
+
+    def test_picture_of_another_type_is_downloaded(self) -> None:
+        user = UserFactory(picture__filename="picture.svg")
+        self.client.force_login(user)
+        resp = self.client.get(user.picture.url)
+        self.assertIn("attachment;", resp["Content-Disposition"])
+        self._content(resp)
 
     def test_path_outside_the_profile_pictures_gets_404(self) -> None:
         self.client.force_login(UserFactory(is_staff=True))
