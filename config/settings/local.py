@@ -7,6 +7,8 @@ Local Configurations
 - Use Django Debug Toolbar
 """
 
+from django.conf import global_settings
+
 from .common import *  # noqa
 
 # DEBUG
@@ -54,9 +56,6 @@ DEBUG_TOOLBAR_CONFIG = {
 }
 
 ACCOUNT_EMAIL_VERIFICATION = env("ACCOUNT_EMAIL_VERIFICATION", default="mandatory")
-# Tests post the captcha field, so they need it also where a developer turned it off.
-if sys.argv[1:2] == ["test"]:
-    TURNSTILE_ENABLE = True
 
 CSRF_TRUSTED_ORIGINS = [
     "http://*",
@@ -81,5 +80,9 @@ if TESTING:
 # Hashing passwords is slow on purpose, which only wastes time in tests. Do not use
 # TESTING here: the Cypress server sets it too, but works on a regular database,
 # where passwords saved this way would stop working without this setting.
-if sys.argv[1:2] == ["test"]:
-    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+# The default hashers still read passwords left in the database by --keepdb.
+if RUNNING_UNIT_TESTS:
+    PASSWORD_HASHERS = [
+        "django.contrib.auth.hashers.MD5PasswordHasher",
+        *global_settings.PASSWORD_HASHERS,
+    ]

@@ -14,6 +14,7 @@ import sys
 from urllib.parse import unquote, urlparse
 
 import environ
+from dealer.auto import auto as dealer_auto
 from django.utils.translation import gettext_lazy as _
 
 ROOT_DIR = environ.Path(__file__) - 3
@@ -443,7 +444,9 @@ LOCALE_PATHS = (str(APPS_DIR.path("templates/locale")),)
 # APP_MODE used to differentiate dev, demo and production environments
 # use DEV, DEMO and PROD values in env variable APP_MODE
 # A lot of hardcoded templates and testing data contains "@porady.siecobywatelska.pl"
-TESTING = (len(sys.argv) > 1 and sys.argv[1] == "test") or env("TEST", default=False)
+RUNNING_UNIT_TESTS = sys.argv[1:2] == ["test"]
+# Also set by TEST=1 for the server used by Cypress and the WCAG checks.
+TESTING = RUNNING_UNIT_TESTS or env("TEST", default=False)
 # To bypass MFA in E2E tests, we use a custom header and secret.
 E2E_MFA_BYPASS_ENABLED = TESTING
 E2E_MFA_BYPASS_SECRET = env.str("E2E_MFA_BYPASS_SECRET", "")
@@ -505,6 +508,9 @@ RICH_TEXT_ENABLED = env.bool("DJANGO_RICH_TEXT_ENABLED", True)
 
 # Django-GitHub-Revision
 GITHUB_REVISION_REPO_URL = "https://github.com/watchdogpolska/poradnia"
+# The production image has no git, only DEALER_REVISION. Without this dealer tries
+# git first and logs an error for each way of reading the revision that fails.
+dealer_auto.options.update(backends=("env", "git", "null"), silent=True)
 
 LETTER_RECEIVE_SECRET = env.str("LETTER_RECEIVE_SECRET", "")
 

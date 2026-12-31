@@ -64,6 +64,7 @@ class NewCaseMixin(CaseMixin):
         delay.assert_called_once_with(letter.case_id, letter.pk)
 
 
+@override_settings(TURNSTILE_ENABLE=True)
 @patch("turnstile.fields.TurnstileField.validate", return_value=True)
 class NewCaseAnonymousTestCase(NewCaseMixin, TestCase):
     fields = ["name", "text", "email_registration", "turnstile", "giodo"]
@@ -141,6 +142,7 @@ class NewCaseAnonymousTestCase(NewCaseMixin, TestCase):
         )
 
 
+@override_settings(TURNSTILE_ENABLE=True)
 @patch("turnstile.fields.TurnstileField.validate", return_value=True)
 class AdminNewCaseTestCase(NewCaseMixin, TestCase):
     fields = ["name", "text", "client", "email", "turnstile", "giodo"]
@@ -175,6 +177,7 @@ class AdminNewCaseTestCase(NewCaseMixin, TestCase):
         )
 
 
+@override_settings(TURNSTILE_ENABLE=True)
 @patch("turnstile.fields.TurnstileField.validate", return_value=True)
 class UserNewCaseTestCase(NewCaseMixin, TestCase):
     fields = ["name", "text", "turnstile"]

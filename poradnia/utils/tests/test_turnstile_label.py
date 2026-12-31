@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from allauth.account.forms import SignupForm
 from crispy_forms.utils import render_crispy_form
 from django.contrib.auth.models import AnonymousUser
@@ -7,6 +9,8 @@ from poradnia.letters.forms import NewCaseForm
 from poradnia.users.forms.account import AccountActivationResendForm
 
 
+# The captcha package reads the setting once, when it is imported.
+@patch("turnstile.widgets.ENABLE", True)
 @override_settings(TURNSTILE_ENABLE=True)
 class TurnstileLabelTestCase(TestCase):
     """The captcha widget carries its own text, so its field has no label.

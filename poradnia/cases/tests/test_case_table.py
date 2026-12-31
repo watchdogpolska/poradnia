@@ -160,6 +160,21 @@ class CaseAjaxDatatableRowsTestCase(CaseAjaxDatatableMixin, TestCase):
         with self.assertNumQueries(len(one_row)):
             self.assertEqual(len(self._get_rows(params)), 5)
 
+    def test_page_of_cases_is_fetched_once(self) -> None:
+        # Both the letter counts and the library go through the rows.
+        user = StaffFactory()
+        self._login(user)
+        self._case_with_all_columns(user)
+        params = self._get_table_params()
+        with CaptureQueriesContext(connection) as queries:
+            self._get_rows(params)
+        pages = [
+            query["sql"]
+            for query in queries
+            if query["sql"].startswith("SELECT `cases_case`.`id`, `cases_case`.`name`")
+        ]
+        self.assertEqual(len(pages), 1, pages)
+
     def test_staff_sees_number_of_all_letters(self):
         user = StaffFactory()
         self._login(user)
