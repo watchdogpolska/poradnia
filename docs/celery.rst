@@ -23,7 +23,7 @@ Usługi Docker
 RabbitMQ Message Broker
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-- **Obraz**: ``rabbitmq:3.12-management-alpine``
+- **Obraz**: ``rabbitmq:4.2-management-alpine``
 - **Porty**:
   - 5672 (protokół AMQP)
   - 15672 (interfejs webowy zarządzania)
@@ -268,6 +268,20 @@ Logi
 
     # Logi RabbitMQ
     docker compose logs rabbitmq
+
+Aktualizacja RabbitMQ z 3.13
+----------------------------
+
+Wersja 4.2 otwiera dane z 3.13, jeśli przed aktualizacją włączono wszystkie funkcje:
+
+.. code-block:: bash
+
+    docker compose exec rabbitmq rabbitmqctl enable_feature_flag all
+
+Potem zatrzymaj workery i brokera, zrób kopię danych i uruchom wersję 4.2. Po starcie
+wykonaj to samo polecenie jeszcze raz. Jest potrzebne przed przejściem na 4.4.
+
+Nie przechodź z 3.13 od razu na 4.4: kolejka nie wstaje i wiadomości przepadają.
 
 Rozwiązywanie problemów
 -----------------------
