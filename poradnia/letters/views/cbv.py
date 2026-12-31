@@ -734,8 +734,9 @@ class ProtectedMediaView(LoginRequiredMixin, View):
         # another one from the content, e.g. HTML in a file named .png.
         response["X-Content-Type-Options"] = "nosniff"
         if name.startswith("cache/"):
-            # A page of a case shows many thumbnails. A replaced picture gets
-            # a new name, so the old one can stay in the browser.
+            # A page of a case shows many thumbnails. A replaced picture usually
+            # gets a new name. Uploading the same file name again can bring back
+            # an old name, and then the old picture may show for up to a day.
             response["Cache-Control"] = "private, max-age=86400"
         return response
 
