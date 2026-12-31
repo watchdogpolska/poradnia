@@ -43,8 +43,8 @@ class ParserTimeoutTestCase(SimpleTestCase):
             ):
                 parser.get_content()
 
-    def test_all_courts_fit_in_the_task_time_limit(self):
-        waiting = sum(max(parser.TIMEOUT) for parser in parser_registry.values())
+    def test_all_courts_fit_in_the_task_time_limit(self) -> None:
+        waiting = sum(sum(parser.TIMEOUT) for parser in parser_registry.values())
         self.assertLess(waiting, settings.CELERY_TASK_SOFT_TIME_LIMIT)
 
 

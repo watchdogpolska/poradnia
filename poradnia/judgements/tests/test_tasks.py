@@ -2,8 +2,9 @@
 Tests for judgements Celery tasks.
 """
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
+from celery.exceptions import SoftTimeLimitExceeded
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
@@ -43,6 +44,60 @@ class RunCourtSessionParserTaskTestCase(TestCase):
 
         # Verify manager was called
         mock_manager.handle_court.assert_called_once_with(self.court)
+
+    @patch("poradnia.judgements.tasks.Manager")
+    def test_soft_time_limit_propagates(self, manager: MagicMock) -> None:
+        manager.return_value.handle_court.side_effect = SoftTimeLimitExceeded
+        with self.assertRaises(SoftTimeLimitExceeded):
+            run_court_session_parser()
+
+    @patch("poradnia.judgements.tasks.Manager")
+    def test_remaining_time_before_each_court(self, manager: MagicMock) -> None:
+        courts = [
+            self.court,
+            CourtFactory(name="Second", parser_key=self.court.parser_key),
+            CourtFactory(name="Third", parser_key=self.court.parser_key),
+        ]
+        handle = manager.return_value.handle_court
+        with (
+            self.settings(CELERY_TASK_SOFT_TIME_LIMIT=60),
+            patch(
+                "poradnia.judgements.tasks._get_courts_to_process", return_value=courts
+            ),
+            patch("poradnia.judgements.tasks.time") as clock,
+        ):
+            clock.monotonic.side_effect = [100, 101, 139]
+            with self.assertLogs("poradnia.judgements.tasks", level="WARNING"):
+                result = run_court_session_parser()
+
+            handle.assert_called_once_with(self.court)
+            self.assertEqual(result["status"], "completed_partial")
+            self.assertEqual(result["courts_total"], 3)
+            self.assertEqual(result["courts_succeeded"], 1)
+            self.assertEqual(result["courts_failed"], 0)
+            self.assertEqual(result["errors"], [])
+            self.assertEqual(result["courts_skipped"], 2)
+            self.assertEqual(
+                result["skipped_courts"],
+                [{"court_id": c.id, "court_name": str(c)} for c in courts[1:]],
+            )
+
+            # Nothing worked, so skipping the rest is not a partial success.
+            handle.side_effect = OSError
+            clock.monotonic.side_effect = [100, 101, 139]
+            result = run_court_session_parser()
+            self.assertEqual(result["status"], "failed_all_courts")
+            self.assertEqual(result["courts_skipped"], 2)
+
+            handle.reset_mock(side_effect=True)
+            clock.monotonic.side_effect = [100, 101, 120, 138]
+            result = run_court_session_parser()
+
+            self.assertEqual(handle.call_args_list, [call(c) for c in courts])
+            self.assertEqual(result["status"], "completed_success")
+            self.assertEqual(result["courts_succeeded"], 3)
+            self.assertEqual(result["courts_skipped"], 0)
+            self.assertEqual(result["skipped_courts"], [])
 
     @patch("poradnia.judgements.tasks.Manager")
     def test_task_execution_with_court_filter(self, mock_manager_class):
