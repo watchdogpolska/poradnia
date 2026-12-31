@@ -18,12 +18,18 @@ klonie nie trzeba niczego ustawiać.
 
 Jeśli masz starszy klon, pliki na dysku mogą nadal mieć CRLF. Gulp przenosi je
 wtedy do zbudowanych plików w ``poradnia/static``, a Git pokazuje te pliki jako
-zmienione. Zatwierdź lub odłóż swoje zmiany i pobierz pliki ponownie:
+zmienione. Odłóż swoje zmiany i pobierz pliki ponownie:
 
 .. code-block:: powershell
 
+    git stash push -- . ':!poradnia/static'
     git rm -r --cached --quiet .
     git reset --hard
+    git stash pop
+
+Zmiany w ``poradnia/static`` przepadną, bo odłożone wróciłyby z CRLF. Zbuduj te
+pliki ponownie przez ``make gulp``. Jeśli ``git stash`` wypisze „No local changes
+to save”, pomiń ``git stash pop``, bo przywróciłby starszy schowek.
 
 Konfiguracja Docker Compose
 ---------------------------
