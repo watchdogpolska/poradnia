@@ -45,7 +45,8 @@ just "technically present"), which stays a human PR-review step.
   - `equivalence_test.js` - normal mode vs WCAG mode must offer the same
     form fields, actionable-control targets, and content. No stored
     baseline needed (compares two fresh captures from the same run).
-  - `axe_run.js --mode=wcag` - axe-core against WCAG mode.
+  - `axe_run.js --mode=wcag` - axe-core against WCAG mode. Fails if any page has a
+    violation or could not be checked.
   - `baseline_diff.js` - normal-mode regression gate, diffs a fresh
     capture against `playwright/baseline/`.
 

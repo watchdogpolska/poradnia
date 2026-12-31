@@ -8,15 +8,6 @@ from poradnia.utils.mixins import CrispyApplyFilterMixin
 from .models import Case
 
 
-class NullDateRangeFilter(django_filters.DateRangeFilter):
-    def __init__(self, none_label=None, *args, **kwargs):
-        self.options[6] = (
-            none_label or _("None"),
-            lambda qs, name: qs.filter(**{"%s__isnull" % name: True}),
-        )
-        super().__init__(*args, **kwargs)
-
-
 class CaseFilterMixin:
     def __init__(self, user=None, *args, **kwargs):
         self.user = user
@@ -109,4 +100,3 @@ class UserCaseFilter(CrispyApplyFilterMixin, CaseFilterMixin, django_filters.Fil
     class Meta:
         model = Case
         fields = ["name", "created_on", "last_send"]
-        order_by_field = "last_send"

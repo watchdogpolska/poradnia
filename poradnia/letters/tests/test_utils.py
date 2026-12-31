@@ -107,6 +107,12 @@ class FormatTextTestCase(SimpleTestCase):
         self.assertIn("<strong>bold</strong>", html)
         self.assertNotIn("<script>", html)
 
+    @override_settings(RICH_TEXT_ENABLED=True)
+    def test_rich_text_keeps_phone_links(self):
+        html = format_text("[call](tel:+48123456789) [run](javascript:alert)")
+        self.assertIn('<a href="tel:+48123456789">call</a>', html)
+        self.assertNotIn("javascript:", html)
+
     @override_settings(RICH_TEXT_ENABLED=False)
     def test_plain_text_uses_linebreaks_and_escapes(self):
         html = format_text("one\ntwo <b>")

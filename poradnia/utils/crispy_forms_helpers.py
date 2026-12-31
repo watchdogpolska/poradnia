@@ -6,7 +6,7 @@ This provides compatible replacements for the atom.ext.crispy_forms functionalit
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Submit
 from django.contrib import messages
-from django.forms import BaseFormSet, BooleanField
+from django.forms import BooleanField
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from django.http import HttpResponseRedirect
 from django.utils.safestring import mark_safe
@@ -44,26 +44,6 @@ class TableFormSetHelper(FormsetHelper):
     """
 
     template = "bootstrap5/table_inline_formset.html"
-
-
-class TableFormSetMixin:
-    """Mixin to add table formset helper to formsets."""
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.helper = TableFormSetHelper()
-
-
-class InlineTableFormSet(TableFormSetMixin, BaseInlineFormSet):
-    """Inline formset with table helper."""
-
-    pass
-
-
-class TableFormSet(TableFormSetMixin, BaseFormSet):
-    """Regular formset with table helper."""
-
-    pass
 
 
 class BaseTableFormSet(BaseInlineFormSet):

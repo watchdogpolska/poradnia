@@ -9,6 +9,8 @@
 // an aggregate logs/wcag/audit/evidence/axe-summary.json (violation id ->
 // affected pages).
 //
+// Fails if any page has a violation or could not be checked.
+//
 // Run: node tests/wcag/playwright/axe_run.js [--mode=normal|wcag]
 // Requires A11Y_SEED_PASSWORD; app must be up against poradnia_a11y.
 const fs = require("fs");
@@ -42,6 +44,16 @@ const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function runAxe(page) {
   await page.addScriptTag({ path: AXE_SCRIPT });
   return page.evaluate((tags) => {
+    // axe reads `selected` of every element. The autocomplete elements throw
+    // there before their list is opened, and the page was never checked.
+    for (const el of document.querySelectorAll("*")) {
+      if (!el.localName.includes("-")) continue;
+      try {
+        void el.selected;
+      } catch {
+        Object.defineProperty(el, "selected", { value: undefined });
+      }
+    }
     return window.axe.run(document, {
       runOnly: { type: "tag", values: tags },
     });
@@ -117,6 +129,7 @@ async function runOnePass(
         role: entry.role,
         viewport: viewportName,
         state: state.id,
+        axeFailed: true,
         error: `axe failed: ${err.message}`,
       });
       continue;
@@ -225,7 +238,13 @@ async function main() {
     console.log(
       `  ${id} [${data.impact}] -- ${data.pages.length} page-states affected`,
     );
+    for (const page of data.pages) console.log(`    ${page.key}`);
   }
+  const unchecked = report.filter((r) => r.axeFailed);
+  for (const r of unchecked) {
+    console.log(`  not checked: ${r.role}/${r.id} ${r.state} ${r.viewport}`);
+  }
+  if (totalViolations || unchecked.length) process.exitCode = 1;
 }
 
 main().catch((err) => {

@@ -5,7 +5,7 @@ Feedback_Custom
 Kod aplikacji
 -------------
 
-Formularze
-##########
-.. automodule:: poradnia.feedback_custom.forms
+Filtry
+######
+.. automodule:: poradnia.feedback_custom.filters
     :members:
