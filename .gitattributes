@@ -5,9 +5,5 @@
 # Test messages are kept byte for byte.
 *.eml -text
 
-poradnia/assets/js/jquery.formset.js linguist-vendored
-poradnia/cases/static/cases/lou-multiselect/* linguist-vendored
-poradnia/assets/js/jquery.formset.js linguist-vendored
-poradnia/static/jquery-ui/* linguist-vendored
 poradnia/static/js/script.min.js linguist-vendored
 poradnia/static/** binary
