@@ -101,9 +101,6 @@ class AbstractRecord(models.Model):
     record_general = GenericRelation(to="records.Record", related_query_name="record")
     case = models.ForeignKey(to=Case, on_delete=models.CASCADE)
 
-    def show_modifier(self):
-        return self.modified_by_id and self.modified_by_id != self.created_by_id
-
     def get_users_with_perms(self, *args, **kwargs):
         return self.case.get_users_with_perms(*args, **kwargs)
 

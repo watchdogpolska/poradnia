@@ -19,9 +19,6 @@ from django.db.models import (
     CharField,
     Count,
     Exists,
-    F,
-    Func,
-    IntegerField,
     OuterRef,
     Prefetch,
     Q,
@@ -149,19 +146,6 @@ class CaseQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
             condition = condition | Q(casegroupobjectpermission__group__user=user)
         return self.filter(condition)
 
-    def by_msg(self, message):
-        envelope = message.get_email_object().get(
-            "Envelope-To"
-        ) or message.get_email_object().get("To")
-        if not envelope:
-            return self.none()
-
-        result = re.search(settings.PORADNIA_EMAIL_INPUT, envelope)
-
-        if not result:
-            return self.none()
-        return self.filter(pk=result.group("pk"))
-
     def by_addresses(self, addresses):
         pks = [
             match.group("pk")
@@ -177,13 +161,6 @@ class CaseQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
         else:
             field_name = self.model.USER_ORDER_DEFAULT_FIELD
         return self.order_by(f"{order}{field_name}", "{}{}".format(order, "pk"))
-
-    def with_month_year(self):
-        return self.annotate(
-            month=Func(F("created_on"), function="month", output_field=IntegerField())
-        ).annotate(
-            year=Func(F("created_on"), function="year", output_field=IntegerField())
-        )
 
     def with_advice_status(self):
         return self.annotate(advice_count=Count("advice")).annotate(
@@ -440,18 +417,6 @@ class Case(models.Model):
             )
         return f'<span class="{status_icon}"></span>'
 
-    def render_project_badge(self):
-        if self.has_project:
-            title = _("Reply to client to remove badge")
-            name = _("Project")
-            return f"""
-                <span class="badge text-bg-success" title="{title}">
-                <i class="fas fa-pencil"></i> {name}
-                </span>
-            """
-        else:
-            return ""
-
     def render_handled(self):
         if not self.handled:
             return '<span class="fas fa-check"></span>'
@@ -536,19 +501,6 @@ class Case(models.Model):
             # Global permission
             ("can_select_client", _("Can select client")),
         )
-
-    def update_handled(self):
-        from poradnia.letters.models import Letter
-
-        try:
-            obj = Letter.objects.case(self).filter(status="done").last()
-            if obj.created_by.is_staff:
-                self.handled = True
-            else:
-                self.handled = False
-        except IndexError:
-            self.handled = False
-        self.save()
 
     def update_counters(self, save=True):
         from poradnia.letters.models import Letter

@@ -11,8 +11,6 @@ from django.db.models import (
     Case,
     Count,
     Exists,
-    F,
-    Func,
     IntegerField,
     OuterRef,
     Q,
@@ -165,13 +163,6 @@ class UserQuerySet(QuerySet):
     def registered(self):
         user = get_anonymous_user()
         return self.exclude(pk=user.pk)
-
-    def with_month_year(self):
-        return self.annotate(
-            month=Func(F("created_on"), function="month", output_field=IntegerField())
-        ).annotate(
-            year=Func(F("created_on"), function="year", output_field=IntegerField())
-        )
 
     def active(self):
         start = timezone.now().replace(day=1)

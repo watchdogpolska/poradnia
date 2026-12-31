@@ -359,10 +359,6 @@ ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 # End URL Configuration
 
-# SLUGLIFIER
-AUTOSLUG_SLUGIFY_FUNCTION = "poradnia.utils.utils.slugify_unicode"
-# END SLUGLIFIER
-
 # LOGGING CONFIGURATION
 # See: https://docs.djangoproject.com/en/dev/ref/settings/#logging
 # A sample logging configuration. The only tangible logging
@@ -419,10 +415,6 @@ LOGGING = {
             "level": "INFO",
             "propagate": True,
         },
-        "feder.letters.models": {
-            "handlers": ["console"] if "test" not in environ.sys.argv else [],
-            "level": "INFO",
-        },
     },
     "formatters": {
         "app": {
@@ -471,10 +463,8 @@ PORADNIA_EMAIL_OUTPUT = f"sprawa-%(id)s@{PORADNIA_EMAIL_DOMAIN}"
 PORADNIA_EMAIL_INPUT = rf"sprawa-(?P<pk>\d+)@{re.escape(PORADNIA_EMAIL_DOMAIN)}"
 
 FEEDBACK_FILTER = "poradnia.feedback_custom.filters.AtomFeedbackFilter"
-FEEDBACK_FORM_SUBMIT = "poradnia.feedback_custom.forms.FeedbackForm"
+FEEDBACK_FORM_SUBMIT = "poradnia.tasty_feedback.forms.FeedbackForm"
 FEEDBACK_GITHUB_REPO = "https://github.com/watchdogpolska/poradnia"
-
-DJANGO_MAILBOX_STORE_ORIGINAL_MESSAGE = True
 
 TEST_RUNNER = "poradnia.utils.tests.runner.TestRunner"
 
@@ -510,7 +500,6 @@ TEMPLATES = [
         },
     }
 ]
-FILTERS_HELP_TEXT_FILTER = False
 
 FILE_UPLOAD_PERMISSIONS = 0o644
 
