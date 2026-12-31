@@ -21,6 +21,7 @@ const {
 } = require("../testing/forms");
 const Case = require("../testing/case");
 const Letter = require("../testing/letter");
+const { expectTableRequest } = require("../testing/datatables");
 const User = require("../testing/user");
 const Advice = require("../testing/advice");
 const AdministrativeDivisionUnit = require("../testing/administrative-division-unit");
@@ -228,16 +229,17 @@ describe("advices", () => {
     cy.intercept({ pathname: "/porady/advice_table_ajax_data/" }).as("dtAjax");
     cy.visit("/porady/table/");
 
-    // Initial DataTables load.
+    // On page arrival the table asks for its columns first, then for the rows.
     cy.wait("@dtAjax");
+    expectTableRequest(cy)({ helped_yes: "1", helped_no: "1" });
 
     // Each filter change must fire the DataTables ajax endpoint via the
-    // new native `change` listener on `.filters`.
+    // native `change` listener on `.filters`, with the new values.
     cy.get('input[name="check_helped_yes"]').uncheck();
-    cy.wait("@dtAjax");
+    expectTableRequest(cy)({ helped_yes: "0", helped_no: "1" });
 
     cy.get('input[name="check_helped_yes"]').check();
-    cy.wait("@dtAjax");
+    expectTableRequest(cy)({ helped_yes: "1", helped_no: "1" });
   });
 
   it("advice form limits issues to the scope and clears them on scope change", () => {
