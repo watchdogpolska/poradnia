@@ -311,48 +311,28 @@ if (document.readyState === "loading") {
 }
 document.addEventListener("htmx:afterSettle", patchScrollableTables);
 
-// DataTables v3's own sort-header div (.dt-column-order) sets role="button"
-// + tabindex="0" together with aria-label when a column's header first
-// builds (confirmed by reading its source: node_modules/datatables.net/js/
-// dataTables.js, the orderSpan.attr('role','button').attr('aria-label', ...)
-// chain). But a completely idle page (no user interaction, scrollX:true)
-// keeps re-triggering this build internally on its own - confirmed live via
-// a throwaway MutationObserver that counted 7 aria-label/role mutations on
-// .dt-column-order in 4 passive seconds - and each rebuild re-sets
-// aria-label but drops role/tabindex, the other two calls in that same
-// chain, for a brief window every time. This patch closes that window
-// every time it reopens, confirmed live immediately after each rebuild,
-// but can't close it *instantly*: axe_run.js still occasionally samples
-// mid-rebuild and reports role missing, since both its DOM read and this
-// patch's own MutationObserver callback are reacting to the same
-// mutation. Root cause (why scrollX keeps rebuilding an idle table at all)
-// lives entirely inside DataTables' own vendored internals, not this app's
-// or the fork's code, and isn't chased further here - this patch is a
-// mitigation, not a full close of the race.
-function patchColumnOrderRoles(el) {
-  if (!el.hasAttribute("role")) {
-    el.setAttribute("role", "button");
-  }
-  if (!el.hasAttribute("tabindex")) {
-    el.setAttribute("tabindex", "0");
-  }
+// Two libraries label a plain div, which screen readers may ignore.
+// - With scrollX, DataTables keeps an invisible copy of the table header in
+//   the table body to set the column widths, and makes it again on every draw.
+//   Its sort controls keep the label but not the role. The visible header has
+//   the real controls, so the copy needs no label.
+// - The resize handle of TinyMCE takes focus and arrow keys, but has no role.
+function patchLabelsWithoutRole() {
+  document
+    .querySelectorAll(".dt-scroll-sizing .dt-column-order[aria-label]")
+    .forEach(function (el) {
+      el.removeAttribute("aria-label");
+    });
+  document
+    .querySelectorAll(".tox-statusbar__resize-handle:not([role])")
+    .forEach(function (el) {
+      el.setAttribute("role", "button");
+    });
 }
-document
-  .querySelectorAll(".dt-column-order[aria-label]")
-  .forEach(patchColumnOrderRoles);
-new MutationObserver(function (mutations) {
-  mutations.forEach(function (mutation) {
-    var target = mutation.target;
-    if (
-      target.classList &&
-      target.classList.contains("dt-column-order") &&
-      target.hasAttribute("aria-label")
-    ) {
-      patchColumnOrderRoles(target);
-    }
-  });
-}).observe(document.body, {
+patchLabelsWithoutRole();
+new MutationObserver(patchLabelsWithoutRole).observe(document.body, {
   attributes: true,
   attributeFilter: ["aria-label"],
+  childList: true,
   subtree: true,
 });

@@ -7,7 +7,7 @@ from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.sites.shortcuts import get_current_site
 from django.db import close_old_connections, models, transaction
-from django.db.models import Count, F, Func, IntegerField
+from django.db.models import Count
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils.html import format_html, mark_safe
@@ -64,13 +64,6 @@ class LetterQuerySet(
             .order_by()
             .values_list("case")
             .annotate(Count("pk"))
-        )
-
-    def with_month_year(self):
-        return self.annotate(
-            month=Func(F("created_on"), function="month", output_field=IntegerField())
-        ).annotate(
-            year=Func(F("created_on"), function="year", output_field=IntegerField())
         )
 
 
@@ -197,11 +190,6 @@ class Letter(AbstractRecord):
     def get_send_url(self):
         return reverse("letters:send", kwargs={"pk": self.pk})
 
-    def set_new_case(self):
-        self.case = Case.objects.create(
-            subject=self.name, created_by=self.created_by, client=self.client
-        )
-
     def send_notification(self, *args, **kwargs):
         senders = get_users_with_perm(self.case, "can_send_to_client")
         management = User.objects.filter(notify_unassigned_letter=True).all()
@@ -218,7 +206,7 @@ class Letter(AbstractRecord):
 
         return super().send_notification(*args, **kwargs)
 
-    def save_attachments(self, files=[]):
+    def save_attachments(self, files=()):
         content_type = ContentType.objects.get_for_model(Attachment)
         for file in files:
             obj = Attachment.objects.create(attachment=file, letter=self)
