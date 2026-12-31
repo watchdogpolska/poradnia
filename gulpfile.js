@@ -58,7 +58,7 @@ const config = {
     watch: [path.assets + "/scss/wcag.scss"],
   },
   icons: {
-    input: [path.npm + "/@fortawesome/fontawesome-free/webfonts/**/*.*"],
+    input: [path.npm + "/@fortawesome/fontawesome-free/webfonts/**/*.woff2"],
     output: path.static + "/webfonts",
   },
   script: {

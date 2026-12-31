@@ -2,4 +2,3 @@
 #	production that isn't in development.
 -r base.txt
 gunicorn==27.0.1
-gevent==26.9.0
