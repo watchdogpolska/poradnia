@@ -919,6 +919,7 @@ class ProtectedMediaViewTestCase(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("attachment;", resp["Content-Disposition"])
         self.assertNotIn("Cache-Control", resp)
+        self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
         self.attachment.attachment.open("rb")
         try:
             self.assertEqual(self._content(resp), self.attachment.attachment.read())
@@ -965,6 +966,7 @@ class ProtectedMediaViewTestCase(TestCase):
         self.assertEqual(resp["Content-Type"], "image/jpeg")
         self.assertEqual(resp["Cache-Control"], "private, max-age=86400")
         self.assertIn("inline;", resp["Content-Disposition"])
+        self.assertEqual(resp["X-Content-Type-Options"], "nosniff")
         self._content(resp)
 
     def test_original_profile_picture_is_for_its_owner_and_staff(self) -> None:
