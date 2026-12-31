@@ -29,7 +29,7 @@ from poradnia.cases.factories import (
     CaseUserObjectPermissionFactory,
     PermissionGroupFactory,
 )
-from poradnia.cases.filters import StaffCaseFilter
+from poradnia.cases.filters import StaffCaseFilter, UserCaseFilter
 from poradnia.cases.forms import CaseCloseForm
 from poradnia.cases.models import (
     Case,
@@ -843,6 +843,14 @@ class StaffCaseFilterTestCase(TestCase):
                 "o",
             ],
         )
+
+
+class UserCaseFilterTestCase(TestCase):
+    def test_cases_with_the_same_date_have_a_fixed_order(self) -> None:
+        cases = [CaseFactory() for _ in range(3)]
+        Case.objects.update(last_send=timezone.now())
+        result = UserCaseFilter(queryset=Case.objects.all()).qs
+        self.assertEqual(list(result), cases[::-1])
 
 
 class CaseListViewTestCase(TestCase):

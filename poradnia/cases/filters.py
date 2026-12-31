@@ -79,7 +79,7 @@ class StaffCaseFilter(
 class UserCaseFilter(CrispyApplyFilterMixin, CaseFilterMixin, django_filters.FilterSet):
     def __init__(self, *args, **kwargs):
         kwargs["queryset"] = kwargs.pop("queryset").order_by(
-            "-%s" % (Case.USER_ORDER_DEFAULT_FIELD)
+            "-%s" % (Case.USER_ORDER_DEFAULT_FIELD), "-pk"
         )
         super().__init__(*args, **kwargs)
 
