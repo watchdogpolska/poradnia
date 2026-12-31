@@ -3,6 +3,9 @@
 # without knowing about the container's /code mount.
 relative_files = True
 source = poradnia
+# The default on Python 3.14 (sysmon) does not support plugins, so templates
+# would not be measured.
+core = ctrace
 omit =
     */migrations/*
     */tests/*

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import contextvars
 
 UI_MODE_COOKIE_NAME = "ui_mode"

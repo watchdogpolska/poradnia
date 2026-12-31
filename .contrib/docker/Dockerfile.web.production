@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # This is Dockerfile for production
-ARG PYTHON_VERSION='3.13'
+ARG PYTHON_VERSION='3.14'
 
 # Build stage: compilers, headers and git (for git+https requirements) stay
 # here; only the installed packages are copied into the final image.

@@ -11,6 +11,6 @@ def get_numeric_param(request, key):
     value = None
     try:
         value = int(request.POST.get(key))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         pass
     return value

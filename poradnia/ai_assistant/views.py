@@ -69,7 +69,7 @@ def _check_token(request):
 def _parse_payload(request, log_label="Articles search callback"):
     try:
         data = json.loads(request.body.decode("utf-8") or "{}")
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except UnicodeDecodeError, json.JSONDecodeError:
         logger.warning("%s: invalid JSON body", log_label)
         return None, _json_error("invalid_json", "Invalid JSON.", 400)
 
