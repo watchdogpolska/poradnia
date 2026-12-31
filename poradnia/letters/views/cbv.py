@@ -730,9 +730,13 @@ class ProtectedMediaView(LoginRequiredMixin, View):
             as_attachment=not (is_picture and content_type in self.INLINE_TYPES),
             filename=os.path.basename(name),
         )
+        # The type comes from the file extension. The browser must not guess
+        # another one from the content, e.g. HTML in a file named .png.
+        response["X-Content-Type-Options"] = "nosniff"
         if name.startswith("cache/"):
-            # A page of a case shows many thumbnails. A replaced picture gets
-            # a new name, so the old one can stay in the browser.
+            # A page of a case shows many thumbnails. A replaced picture usually
+            # gets a new name. Uploading the same file name again can bring back
+            # an old name, and then the old picture may show for up to a day.
             response["Cache-Control"] = "private, max-age=86400"
         return response
 
