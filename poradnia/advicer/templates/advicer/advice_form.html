@@ -14,7 +14,7 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-lg-12 col-md-12 col-sm-12">
-            {% if object %}<h1>{{ object }}</h1>{% endif %}
+            {% if object %}<h1>{{ object }}</h1>{% else %}<h1 class="visually-hidden">{% trans 'Create new advice tags' %}</h1>{% endif %}
             {% block form %}
                 <form class="{{ form.helper.form_class }}" method="POST">
                     {% form_error_summary form %}

@@ -82,7 +82,7 @@
                  CSS (.collapse:not(.show) { display: none; }) then hid
                  the entire page until reload. -->
             <button aria-expanded="false" class="navbar-toggler collapsed" data-bs-target="body" type="button">
-                <span class="visually-hidden">Toggle navigation</span>
+                <span class="visually-hidden">Przełącz nawigację</span>
                 <i class="navbar-burger"></i>
             </button>
             <a class="navbar-brand" href="#">Poradnia</a>
@@ -268,7 +268,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pierwszego pisma w tej sprawie.</p></p>
                     
@@ -318,7 +318,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pierwszego pisma w tej sprawie.</p></p>
                     
@@ -368,7 +368,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pierwszego pisma w tej sprawie.</p></p>
                     
@@ -418,7 +418,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Sprawa została wyjaśniona i zamykamy wątek.</p></p>
                     
@@ -468,7 +468,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Proszę o wyjaśnienie decyzji z zeszłego miesiąca.</p></p>
                     
@@ -518,7 +518,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pisma numer 5 (genre=ai_message, status=done).</p></p>
                     
@@ -570,7 +570,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pisma numer 4 (genre=ai_message_staff, status=staff).</p></p>
                     
@@ -622,7 +622,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pisma numer 3 (genre=app_message, status=done).</p></p>
                     
@@ -672,7 +672,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pisma numer 2 (genre=comment, status=staff).</p></p>
                     
@@ -722,7 +722,7 @@
                 
             </div>
             
-            <div style="max-height: 500px; overflow-y: auto;">
+            <div aria-label="Treść listu" role="group" style="max-height: 500px; overflow-y: auto;">
                 
                     <p><p>Treść pisma numer 1 (genre=mail, status=done).</p></p>
                     
@@ -763,7 +763,7 @@
             
             
              &bull;
-            <a aria-label="Download attachments as ZIP" href="/listy/sprawa-2/list-2/zalaczniki"><i class="far fa-file-zipper"></i></a>
+            <a aria-label="Pobierz załączniki jako ZIP" href="/listy/sprawa-2/list-2/zalaczniki"><i class="far fa-file-zipper"></i></a>
             
         </div>
     </div>
@@ -837,7 +837,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="navsearch_modal_label">Wyszukaj</h2>
-                <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
                 
@@ -848,6 +848,7 @@
 			<input class="form-control navsearch__input" hx-get="/navsearch/" hx-swap="innerHTML" hx-target=".navsearch__results" hx-trigger="input changed delay:300ms" id="search" name="q" type="search">
 		</div>
 	</form>
+	<div class="visually-hidden" role="status"></div>
 	<div class="navsearch__results"></div>
 </div>
 

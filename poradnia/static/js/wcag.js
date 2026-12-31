@@ -298,9 +298,14 @@ function patchScrollableTables() {
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "region");
     var wrapper = el.closest(".dashboard-table-wrapper");
-    var heading = wrapper && wrapper.querySelector(".dashboard-table-title");
+    var heading = wrapper
+      ? wrapper.querySelector(".dashboard-table-title")
+      : document.querySelector("main :is(h1, h2, h3)");
     if (heading) {
-      el.setAttribute("aria-label", heading.textContent.trim());
+      el.setAttribute(
+        "aria-label",
+        heading.textContent.trim().replace(/:$/, ""),
+      );
     }
   });
 }
@@ -335,4 +340,102 @@ new MutationObserver(patchLabelsWithoutRole).observe(document.body, {
   attributeFilter: ["aria-label"],
   childList: true,
   subtree: true,
+});
+
+// Messages for screen readers. A text that is set while the page is still being
+// changed is often not read, so it is set a moment later.
+const ANNOUNCEMENT_DELAY = 300;
+const ANNOUNCEMENT_LIFETIME = 10000;
+
+function createAnnouncer(getRegion) {
+  let timer;
+  return (text) => {
+    const region = getRegion();
+    clearTimeout(timer);
+    region.textContent = "";
+    timer = setTimeout(() => {
+      region.textContent = text;
+      // Do not leave it for someone who reads the page line by line.
+      timer = setTimeout(
+        () => (region.textContent = ""),
+        ANNOUNCEMENT_LIFETIME,
+      );
+    }, ANNOUNCEMENT_DELAY);
+  };
+}
+
+let pageRegion;
+const announce = createAnnouncer(() => {
+  if (!pageRegion) {
+    pageRegion = document.createElement("div");
+    pageRegion.className = "visually-hidden";
+    pageRegion.setAttribute("role", "status");
+    document.body.append(pageRegion);
+  }
+  return pageRegion;
+});
+
+// After a form is sent the page loads again from the top. Nothing says that there
+// are errors, or that the data was saved.
+function announceResultOfForm() {
+  const errors = document.querySelector("main .alert-danger[tabindex='-1']");
+  if (errors) {
+    errors.focus();
+    return;
+  }
+  const messages = document.querySelectorAll(
+    ".content > [role='status'] .alert",
+  );
+  if (messages.length) {
+    announce([...messages].map((el) => el.textContent.trim()).join(" "));
+  }
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", announceResultOfForm);
+} else {
+  announceResultOfForm();
+}
+
+// The number of results in the search window. The window is modal, so the
+// message has to be inside it.
+const announceSearch = createAnnouncer(() =>
+  document.querySelector(".navsearch [role='status']"),
+);
+document.addEventListener("htmx:afterSwap", (event) => {
+  const results = event.target;
+  if (!results.matches(".navsearch__results")) return;
+  const count = results.querySelectorAll("a").length;
+  if (document.getElementById("search").value) {
+    announceSearch(count ? `Liczba wyników: ${count}` : "Brak wyników");
+  }
+});
+
+// Sorting, filtering and changing the page of a table. The first draw is a part
+// of loading the page.
+const tableSorting = new WeakMap();
+
+function getSorting(container) {
+  const header = container.querySelector(
+    ".dt-scroll-head th:is([aria-sort='ascending'], [aria-sort='descending'])",
+  );
+  if (!header) return "brak";
+  const title = header.querySelector(".dt-column-title") ?? header;
+  const isAscending = header.getAttribute("aria-sort") === "ascending";
+  return `${title.textContent.trim()}, ${isAscending ? "rosnąco" : "malejąco"}`;
+}
+
+document.addEventListener("draw", (event) => {
+  const container = event.target.closest(".dt-container");
+  const info = container?.querySelector(".dt-info");
+  if (!info) return;
+  // The library makes this text a live region, but it is often not read.
+  info.removeAttribute("aria-live");
+  info.removeAttribute("role");
+
+  const sorting = getSorting(container);
+  const previous = tableSorting.get(container);
+  tableSorting.set(container, sorting);
+  if (previous === undefined) return;
+  const change = sorting === previous ? "" : `Sortowanie: ${sorting}. `;
+  announce(change + info.textContent);
 });

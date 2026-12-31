@@ -96,7 +96,7 @@ const submitCourtCaseForm =
       cy.get("select").select(court);
     });
 
-    cy.contains("div", "Signature").within(($div) => {
+    cy.contains("div", "Sygnatura sądowa").within(($div) => {
       cy.get('input[type="text"]').clear().type(signature);
     });
 

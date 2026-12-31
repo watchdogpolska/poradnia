@@ -432,6 +432,21 @@ class TranslatedManageObjectPermissionFormTestCase(TestCase):
         self.assertFalse(form.is_valid())
 
 
+class UserUpdateViewTestCase(TestCase):
+    def test_says_that_data_was_saved(self):
+        user = UserFactory()
+        self.client.login(username=user.username, password="pass")
+        response = self.client.post(
+            reverse("users:update"),
+            {"first_name": "Ewa", "last_name": "Nowa"},
+            follow=True,
+        )
+        self.assertRedirects(response, user.get_absolute_url())
+        self.assertContains(response, "Zapisano dane.")
+        user.refresh_from_db()
+        self.assertEqual(user.first_name, "Ewa")
+
+
 class UserProfileViewTestCase(TestCase):
     url = reverse("users:profile")
     login_page = reverse("account_login")
@@ -466,12 +481,15 @@ class UserProfileViewTestCase(TestCase):
         www = "http://example.com"
         description = "asd"
 
-        response = self.client.post(self.url, {"www": www, "description": description})
+        response = self.client.post(
+            self.url, {"www": www, "description": description}, follow=True
+        )
 
         expected_redirect = reverse(
             "users:detail", kwargs={"username": self.regular_user.username}
         )
         self.assertRedirects(response, expected_redirect)
+        self.assertContains(response, "Zapisano dane.")
 
         self.assertEqual(self.regular_user.profile.www, www)
         self.assertEqual(self.regular_user.profile.description, description)

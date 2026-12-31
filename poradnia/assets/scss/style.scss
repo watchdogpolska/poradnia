@@ -24,6 +24,14 @@
 // real rule was never scoped to begin with. Replaced with this bare
 // selector, matching BS3's actual universal scope and covering both
 // cases (and any other hand-written form in the app) with one rule.
+// An icon with a tooltip that can also be opened with the keyboard.
+.btn-tooltip {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+}
+
 label {
 	font-weight: bold;
 }

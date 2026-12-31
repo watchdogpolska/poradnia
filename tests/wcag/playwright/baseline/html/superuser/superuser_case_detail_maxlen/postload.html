@@ -94,7 +94,7 @@
                  CSS (.collapse:not(.show) { display: none; }) then hid
                  the entire page until reload. -->
             <button aria-expanded="false" class="navbar-toggler collapsed" data-bs-target="body" type="button">
-                <span class="visually-hidden">Toggle navigation</span>
+                <span class="visually-hidden">Przełącz nawigację</span>
                 <i class="navbar-burger"></i>
             </button>
             <a class="navbar-brand" href="#">Poradnia</a>
@@ -363,7 +363,7 @@
     </div>
 
     <div class="row">
-        <div class="col-lg-6" style="height: 1000px; overflow-y: auto;">
+        <div aria-label="Informacje o sprawie" class="col-lg-6" role="region" style="height: 1000px; overflow-y: auto;">
             <div class="row">
                 <div class="col-md-6">
                     <div class="card">
@@ -373,14 +373,15 @@
                                 <td><i class="fas fa-user"></i> Zaangażowani</td>
                                 <td>
 
-    <i aria-label="Może dodawać wpisy, Może widzieć sprawę" class="fas fa-shield-halved" data-bs-original-title="Może dodawać wpisy, Może widzieć sprawę" data-bs-toggle="tooltip" data-placement="bottom">
-    </i>
+    <button aria-label="Uprawnienia: Ewa Klientka: Może dodawać wpisy, Może widzieć sprawę" class="btn-tooltip" data-bs-original-title="Może dodawać wpisy, Może widzieć sprawę" data-bs-toggle="tooltip" data-placement="bottom" type="button">
+        <i aria-hidden="true" class="fas fa-shield-halved"></i>
+    </button>
     <a class="involved-link" href="/uzytkownik/a11y_client_active/">Ewa Klientka</a>
     
         <a aria-label="Aktualizacja uprawnień użytkownika Ewa Klientka" class="involved-link" href="/sprawy/sprawa-6/uprawnienia-a11y_client_active/">
             <i class="fas fa-pencil fa-border"></i>
         </a>
-        
+    
     
 
 </td>
@@ -412,7 +413,7 @@
                             <div class="card">
                                 <div class="card-header">
                                     <i class="fas fa-users"></i> Przyznaj uprawnienia
-                                    <a class="btn btn-default btn-sm float-end" href="/sprawy/sprawa-6/uprawnienia/">...</a>
+                                    <a aria-label="Przyznaj uprawnienia wielu osobom" class="btn btn-default btn-sm float-end" href="/sprawy/sprawa-6/uprawnienia/">...</a>
                                 </div>
                                 <div class="card-body">
                                     
@@ -629,7 +630,7 @@ Wybierz ją, jeśli chcesz coś ustalić, skonsultować w ramach zespołu." type
             </label> <select class="select form-select" id="id_court" name="court"> <option selected="" value="">---------</option> <option value="1">Wojewódzki Sąd Administracyjny w Warszawie</option>
 
 </select> </div> <div class="mb-3" id="div_id_signature"> <label class="form-label requiredField" for="id_signature">
-                Signature<span class="asteriskField">*</span> </label> <input aria-describedby="id_signature_helptext" class="textinput form-control" id="id_signature" maxlength="50" name="signature" required="" type="text"> <div class="form-text" id="id_signature_helptext">Sygnatura sądowa</div> </div> <div class="mb-3"> <div class=""> <input class="btn btn-primary btn-primary" id="submit-id-action-courtcaseform" name="action" type="submit" value="Zapisz"> </div> </div> </form>
+                Sygnatura sądowa<span class="asteriskField">*</span> </label> <input class="textinput form-control" id="id_signature" maxlength="50" name="signature" required="" type="text"> </div> <div class="mb-3"> <div class=""> <input class="btn btn-primary btn-primary" id="submit-id-action-courtcaseform" name="action" type="submit" value="Zapisz"> </div> </div> </form>
 
                                     
                                     
@@ -715,7 +716,7 @@ Wybierz ją, jeśli chcesz coś ustalić, skonsultować w ramach zespołu." type
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="modal-title" id="navsearch_modal_label">Wyszukaj</h2>
-                <button aria-label="Close" class="btn-close" data-bs-dismiss="modal" type="button"></button>
+                <button aria-label="Zamknij" class="btn-close" data-bs-dismiss="modal" type="button"></button>
             </div>
             <div class="modal-body">
                 
@@ -726,6 +727,7 @@ Wybierz ją, jeśli chcesz coś ustalić, skonsultować w ramach zespołu." type
 			<input class="form-control navsearch__input" hx-get="/navsearch/" hx-swap="innerHTML" hx-target=".navsearch__results" hx-trigger="input changed delay:300ms" id="search" name="q" type="search">
 		</div>
 	</form>
+	<div class="visually-hidden" role="status"></div>
 	<div class="navsearch__results"></div>
 </div>
 

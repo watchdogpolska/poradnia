@@ -24378,6 +24378,13 @@ table.month li.deadline {
   }
 }
 
+.btn-tooltip {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
 label {
   font-weight: bold;
 }

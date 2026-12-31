@@ -38,8 +38,8 @@
     <div class="col-sm-1 filters">
         <br><br><br><br>
         <h4>{% trans 'Filters' %}:</h4><br>
-        <div>
-            <label>{% trans 'Helped? (col. H?)' %}:</label><br>
+        <div role="group" aria-labelledby="helped_label">
+            <label id="helped_label">{% trans 'Helped? (col. H?)' %}:</label><br>
             <input type="checkbox" id="helped_yes" name="check_helped_yes" checked>
             <label for="helped_yes" class="small">{% trans 'Yes' %} &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -54,8 +54,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>{% trans 'Visible (col. V.)' %}:</label><br>
+        <div role="group" aria-labelledby="visible_label">
+            <label id="visible_label">{% trans 'Visible (col. V.)' %}:</label><br>
             <input type="checkbox" id="visible_yes" name="check_visible_yes" checked>
             <label for="visible_yes" class="small">{% trans 'Yes' %}  &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -66,8 +66,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>{% trans 'Interesting case' %}:</label><br>
+        <div role="group" aria-labelledby="interesting_case_label">
+            <label id="interesting_case_label">{% trans 'Interesting case' %}:</label><br>
             <input type="checkbox" id="interesting_case_yes" name="check_interesting_case_yes" checked>
             <label for="interesting_case_yes" class="small">{% trans 'Yes' %} &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -78,8 +78,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>{% trans 'For knowledge base' %}:</label><br>
+        <div role="group" aria-labelledby="for_knowledge_base_label">
+            <label id="for_knowledge_base_label">{% trans 'For knowledge base' %}:</label><br>
             <input type="checkbox" id="for_knowledge_base_yes" name="check_for_knowledge_base_yes" checked>
             <label for="for_knowledge_base_yes" class="small">{% trans 'Yes' %} &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -90,8 +90,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>{% trans 'Has AI tag suggestion' %}:</label><br>
+        <div role="group" aria-labelledby="has_ai_tag_suggestion_label">
+            <label id="has_ai_tag_suggestion_label">{% trans 'Has AI tag suggestion' %}:</label><br>
             <input type="checkbox" id="has_ai_tag_suggestion_yes" name="check_has_ai_tag_suggestion_yes" checked>
             <label for="has_ai_tag_suggestion_yes" class="small">{% trans 'Yes' %} &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>
@@ -102,8 +102,8 @@
             </label><br>
             <br><br>
         </div>
-        <div>
-            <label>{% trans 'AI tag suggestions to review' %}:</label><br>
+        <div role="group" aria-labelledby="has_ai_tag_suggestion_to_review_label">
+            <label id="has_ai_tag_suggestion_to_review_label">{% trans 'AI tag suggestions to review' %}:</label><br>
             <input type="checkbox" id="has_ai_tag_suggestion_to_review_yes" name="check_has_ai_tag_suggestion_to_review_yes" checked>
             <label for="has_ai_tag_suggestion_to_review_yes" class="small">{% trans 'Yes' %} &nbsp;
                 <span class="fas fa-check" style="color: green;"></span>

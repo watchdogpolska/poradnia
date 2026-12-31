@@ -399,6 +399,14 @@ CATALOG = [
             "wysyłany jest tekst pokazany w podglądzie."
         ),
     ),
+    MessageCatalogEntry(
+        group="Użytkownicy",
+        key="user_data_saved",
+        title="Zapisano dane konta albo profil",
+        trigger="UserUpdateView i ProfileUpdateView (users/views.py).",
+        level="success",
+        msgid="Your data has been saved.",
+    ),
     # -- Klucze (keys) -------------------------------------------------------
     MessageCatalogEntry(
         group="Klucze",

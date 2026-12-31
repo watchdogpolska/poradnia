@@ -23,6 +23,7 @@
 {% block title %}{{ month|date:"F Y" }} - {{ block.super }}{% endblock %}
 
 {% block content %}
+<h1 class="visually-hidden">{{ month|date:"F Y" }}</h1>
 
     {{ calendar }}
 

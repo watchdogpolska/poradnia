@@ -438,6 +438,15 @@ msgstr "List %(object)s wysłany!"
 msgid "Send to client"
 msgstr "Wyślij do klienta"
 
+msgid "Download attachments as ZIP"
+msgstr "Pobierz załączniki jako ZIP"
+
+msgid "Download .eml file"
+msgstr "Pobierz plik .eml"
+
+msgid "Letter content"
+msgstr "Treść listu"
+
 #, python-format
 #~ msgid "E-mail %(email)s are already used. Please log in."
 #~ msgstr ""

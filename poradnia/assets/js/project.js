@@ -21,6 +21,16 @@ function initTooltips() {
     });
 }
 
+// Closes a tooltip without moving the mouse or the focus (WCAG 1.4.13).
+document.addEventListener("keydown", function (event) {
+  if (event.key !== "Escape") return;
+  document
+    .querySelectorAll('[data-bs-toggle="tooltip"][aria-describedby]')
+    .forEach(function (el) {
+      bootstrap.Tooltip.getInstance(el)?.hide();
+    });
+});
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initTooltips);
 } else {

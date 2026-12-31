@@ -470,6 +470,9 @@ msgstr ""
 "Zanim włączysz logowanie dwuetapowe, potwierdź albo usuń wszystkie "
 "niepotwierdzone adresy e-mail na swoim koncie."
 
+msgid "Your data has been saved."
+msgstr "Zapisano dane."
+
 #~ msgid "Users with verified email can be deleted with user form only: "
 #~ msgstr ""
 #~ "Użytkowników ze zweryfikowanym adresem e-mail można usunąć tylko za "
