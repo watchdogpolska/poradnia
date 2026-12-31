@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 RUN find /install -type d -path '*/locale/*/LC_MESSAGES' \
     ! -path '*/locale/pl/*' ! -path '*/locale/en/*' -prune -exec rm -r {} + \
  && find /install -name '*.po' -delete \
- && rm -r /install/lib/python*/site-packages/icalendar/tests \
+ && rm -rf /install/lib/python*/site-packages/icalendar/tests \
     /install/lib/python*/site-packages/tornado/test
 
 FROM python:${PYTHON_VERSION}-slim
