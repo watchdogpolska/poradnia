@@ -1,5 +1,6 @@
 const { register } = require("../testing/auth");
 const { addSuperUserPrivileges } = require("../testing/management");
+const { expectTableRequest } = require("../testing/datatables");
 const User = require("../testing/user");
 
 describe("events", () => {
@@ -19,15 +20,16 @@ describe("events", () => {
     );
     cy.visit("/wydarzenia/table/");
 
-    // Initial DataTables load.
+    // On page arrival the table asks for its columns first, then for the rows.
     cy.wait("@dtAjax");
+    expectTableRequest(cy)({ deadline_yes: "1", deadline_no: "1" });
 
     // Sidebar checkbox — native `change` listener on .filters.
     cy.get('input[name="check_deadline_yes"]').uncheck();
-    cy.wait("@dtAjax");
+    expectTableRequest(cy)({ deadline_yes: "0", deadline_no: "1" });
 
     cy.get('input[name="check_deadline_yes"]').check();
-    cy.wait("@dtAjax");
+    expectTableRequest(cy)({ deadline_yes: "1", deadline_no: "1" });
 
     // Datepicker — fn_daterange_widget_initialize injects
     // <input class="date_from"> / <input class="date_to"> into the

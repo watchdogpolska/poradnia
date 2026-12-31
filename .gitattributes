@@ -1,3 +1,10 @@
+# LF in every checkout, also on Windows. Gulp copies line endings from the
+# sources to the built files, so CRLF makes them differ from the ones in CI.
+* text=auto eol=lf
+*.bat text eol=crlf
+# Test messages are kept byte for byte.
+*.eml -text
+
 poradnia/assets/js/jquery.formset.js linguist-vendored
 poradnia/cases/static/cases/lou-multiselect/* linguist-vendored
 poradnia/assets/js/jquery.formset.js linguist-vendored

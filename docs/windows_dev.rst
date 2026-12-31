@@ -13,20 +13,15 @@ w głównym katalogu repozytorium i sprawdź, czy Docker działa. Znaczniki
 Końce linii
 -----------
 
-Sklonuj repozytorium z końcami linii LF:
+Plik ``.gitattributes`` ustala końce linii LF także w systemie Windows. W nowym
+klonie nie trzeba niczego ustawiać.
+
+Jeśli masz starszy klon, pliki na dysku mogą nadal mieć CRLF. Gulp przenosi je
+wtedy do zbudowanych plików w ``poradnia/static``, a Git pokazuje te pliki jako
+zmienione. Zatwierdź lub odłóż swoje zmiany i pobierz pliki ponownie:
 
 .. code-block:: powershell
 
-    git clone -c core.autocrlf=false https://github.com/watchdogpolska/poradnia.git
-
-Git for Windows domyślnie zamienia je na CRLF. Gulp przenosi wtedy CRLF ze
-źródeł do zbudowanych plików w ``poradnia/static``, a Git pokazuje je jako
-zmienione, choć różnią się tylko końcami linii. W istniejącym klonie zatwierdź
-lub odłóż swoje zmiany i pobierz pliki ponownie:
-
-.. code-block:: powershell
-
-    git config core.autocrlf false
     git rm -r --cached --quiet .
     git reset --hard
 

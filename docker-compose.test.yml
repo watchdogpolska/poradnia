@@ -43,6 +43,9 @@ services:
       # To bypass MFA in E2E tests, we use a custom header and secret.
       E2E_MFA_BYPASS_ENABLED: "1"
       E2E_MFA_BYPASS_SECRET: "supersecret-123"
+      # Passed on only when set, to run some of the specs.
+      CYPRESS_SPEC_PATTERN:
+      CYPRESS_EXCLUDE_SPEC_PATTERN:
     volumes:
       - ./tests:/e2e
       - /e2e/node_modules # un-shadow node_modules

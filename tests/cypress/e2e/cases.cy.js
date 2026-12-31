@@ -13,6 +13,7 @@ const {
   submitTinymceLetterForm,
   submitEventForm,
 } = require("../testing/forms");
+const { expectTableRequest } = require("../testing/datatables");
 const Case = require("../testing/case");
 const Letter = require("../testing/letter");
 const User = require("../testing/user");
@@ -259,24 +260,32 @@ describe("cases", () => {
     cy.intercept({ pathname: "/sprawy/case_table_ajax_data/" }).as("dtAjax");
     cy.visit("/sprawy/table/");
 
-    // Initial DataTables load on page arrival.
+    // On page arrival the table asks for its columns first, then for the rows.
+    // Closed cases are off by default.
     cy.wait("@dtAjax");
+    expectTableRequest(cy)({
+      status_free: "1",
+      status_assigned: "1",
+      status_closed: "0",
+      involved_staff_filter: "None",
+    });
 
     // Each filter change must fire the DataTables ajax endpoint via the
-    // new native `change` listener on `.filters`.
+    // native `change` listener on `.filters`, with the new values.
     cy.get('input[name="check_status_free"]').uncheck();
-    cy.wait("@dtAjax");
+    expectTableRequest(cy)({ status_free: "0", status_assigned: "1" });
 
     cy.get('input[name="check_status_free"]').check();
-    cy.wait("@dtAjax");
+    expectTableRequest(cy)({ status_free: "1", status_assigned: "1" });
 
-    // Cover the <select> path too, if options exist beyond the default.
-    cy.get('select[name="involved_staff_select"]').then(($sel) => {
-      const options = $sel.find("option");
-      if (options.length > 1) {
-        cy.wrap($sel).select(options[1].value);
-        cy.wait("@dtAjax");
-      }
-    });
+    // The author of the case is on the list, as they are staff now.
+    cy.get('select[name="involved_staff_select"] option')
+      .should("have.length", 2)
+      .last()
+      .invoke("val")
+      .then((userId) => {
+        cy.get('select[name="involved_staff_select"]').select(userId);
+        expectTableRequest(cy)({ involved_staff_filter: userId });
+      });
   });
 });

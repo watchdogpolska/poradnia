@@ -36,8 +36,6 @@ from .filters import AdviceFilter
 from .forms import AdviceForm
 from .models import Advice, Area, InstitutionKind, Issue, PersonKind, Scope
 
-ORDERING_TEXT = _("Ordering")
-
 
 class VisibleMixin:
     def get_queryset(self, *args, **kwargs):

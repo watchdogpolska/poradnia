@@ -707,6 +707,9 @@ class AttachmentTextContentModalView(PermissionMixin, View):
 
 
 class ProtectedMediaView(LoginRequiredMixin, View):
+    # Other types, e.g. SVG, could run scripts when opened on our domain.
+    INLINE_TYPES = {"image/gif", "image/jpeg", "image/png", "image/webp"}
+
     def get(self, request, path, *args, **kwargs):
         name = self._resolve_name(request.user, path)
 
@@ -720,12 +723,18 @@ class ProtectedMediaView(LoginRequiredMixin, View):
 
         content_type, _ = mimetypes.guess_type(full_path)
 
-        return FileResponse(
+        is_picture = name.startswith(("cache/", "avatars/"))
+        response = FileResponse(
             open(full_path, "rb"),
             content_type=content_type or "application/octet-stream",
-            as_attachment=True,
+            as_attachment=not (is_picture and content_type in self.INLINE_TYPES),
             filename=os.path.basename(name),
         )
+        if name.startswith("cache/"):
+            # A page of a case shows many thumbnails. A replaced picture gets
+            # a new name, so the old one can stay in the browser.
+            response["Cache-Control"] = "private, max-age=86400"
+        return response
 
     def _resolve_name(self, user, path):
         """
@@ -755,10 +764,15 @@ class ProtectedMediaView(LoginRequiredMixin, View):
 
         # --- PROFILE PICTURES ---
         # Thumbnails are made only from profile pictures, which every logged-in
-        # user sees next to letters. The originals are linked only in the admin.
+        # user sees next to letters. The originals are linked in the admin and in
+        # the form where users change their own picture.
         # "cache/../letters/..." would skip the checks above.
         if ".." not in path.split("/") and (
-            path.startswith("cache/") or (path.startswith("avatars/") and user.is_staff)
+            path.startswith("cache/")
+            or (
+                path.startswith("avatars/")
+                and (user.is_staff or path == user.picture.name)
+            )
         ):
             return path
 
