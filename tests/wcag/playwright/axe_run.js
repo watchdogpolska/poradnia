@@ -18,7 +18,12 @@ const path = require("path");
 const { chromium } = require("playwright");
 
 const { BASE_URL, loginStorageState } = require("./lib/auth");
-const { VIEWPORTS, waitStable, runInteraction } = require("./lib/capture_core");
+const {
+  VIEWPORTS,
+  waitStable,
+  interactionsFor,
+  runInteraction,
+} = require("./lib/capture_core");
 const { SAMPLE } = require("./sample");
 
 const MODE = (
@@ -98,7 +103,7 @@ async function runOnePass(
 
   const states = [
     { id: "postload" },
-    ...(entry.interactions || []).map((k) => ({ id: k })),
+    ...interactionsFor(entry, viewportName).map((k) => ({ id: k })),
   ];
   for (const state of states) {
     if (state.id !== "postload") {

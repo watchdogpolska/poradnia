@@ -175,12 +175,11 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Equivalence test (normal mode vs WCAG mode, no stored baseline needed)
-        working-directory: tests/wcag/playwright
-        run: node equivalence_test.js
-      - name: axe-core against WCAG mode
-        working-directory: tests/wcag/playwright
-        run: node axe_run.js --mode=wcag
+      # Three checks at the same time, see run_checks.sh:
+      # - equivalence_test.js: normal mode vs WCAG mode, no stored baseline needed,
+      # - axe_run.js: axe-core against WCAG mode,
+      # - baseline_diff.js: described below.
+      #
       # Normal-mode regression gate. Diffs against tests/wcag/playwright/baseline/
       # (HTML + compiled-asset hashes, COMMITTED to git - small, text,
       # reviewable diffs). Screenshots are gitignored/local-only by design
@@ -190,11 +189,11 @@ jobs:
       # HTML diff regardless, which is what actually blocks the merge; a
       # human reviews the committed HTML diff plus (by convention) a
       # screenshot attached to the PR description for the visual check.
-      - name: Normal-mode baseline diff
+      - name: Equivalence, axe and baseline checks
         working-directory: tests/wcag/playwright
         env:
           BASELINE_DIFF_KEEP: ../../../logs/wcag/baseline-recapture
-        run: node baseline_diff.js
+        run: bash run_checks.sh
       # Shows what changed, not just which files; the full re-capture is in
       # the wcag-mode-evidence artifact. Regenerate with `make wcag-baseline`.
       - name: Show normal-mode baseline HTML diff

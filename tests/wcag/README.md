@@ -103,6 +103,7 @@ comment) and `A11Y_SEED_PASSWORD` set to whatever value seeded it:
 ```bash
 cd playwright
 export A11Y_SEED_PASSWORD="..."
+bash run_checks.sh      # the three checks below at the same time, as in CI
 node equivalence_test.js
 node axe_run.js --mode=wcag
 node baseline_diff.js
