@@ -1,0 +1,35 @@
+/* Calendar of the date fields. The library's light theme has too little contrast
+   for text and for the focus outline, so its colours are replaced here. */
+.vc[data-vc-input] {
+  --vc-focus-outline-color: #0a58ca;
+  --vc-date-selected-bg: #0a58ca;
+  --vc-date-today-color: #0a58ca;
+  --vc-date-weekend-selected-bg: #0a58ca;
+  --vc-date-weekend-today-color: #0a58ca;
+  --vc-date-weekend-color: #b91c1c;
+  --vc-date-outside-color: #64748b;
+  --vc-date-weekend-outside-color: #64748b;
+  --vc-months-years-bg-selected: #0a58ca;
+  --vc-week-day-color: #475569;
+  --vc-week-day-off-color: #b91c1c;
+  --vc-months-years-color: #334155;
+  --vc-time-border-color: #64748b;
+  --vc-time-range-thumb-border: #475569;
+  --vc-time-range-track-color: #64748b;
+  z-index: 1080;
+}
+
+.vc[data-vc-input] :focus-visible {
+  outline: 2px solid #0a58ca;
+  outline-offset: 1px;
+}
+
+.vc[data-vc-input] .vc-months__month {
+  font-size: 0.7rem;
+}
+
+/* The field sits in an input group, so Bootstrap no longer sees that the message
+   next to the group belongs to it. */
+.datetime-picker:has(.is-invalid) ~ .invalid-feedback {
+  display: block;
+}

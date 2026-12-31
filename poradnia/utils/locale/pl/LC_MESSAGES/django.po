@@ -73,5 +73,91 @@ msgid "We could not send you an e-mail. Your data has been saved."
 msgstr ""
 "Nie udało się wysłać do Ciebie wiadomości e-mail. Twoje dane zostały zapisane."
 
+#: poradnia/utils/widgets.py
+msgid "Open the calendar"
+msgstr "Otwórz kalendarz"
+
+#: poradnia/utils/widgets.py
+msgctxt "calendar"
+msgid "Calendar"
+msgstr "Kalendarz"
+
+#: poradnia/utils/widgets.py
+msgid "Calendar navigation"
+msgstr "Nawigacja kalendarza"
+
+#: poradnia/utils/widgets.py
+msgctxt "calendar"
+msgid "Next month"
+msgstr "Następny miesiąc"
+
+#: poradnia/utils/widgets.py
+msgid "Later years"
+msgstr "Późniejsze lata"
+
+#: poradnia/utils/widgets.py
+msgctxt "calendar"
+msgid "Previous month"
+msgstr "Poprzedni miesiąc"
+
+#: poradnia/utils/widgets.py
+msgid "Earlier years"
+msgstr "Wcześniejsze lata"
+
+#: poradnia/utils/widgets.py
+msgid "Change the month, now:"
+msgstr "Zmień miesiąc, teraz:"
+
+#: poradnia/utils/widgets.py
+msgid "List of months"
+msgstr "Lista miesięcy"
+
+#: poradnia/utils/widgets.py
+msgid "Change the year, now:"
+msgstr "Zmień rok, teraz:"
+
+#: poradnia/utils/widgets.py
+msgid "List of years"
+msgstr "Lista lat"
+
+#: poradnia/utils/widgets.py
+msgid "Days of the week"
+msgstr "Dni tygodnia"
+
+#: poradnia/utils/widgets.py
+msgid "Days of the month"
+msgstr "Dni miesiąca"
+
+#: poradnia/utils/widgets.py
+msgid "Time of day"
+msgstr "Godzina i minuty"
+
+#: poradnia/utils/widgets.py
+msgctxt "calendar"
+msgid "Hour"
+msgstr "Godzina"
+
+#: poradnia/utils/widgets.py
+msgctxt "calendar"
+msgid "Minutes"
+msgstr "Minuty"
+
+#: poradnia/utils/widgets.py
+msgid "Hour slider"
+msgstr "Suwak godziny"
+
+#: poradnia/utils/widgets.py
+msgid "Minute slider"
+msgstr "Suwak minut"
+
+#: poradnia/utils/widgets.py
+msgid "Format: DD.MM.YYYY HH:MM, for example 31.12.2026 14:30."
+msgstr "Format: DD.MM.RRRR GG:MM, np. 31.12.2026 14:30."
+
+#: poradnia/utils/widgets.py
+#, python-format
+msgid "Enter a year from %(first)s to %(last)s."
+msgstr "Podaj rok od %(first)s do %(last)s."
+
 #~ msgid "Utils"
 #~ msgstr "Narzędzia"

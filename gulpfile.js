@@ -36,12 +36,7 @@ const config = {
       path.assets + "/scss/style.scss",
       path.npm + "/datatables.net-dt/css/dataTables.dataTables.css",
     ],
-    include: [
-      path.npm,
-      path.npm + "/pikaday-time/scss/",
-      path.staticfiles,
-      path.assets + "/scss/",
-    ],
+    include: [path.npm, path.staticfiles, path.assets + "/scss/"],
     output: {
       dir: path.static + "/css",
       filename: "style.css",
@@ -66,10 +61,9 @@ const config = {
       path.npm + "/bootstrap/dist/js/bootstrap.bundle.js",
       path.npm + "/htmx.org/dist/htmx.js",
       path.staticfiles + "/tasty_feedback/style.js",
-      path.npm + "/moment/moment.js",
-      path.npm + "/moment/locale/pl.js",
-      path.npm + "/pikaday-time/pikaday.js",
       path.assets + "/js/*.js",
+      // Only pages with a date field load this one (see datePicker below).
+      "!" + path.assets + "/js/datetime_picker.js",
       // wcag.js is bundled separately (see wcagScript below) so that
       // style.css/.min.css + script.js/.min.js stay byte-identical whether
       // or not WCAG mode exists - that's what keeps baseline/assets.sha256
@@ -101,6 +95,23 @@ const config = {
       filename: "wcag.js",
     },
     watch: [path.assets + "/js/wcag.js"],
+  },
+  // Loaded by DateTimePickerInput (poradnia/utils/widgets.py), so that other
+  // pages do not download the calendar. The library files are already minified.
+  datePicker: {
+    scripts: [
+      path.npm + "/vanilla-calendar-pro/index.js",
+      path.assets + "/js/datetime_picker.js",
+    ],
+    styles: [
+      path.npm + "/vanilla-calendar-pro/styles/layout.css",
+      path.npm + "/vanilla-calendar-pro/styles/themes/light.css",
+      path.assets + "/css/datetime_picker.css",
+    ],
+    output: {
+      js: "datetime_picker.js",
+      css: "datetime_picker.css",
+    },
   },
 };
 
@@ -178,18 +189,44 @@ function wcagJs() {
     .pipe(livereload());
 }
 
+function datePickerJs() {
+  return gulp
+    .src(config.datePicker.scripts)
+    .pipe(concat(config.datePicker.output.js))
+    .pipe(gulp.dest(path.static + "/js"))
+    .pipe(livereload());
+}
+
+function datePickerCss() {
+  return gulp
+    .src(config.datePicker.styles)
+    .pipe(concat(config.datePicker.output.css))
+    .pipe(gulp.dest(path.static + "/css"))
+    .pipe(livereload());
+}
+
 function watchFiles() {
   livereload.listen();
   gulp.watch(config.scss.watch, scss);
   gulp.watch(config.script.watch, js);
   gulp.watch(config.wcagScss.watch, wcagScss);
   gulp.watch(config.wcagScript.watch, wcagJs);
+  gulp.watch(config.datePicker.scripts, datePickerJs);
+  gulp.watch(config.datePicker.styles, datePickerCss);
 }
 
 // ----------------------------------
 // Build & default
 // ----------------------------------
-const build = gulp.series(icons, js, scss, wcagJs, wcagScss);
+const build = gulp.series(
+  icons,
+  js,
+  scss,
+  wcagJs,
+  wcagScss,
+  datePickerJs,
+  datePickerCss,
+);
 const dev = gulp.series(build, watchFiles);
 
 exports.icons = icons;
@@ -197,6 +234,8 @@ exports.js = js;
 exports.scss = scss;
 exports.wcagJs = wcagJs;
 exports.wcagScss = wcagScss;
+exports.datePickerJs = datePickerJs;
+exports.datePickerCss = datePickerCss;
 exports.build = build;
 exports.watch = watchFiles;
 exports.default = build;

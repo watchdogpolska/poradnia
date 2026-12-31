@@ -107,13 +107,7 @@ describe("datatables", () => {
     });
 
     const advice = {
-      datetime: {
-        year: 2020,
-        month: "January",
-        day: 1,
-        hour: 12,
-        minute: 30,
-      },
+      datetime: "01.01.2020 12:30",
       solved: 1,
       administrativeDivision: administrativeDivisionUnit.name,
       adviceScope,
@@ -151,13 +145,7 @@ describe("datatables", () => {
 
     const event = {
       text: "event-text",
-      datetime: {
-        year: 2020,
-        month: "January",
-        day: 1,
-        hour: 12,
-        minute: 30,
-      },
+      datetime: "01.01.2020 12:30",
     };
     cy.contains("Wydarzenie").click();
     cy.contains("form", "Czas").within(($form) => {

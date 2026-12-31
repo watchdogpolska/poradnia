@@ -5,6 +5,7 @@
 poradnia/static/css/
 poradnia/static/js/script*.js
 poradnia/static/js/wcag*.js
+poradnia/static/js/datetime_picker.js
 
 # Generated
 **/package-lock.json
