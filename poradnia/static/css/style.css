@@ -23499,9 +23499,6 @@ textarea.form-control-lg {
   box-shadow: 0 5px 15px -5px rgba(0, 0, 0, 0.5);
 }
 
-.pika-single {
-  *zoom: 1;
-}
 .pika-single:before, .pika-single:after {
   content: " ";
   display: table;

@@ -1,7 +1,4 @@
-try:
-    from urllib import quote  # Python 2.X
-except ImportError:
-    from urllib.parse import quote  # Python 3+
+from urllib.parse import quote
 
 from django.conf import settings
 from django.db import models

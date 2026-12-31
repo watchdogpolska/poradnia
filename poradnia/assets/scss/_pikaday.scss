@@ -26,8 +26,6 @@
 // clear child float (pika-lendar), using the famous micro clearfix hack
 // http://nicolasgallagher.com/micro-clearfix-hack/
 .pika-single {
-	*zoom: 1;
-
 	&:before,
 	&:after {
 		content: " ";

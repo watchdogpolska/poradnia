@@ -85,6 +85,13 @@ services:
     volumes:
       - ./.contrib/docker/docker-entrypoint-initdb.d:/docker-entrypoint-initdb.d:ro
       - ./data_db:/var/lib/mysql
+    # Over TCP, because during the first start a temporary server answers only
+    # on the socket.
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
 
   gulp:
     build:
@@ -107,8 +114,10 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - db
-      - rabbitmq
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
 
   maildump:
     build:

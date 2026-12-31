@@ -78,9 +78,6 @@ class SimpleSubmit(BaseInput):
 
 
 class NewCaseForm(SingleButtonMixin, PartialMixin, GIODOMixin, ModelForm):
-    attachment_cls = Attachment
-    attachment_rel_field = "letter"
-    attachment_file_field = "attachment"
     action_text = _("Report case")
 
     client = forms.ModelChoiceField(

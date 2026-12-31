@@ -7,17 +7,21 @@ and monitoring capabilities.
 """
 
 import io
+import time
 import unittest
 from collections.abc import Sequence
 from typing import Any
 
-from celery import shared_task
+from celery import Task, shared_task
+from celery.exceptions import SoftTimeLimitExceeded
 from celery.utils.log import get_task_logger
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.mail import mail_admins
 
 from poradnia.judgements.models import Court, CourtSession
-from poradnia.judgements.registry import get_parser_keys
+from poradnia.judgements.registry import get_parser_keys, parser_registry
 from poradnia.judgements.settings import (
     JUDGEMENT_BOT_EMAIL,
     JUDGEMENT_BOT_USERNAME,
@@ -26,13 +30,16 @@ from poradnia.judgements.utils import Manager
 
 logger = get_task_logger(__name__)
 
+# Left for saving the last court and the summary.
+TIME_MARGIN_SECONDS = 5
+
 
 @shared_task(
     bind=True,
     ignore_result=False,
 )
 def run_court_session_parser(
-    self,
+    self: Task,
     court_ids: Sequence[int] | None = None,
     parser_key: str | None = None,
 ) -> dict[str, Any]:
@@ -49,6 +56,7 @@ def run_court_session_parser(
     Returns:
         A dict containing execution summary and any per-court errors.
     """
+    deadline = time.monotonic() + settings.CELERY_TASK_SOFT_TIME_LIMIT
     task_id = self.request.id
     normalized_court_ids = _normalize_court_ids(court_ids)
 
@@ -83,7 +91,10 @@ def run_court_session_parser(
     )
 
     _process_all_courts(
-        courts_list=courts_list, judgement_bot=judgement_bot, result=result
+        courts_list=courts_list,
+        judgement_bot=judgement_bot,
+        result=result,
+        deadline=deadline,
     )
 
     return _finalize_task_result(result)
@@ -113,6 +124,8 @@ def _initialize_task_result(
         "courts_total": 0,
         "courts_succeeded": 0,
         "courts_failed": 0,
+        "courts_skipped": 0,
+        "skipped_courts": [],
         "total_sessions_created": 0,
         "errors": [],
     }
@@ -178,8 +191,9 @@ def _complete_task_no_courts(result: dict[str, Any]) -> dict[str, Any]:
 def _process_all_courts(
     *,
     courts_list: Sequence[Court],
-    judgement_bot,
+    judgement_bot: AbstractBaseUser,
     result: dict[str, Any],
+    deadline: float,
 ) -> None:
     """Process all selected courts and accumulate summary metrics."""
     # Manager also logs each action via `logger` directly; these buffers just
@@ -191,7 +205,20 @@ def _process_all_courts(
         stderr=io.StringIO(),
     )
 
-    for court in courts_list:
+    request_budget = max(sum(parser.TIMEOUT) for parser in parser_registry.values())
+    for index, court in enumerate(courts_list):
+        if deadline - time.monotonic() < request_budget + TIME_MARGIN_SECONDS:
+            result["skipped_courts"] = [
+                {"court_id": item.id, "court_name": str(item)}
+                for item in courts_list[index:]
+            ]
+            result["courts_skipped"] = len(result["skipped_courts"])
+            logger.warning(
+                "Court session parser task id=%s nearing soft time limit, skipping %s",
+                result["task_id"],
+                result["skipped_courts"],
+            )
+            break
         _process_single_court(court=court, manager=manager, result=result)
 
 
@@ -221,6 +248,8 @@ def _process_single_court(
             sessions_created,
         )
 
+    except SoftTimeLimitExceeded:
+        raise
     except Exception as exc:
         result["courts_failed"] += 1
 
@@ -300,7 +329,7 @@ def monitor_court_parsers(self) -> dict[str, Any]:
 
 def _finalize_task_result(result: dict[str, Any]) -> dict[str, Any]:
     """Finalize the task result status and log the final summary."""
-    if result["courts_failed"] == 0:
+    if not result["courts_failed"] and not result["courts_skipped"]:
         result["status"] = "completed_success"
         logger.info(
             "Court session parser completed successfully "
@@ -311,15 +340,17 @@ def _finalize_task_result(result: dict[str, Any]) -> dict[str, Any]:
             result["courts_succeeded"],
             result["total_sessions_created"],
         )
-    elif result["courts_succeeded"] > 0:
+    elif result["courts_succeeded"] or not result["courts_failed"]:
         result["status"] = "completed_partial"
         logger.warning(
             "Court session parser completed partially "
-            "task_id=%s courts_total=%s courts_succeeded=%s courts_failed=%s",
+            "task_id=%s courts_total=%s courts_succeeded=%s courts_failed=%s "
+            "courts_skipped=%s",
             result["task_id"],
             result["courts_total"],
             result["courts_succeeded"],
             result["courts_failed"],
+            result["courts_skipped"],
         )
     else:
         result["status"] = "failed_all_courts"

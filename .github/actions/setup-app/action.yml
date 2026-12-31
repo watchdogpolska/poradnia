@@ -1,0 +1,49 @@
+name: Set up the application
+description: Starts the database and builds the Docker images. Run it after the checkout.
+
+inputs:
+  targets:
+    description: Services from the compose files to build, separated by commas
+    required: true
+  save-cache:
+    description: Whether to save the image cache, "true" or "false"
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # docker-compose.yml defaults UID/GID to 1000, which only matches the
+    # checked-out file ownership by coincidence on dev machines. Without
+    # this, the "web" container can't write to the bind-mounted logs/ dir.
+    - name: Align container user with runner UID/GID
+      shell: bash
+      run: |
+        echo "UID=$(id -u)" >> .env
+        echo "GID=$(id -g)" >> .env
+    - name: Start database early
+      shell: bash
+      run: docker compose up -d db
+    # Only coverage.yml saves the cache. A pull request can read what its base
+    # branch saved, but nothing outside that pull request could read what it saves.
+    # Do not add maildump: built together with web, which has the same base
+    # image, it made web miss the cache. Compose builds it when it is started.
+    - name: Build images
+      uses: docker/bake-action@v7
+      with:
+        source: .
+        files: |
+          docker-compose.yml
+          docker-compose.test.yml
+        targets: ${{ inputs.targets }}
+        load: true
+        provenance: false
+        # Compose looks for these names and builds an image again if it is missing.
+        set: |
+          web.tags=poradnia-web
+          gulp.tags=poradnia-gulp
+          ngrok.tags=poradnia-ngrok
+          tests.tags=poradnia-tests
+          web.cache-from=type=gha,scope=web
+          gulp.cache-from=type=gha,scope=gulp
+          ${{ inputs.save-cache == 'true' && 'web.cache-to=type=gha,scope=web,ignore-error=true' || '' }}
+          ${{ inputs.save-cache == 'true' && 'gulp.cache-to=type=gha,scope=gulp,ignore-error=true' || '' }}

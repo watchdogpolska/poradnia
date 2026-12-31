@@ -34,6 +34,62 @@ const DISABLE_ANIMATIONS_CSS = `
 // guarantees evaluate() itself always returns.
 const STABLE_WAIT_MS = 3000;
 
+const DATATABLE_IDS = [
+  "datatable_cases",
+  "datatable_letters",
+  "datatable_advices",
+  "datatable_users",
+  "datatable_events",
+];
+
+// Their controls are out of reach at the mobile size. Trying to click them there
+// only waits for the 10 s timeout.
+const DESKTOP_ONLY_INTERACTIONS = ["navsearch_modal_open"];
+
+function interactionsFor(entry, viewportName) {
+  return (entry.interactions || []).filter(
+    (kind) =>
+      viewportName === "desktop" || !DESKTOP_ONLY_INTERACTIONS.includes(kind),
+  );
+}
+
+// Waits until every table on the page has loaded its rows.
+async function waitForTables(page) {
+  // NOTE: Playwright's page.evaluate(fn, arg) takes exactly one arg (unlike
+  // Puppeteer, it does NOT accept extra positional arguments) - bundle
+  // multiple values into one object. Passing them as separate arguments
+  // throws synchronously ("Too many arguments..."), which the .catch(() =>
+  // {}) below was silently swallowing - confirmed live as the actual root
+  // cause of this whole wait being a complete no-op despite looking
+  // correct, which is why neither raising the timeout nor rewriting the
+  // wait condition itself ever changed the staff_cases_datatable flake
+  // rate: the code computing that condition was never running at all.
+  await page
+    .evaluate(
+      ({ ids, ms }) => {
+        const stillProcessing = () =>
+          ids.some((id) => {
+            if (!document.getElementById(id)) return false;
+            const indicator = document.getElementById(`${id}_processing`);
+            return !indicator || getComputedStyle(indicator).display !== "none";
+          });
+        const timeout = new Promise((resolve) =>
+          setTimeout(() => resolve("timeout"), ms),
+        );
+        const ready = new Promise((resolve) => {
+          const check = () => {
+            if (!stillProcessing()) resolve("ready");
+            else setTimeout(check, 100);
+          };
+          check();
+        });
+        return Promise.race([ready, timeout]);
+      },
+      { ids: DATATABLE_IDS, ms: 15000 },
+    )
+    .catch(() => {});
+}
+
 async function waitStable(page) {
   await page.waitForLoadState("load");
   await page
@@ -74,15 +130,17 @@ async function waitStable(page) {
   // waiting for that, screenshots raced TinyMCE's own init and came out
   // with a different page height (~25px) between two otherwise-identical
   // captures, even though the (later DOM-sanitized) HTML was byte-identical
-  // both times. Confirmed live.
+  // both times. Confirmed live. The inline style itself is no sign of being
+  // ready: here it stays "hidden" for good, although the editor is visible,
+  // and waiting for it cost the full STABLE_WAIT_MS on every case page. Ask
+  // the editors instead.
   await page
     .evaluate((ms) => {
       const timeout = new Promise((resolve) => setTimeout(resolve, ms));
       const ready = new Promise((resolve) => {
         const check = () => {
-          const ok = Array.from(
-            document.querySelectorAll(".tox-tinymce"),
-          ).every((el) => el.style.visibility !== "hidden");
+          const editors = window.tinymce ? window.tinymce.get() : [];
+          const ok = editors.every((editor) => editor.initialized);
           if (ok) resolve();
           else setTimeout(check, 100);
         };
@@ -106,45 +164,9 @@ async function waitStable(page) {
   // (visibly "Przetwarzanie...") is the actual, correct signal - it's
   // `display: block` while a request is in flight and `none` once settled,
   // whether the real result set is empty or not.
-  const DATATABLE_IDS = [
-    "datatable_cases",
-    "datatable_letters",
-    "datatable_advices",
-    "datatable_users",
-    "datatable_events",
-  ];
-  // NOTE: Playwright's page.evaluate(fn, arg) takes exactly one arg (unlike
-  // Puppeteer, it does NOT accept extra positional arguments) - bundle
-  // multiple values into one object. Passing them as separate arguments
-  // throws synchronously ("Too many arguments..."), which the .catch(() =>
-  // {}) below was silently swallowing - confirmed live as the actual root
-  // cause of this whole wait being a complete no-op despite looking
-  // correct, which is why neither raising the timeout nor rewriting the
-  // wait condition itself ever changed the staff_cases_datatable flake
-  // rate: the code computing that condition was never running at all.
-  await page
-    .evaluate(
-      ({ ids, ms }) => {
-        const stillProcessing = () =>
-          ids.some((id) => {
-            const indicator = document.getElementById(`${id}_processing`);
-            return indicator && getComputedStyle(indicator).display !== "none";
-          });
-        const timeout = new Promise((resolve) =>
-          setTimeout(() => resolve("timeout"), ms),
-        );
-        const ready = new Promise((resolve) => {
-          const check = () => {
-            if (!stillProcessing()) resolve("ready");
-            else setTimeout(check, 100);
-          };
-          check();
-        });
-        return Promise.race([ready, timeout]);
-      },
-      { ids: DATATABLE_IDS, ms: 15000 },
-    )
-    .catch(() => {});
+  // The indicator appears only after a first request, for the columns. A table
+  // without it has not started yet, which used to count as ready.
+  await waitForTables(page);
   // Rows existing in the DOM isn't the same as DataTables having finished
   // its own post-insert layout pass (column width/scroll-wrapper sizing) -
   // harmless to keep as a secondary settle check now that the wait above
@@ -390,6 +412,8 @@ async function runInteraction(page, kind) {
       throw new Error(`Unknown interaction kind: ${kind}`);
   }
   await page.waitForTimeout(500);
+  // Sorting, paging and filtering a table send a new request.
+  await waitForTables(page);
 }
 
 // Captures one viewport's worth of screenshots (postload + every
@@ -418,7 +442,7 @@ async function captureViewportPass(
   if (writeHtmlTo) writeHtml(writeHtmlTo, "postload", await pageHtml(page));
   await writeScreenshot(page, shotDir, "postload", viewportName);
 
-  for (const kind of entry.interactions || []) {
+  for (const kind of interactionsFor(entry, viewportName)) {
     try {
       await runInteraction(page, kind);
       if (writeHtmlTo) writeHtml(writeHtmlTo, kind, await pageHtml(page));
@@ -643,6 +667,7 @@ module.exports = {
   capture,
   VIEWPORTS,
   waitStable,
+  interactionsFor,
   runInteraction,
   captureSemanticsBothModes,
 };

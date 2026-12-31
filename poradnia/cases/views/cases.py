@@ -139,7 +139,10 @@ class CaseDetailView(SingleObjectPermissionMixin, SelectRelatedMixin, DetailView
             case=self.object, user=self.request.user
         )
         context["permissions_help_text"] = "\n".join(
-            [group.group_help_text for group in PermissionGroup.objects.all()]
+            [
+                group.group_help_text
+                for group in PermissionGroup.objects.prefetch_related("permissions")
+            ]
         )
         context["next"], context["previous"] = self.get_next_and_prev()
         context["similar_cases_enabled"] = bool(settings.N8N_SIMILAR_CASES_WEBHOOK)

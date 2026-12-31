@@ -3,3 +3,6 @@
 
 # Reformat frontend with Prettier
 00a37490148bf969cf157bf5f3af54f473bfae4d
+
+# Set LF line endings in .gitattributes (#2535)
+94ebcfe3a4943b7e6c8eeb5dbfe7ebadc64042b3

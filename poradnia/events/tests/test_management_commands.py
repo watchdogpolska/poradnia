@@ -1,4 +1,5 @@
 from datetime import timedelta
+from io import StringIO
 
 from django.core import mail, management
 from django.test import TestCase
@@ -7,11 +8,6 @@ from django.utils import timezone
 from poradnia.cases.factories import CaseFactory, CaseUserObjectPermissionFactory
 from poradnia.events.factories import EventFactory
 from poradnia.users.factories import ProfileFactory, StaffFactory, UserFactory
-
-try:
-    from StringIO import StringIO
-except ImportError:
-    from io import StringIO
 
 
 class RemindersCommandsTestCase(TestCase):

@@ -205,26 +205,6 @@ class AdviceQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
         else:
             return AreaMultipleFilter.filter_area_in(self, jsts, "jst")
 
-    def with_helped_str(self):
-        return self.annotate(
-            helped_str=djCase(
-                When(helped=True, then=Value(_("Yes"))),
-                When(helped=False, then=Value(_("No"))),
-                default=Value("-"),
-                output_field=CharField(),
-            ),
-        )
-
-    def with_visible_str(self):
-        return self.annotate(
-            visible_str=djCase(
-                When(visible=True, then=Value(_("Yes"))),
-                When(visible=False, then=Value(_("No"))),
-                default=Value("-"),
-                output_field=CharField(),
-            ),
-        )
-
     def with_jst_name_str(self):
         return self.annotate(
             jst_name=djCase(

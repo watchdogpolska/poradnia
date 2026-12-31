@@ -15,7 +15,7 @@ class NSAETRParser(BaseParser):
     HOUR_FIELD = "Godz."
     # Seconds to connect and to wait for data. Every court is on the same server,
     # so a dead one must not use up the time limit of the task for all of them.
-    TIMEOUT = (5, 15)
+    TIMEOUT = (5, 12)
     POST_DATA = {
         "data": "",
         "do": "",
