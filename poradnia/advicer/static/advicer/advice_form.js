@@ -32,77 +32,37 @@ document.addEventListener("DOMContentLoaded", function () {
 // next to a classification field's label fetches the list of that field's
 // choices with their tag helpers. The currently selected scope goes along,
 // since the issues/areas on offer depend on it (and an inactive, already
-// assigned scope is still a choice). Same fetch + bootstrap.Modal pattern
-// as the advice summary popup in base.html, incl. returning focus to the
-// trigger, which Bootstrap doesn't do for a modal shown via .show().
+// assigned scope is still a choice).
 (function () {
-  var MODAL_ID = "adviceTagHelperModal";
-  var trigger = null;
-
   // Placed right after the form, not at the end of <body>: Bootstrap's
   // focus trap only recovers an escaped Tab via a "focusin" on something
   // outside the modal, so the modal must not be the last focusable content
   // in the document (cf. the #adviceSummaryModal note in wcag.js).
-  function container(anchor) {
-    var el = document.getElementById("advice-tag-helper-modal-container");
-    if (!el) {
-      el = document.createElement("div");
-      el.id = "advice-tag-helper-modal-container";
-      var form = anchor && anchor.closest("form");
+  function getContainer(button) {
+    const id = "advice-tag-helper-modal-container";
+    let container = document.getElementById(id);
+    if (!container) {
+      container = document.createElement("div");
+      container.id = id;
+      const form = button.closest("form");
       if (form) {
-        form.after(el);
+        form.after(container);
       } else {
-        document.body.appendChild(el);
+        document.body.append(container);
       }
     }
-    return el;
+    return container;
   }
 
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest("[data-tag-helper-url]");
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tag-helper-url]");
     if (!button) return;
     event.preventDefault();
-    trigger = button;
-    var url = new URL(button.dataset.tagHelperUrl, window.location.href);
-    var scope = document.getElementById("id_scope");
-    if (scope && scope.value) {
+    const url = new URL(button.dataset.tagHelperUrl, window.location.href);
+    const scope = document.getElementById("id_scope");
+    if (scope?.value) {
       url.searchParams.set("scope", scope.value);
     }
-    fetch(url, { credentials: "same-origin" })
-      .then(function (response) {
-        if (!response.ok) {
-          throw new Error("HTTP " + response.status);
-        }
-        return response.text();
-      })
-      .then(function (html) {
-        container(button).innerHTML = html;
-        bootstrap.Modal.getOrCreateInstance(
-          document.getElementById(MODAL_ID),
-        ).show();
-      })
-      .catch(function (error) {
-        console.error("Tag helper popup failed:", error);
-      });
-  });
-
-  // Don't leave focus inside a modal that is becoming aria-hidden.
-  document.addEventListener("hide.bs.modal", function (event) {
-    if (
-      event.target.id === MODAL_ID &&
-      event.target.contains(document.activeElement)
-    ) {
-      document.activeElement.blur();
-    }
-  });
-
-  document.addEventListener("hidden.bs.modal", function (event) {
-    if (event.target.id !== MODAL_ID) return;
-    bootstrap.Modal.getOrCreateInstance(event.target).dispose();
-    container().innerHTML = "";
-    if (trigger && document.body.contains(trigger)) {
-      trigger.focus();
-    }
-    trigger = null;
+    modals.fetchAndShow(url, getContainer(button), button);
   });
 })();
