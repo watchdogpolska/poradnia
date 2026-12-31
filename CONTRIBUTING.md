@@ -54,8 +54,8 @@ collects the conventions that reviews and CI rely on.
   `poradnia/static/js/donate_popup.js`.
 - Run `make gulp` and commit the built files. CI rebuilds them and fails when
   they differ.
-- Git treats `poradnia/static/` as binary, so line endings matter. On Windows,
-  build from a checkout with `core.autocrlf=false`.
+- Git treats `poradnia/static/` as binary, so line endings matter.
+  [.gitattributes](.gitattributes) sets LF for every checkout, also on Windows.
 
 ## Accessibility
 
