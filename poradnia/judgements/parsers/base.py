@@ -2,8 +2,9 @@ import logging
 import re
 from datetime import datetime
 from time import strptime
+from zoneinfo import ZoneInfo
 
-from pytz import timezone
+WARSAW = ZoneInfo("Europe/Warsaw")
 
 
 def clean_text(text):
@@ -36,7 +37,7 @@ class BaseParser:
                 f"{row[self.DATE_FIELD]} {row[self.HOUR_FIELD]}",
                 "%Y-%m-%d %H:%M",
             )
-            return datetime(*struct[:6]).replace(tzinfo=timezone("Europe/Warsaw"))
+            return datetime(*struct[:6], tzinfo=WARSAW)
         except ValueError:
             print(row)
             return self.get_date(row)
@@ -49,6 +50,4 @@ class BaseParser:
 
     def get_date(self, row):
         struct = strptime(row[self.DATE_FIELD], "%Y-%m-%d")
-        return datetime(*struct[:6]).replace(
-            tzinfo=timezone("Europe/Warsaw"), hour=0, minute=0, second=0
-        )
+        return datetime(*struct[:3], tzinfo=WARSAW)

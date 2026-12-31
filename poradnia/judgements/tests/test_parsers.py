@@ -7,7 +7,6 @@ import socket
 import requests
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
-from pytz import timezone
 from vcr import VCR
 
 from poradnia.judgements.factories import CourtFactory
@@ -99,13 +98,88 @@ class ParserTestCaseMixin(TestCase):
 
     @my_vcr.use_cassette()
     def test_parse_date_and_hours(self):
-        expected_time = datetime.datetime(
-            2021, 11, 30, 8, 45, tzinfo=timezone("Europe/Warsaw")
-        )
+        # 8:45 in Warsaw. In UTC, so that the test does not repeat the conversion.
+        expected_time = datetime.datetime(2021, 11, 30, 7, 45, tzinfo=datetime.UTC)
         parser = CourtFactory(parser_key="WSA_Bialystok").get_parser()
         session_row = next(parser.get_session_rows())
-        self.assertAlmostEqual(
-            expected_time, session_row.datetime, delta=datetime.timedelta(seconds=1)
+        self.assertEqual(session_row.datetime, expected_time)
+
+    def test_time_of_a_session(self) -> None:
+        for day, hour, expected in (
+            ("2026-12-09", "09:00", "2026-12-09T08:00:00+00:00"),
+            ("2026-07-09", "09:00", "2026-07-09T07:00:00+00:00"),
+            # Without an hour the session is at midnight in Warsaw.
+            ("2026-12-09", "", "2026-12-08T23:00:00+00:00"),
+            ("2026-07-09", "", "2026-07-08T22:00:00+00:00"),
+        ):
+            with self.subTest(day=day, hour=hour):
+                time = parser_registry["NSA"]().get_datetime(
+                    {"Data": day, "Godz.": hour}
+                )
+                self.assertEqual(time.astimezone(datetime.UTC).isoformat(), expected)
+
+    def _get_descriptions(self, *rows: str) -> list[str]:
+        header = (
+            "Sygnatura",
+            "Data",
+            "Godz.",
+            "Sala",
+            "Typ",
+            "Symbol",
+            "Skład sędziowski",
+            "Przedmiot / Wynik",
+        )
+        table = "<tr>" + "".join(f"<th>{name}</th>" for name in header) + "</tr>"
+        table += "".join(f"<tr>{row}</tr>" for row in rows)
+        parser = parser_registry["WSA_Wroclaw"]()
+        parser.get_content = lambda: f'<table id="tabela">{table}</table>'
+        return [row.description for row in parser.get_session_rows()]
+
+    def test_description_with_outcome(self) -> None:
+        # Both ways in which the courts write the outcome and the link.
+        start = (
+            "<td>IV SA/Wr 475/26</td><td>2026-12-09</td><td>09:00</td>"
+            "<td>sala B</td><td>jawne</td><td>6480</td>"
+            "<td>A. Pierwsza (spr.)<br> B. Drugi<br> C. Trzecia</td>"
+        )
+        link = '<a href="http://orzeczenia.nsa.gov.pl/doc/1A"><img src="S.jpg"></a>'
+        subject = (
+            "odmowa udostępnienia\ninformacji<br><br>"
+            "<b>*Uchylono decyzję<br>*Zasądzono zwrot kosztów"
+        )
+        expected = (
+            "IV SA/Wr 475/26, 09.12.2026 09:00\n"
+            "Przedmiot: odmowa udostępnienia; informacji\n"
+            "Wynik: Uchylono decyzję; Zasądzono zwrot kosztów\n"
+            "Orzeczenie: http://orzeczenia.nsa.gov.pl/doc/1A\n"
+            "Typ: jawne\n"
+            "Sala: sala B\n"
+            "Skład sędziowski: A. Pierwsza (spr.), B. Drugi, C. Trzecia\n"
+            "Symbol: 6480"
+        )
+        self.assertEqual(
+            self._get_descriptions(
+                f"{start}<td>{subject}  {link}</b></td>",
+                f"{start}<td>{subject.replace('*', '')}</b>  {link}</td>",
+            ),
+            [expected, expected],
+        )
+
+    def test_description_without_hour_and_outcome(self) -> None:
+        self.assertEqual(
+            self._get_descriptions(
+                "<td>IV SAB/Wr 1090/26</td><td>2027-02-23</td><td></td><td>sala D</td>"
+                "<td>niejawne</td><td>658/6480</td><td>A. Pierwsza</td>"
+                "<td>bezczynność organu</td>"
+            ),
+            [
+                "IV SAB/Wr 1090/26, 23.02.2027 (bez godziny)\n"
+                "Przedmiot: bezczynność organu\n"
+                "Typ: niejawne\n"
+                "Sala: sala D\n"
+                "Skład sędziowski: A. Pierwsza\n"
+                "Symbol: 658/6480"
+            ],
         )
 
     @my_vcr.use_cassette()
