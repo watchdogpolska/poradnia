@@ -67,6 +67,14 @@ html[data-ui-mode="wcag"] .event-month-link {
 	padding: 6px 4px;
 }
 
+// The links to people in a case are 16px high and close to each other. How
+// the text wraps on a phone decided if they were 24px apart (WCAG 2.5.8).
+html[data-ui-mode="wcag"] .involved-link {
+	display: inline-block;
+	min-width: 24px;
+	min-height: 24px;
+}
+
 // F018 completion: the audit's own fix note for F018 ("darken...wherever
 // this exact pair is used", findings.csv) was only partially done - the M1
 // commit scoped the darkened link color to .footer a alone, judged safe to

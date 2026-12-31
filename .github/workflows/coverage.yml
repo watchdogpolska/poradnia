@@ -21,19 +21,21 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Pull requests read only the caches of the branch they target and of the
+  # default branch. All branches share one 10 GB limit, so others save nothing.
+  SAVE_CACHE: ${{ contains(fromJSON('["master", "dev", "mobile"]'), github.ref_name) }}
+
 jobs:
   coverage:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Align container user with runner UID/GID
-        run: |
-          echo "UID=$(id -u)" >> .env
-          echo "GID=$(id -g)" >> .env
-      - name: Start database early
-        run: docker compose up -d db
-      - name: Build application
-        run: make build
+      # Also saves the image cache that pull requests to this branch read.
+      - uses: ./.github/actions/setup-app
+        with:
+          targets: web,gulp
+          save-cache: ${{ env.SAVE_CACHE }}
       - name: Collect static files
         run: docker compose run web python manage.py collectstatic --no-input
       - name: Run unit tests with coverage
@@ -53,3 +55,29 @@ jobs:
           files: ./coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
+
+  # Saves what wcag_mode_checks in web.yml restores. Does nothing when the
+  # caches for this Playwright version are already there.
+  playwright_cache:
+    if: contains(fromJSON('["master", "dev", "mobile"]'), github.ref_name)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Cache Playwright browsers
+        id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('tests/wcag/playwright/package-lock.json') }}
+      - name: Cache apt packages
+        id: apt
+        uses: actions/cache@v6
+        with:
+          path: /var/cache/apt/archives/*.deb
+          key: ${{ runner.os }}-apt-playwright-chromium-${{ hashFiles('tests/wcag/playwright/package-lock.json') }}
+      - name: Install Playwright
+        if: steps.browsers.outputs.cache-hit != 'true' || steps.apt.outputs.cache-hit != 'true'
+        working-directory: tests/wcag/playwright
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium

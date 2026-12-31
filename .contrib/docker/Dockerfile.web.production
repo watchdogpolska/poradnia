@@ -9,11 +9,20 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
     build-essential default-libmysqlclient-dev pkg-config git \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /usr/local/bin/uv
 COPY requirements/*.txt ./requirements/
-# The pip cache survives between builds, so changing one requirement
+# The uv cache survives between builds, so changing one requirement
 # does not download all the others again.
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --prefix=/install -r requirements/production.txt
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --python /usr/local/bin/python3 --prefix=/install \
+    --link-mode=copy --compile-bytecode -r requirements/production.txt
+# Packages bring translations into dozens of languages. Keep the ones in LANGUAGES.
+# The sources of translations (.po) and tests of packages are not used at runtime.
+RUN find /install -type d -path '*/locale/*/LC_MESSAGES' \
+    ! -path '*/locale/pl/*' ! -path '*/locale/en/*' -prune -exec rm -r {} + \
+ && find /install -name '*.po' -delete \
+ && rm -rf /install/lib/python*/site-packages/icalendar/tests \
+    /install/lib/python*/site-packages/tornado/test
 
 FROM python:${PYTHON_VERSION}-slim
 WORKDIR /code
@@ -21,18 +30,17 @@ RUN mkdir /code/production
 
 ENV PYTHONUNBUFFERED=1
 
-# Runtime only: libmariadb3 for mysqlclient, the MySQL client, gettext and
-# tools for debugging in the container. curl -f fails the build when
-# repository.certum.pl returns an error page instead of a certificate.
+# Runtime only: libmariadb3 for mysqlclient, the MySQL client and
+# tools for debugging in the container. mariadb-client-core is the client
+# alone: the full package adds 150 MB of Perl and scripts. curl -f fails the
+# build when repository.certum.pl returns an error page instead of a certificate.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-    libmariadb3 default-mysql-client \
-    ca-certificates curl gettext wait-for-it nano htop \
+    libmariadb3 mariadb-client-core \
+    ca-certificates curl wait-for-it nano htop \
  && rm -rf /var/lib/apt/lists/* \
  && curl -fsSL -o /usr/local/share/ca-certificates/certum-trusted-root-g2.crt \
     https://repository.certum.pl/ctrca.pem \
- && curl -fsSL -o /usr/local/share/certum-ov-tls-g2-r39-ca.pem \
-    https://repository.certum.pl/certumovtlsg2r39ca.crt \
  && update-ca-certificates
 
 # Same paths as a plain pip install, e.g. /usr/local/bin/gunicorn.
@@ -45,7 +53,7 @@ RUN export DJANGO_SETTINGS_MODULE="config.settings.production" && \
    export GOOGLE_CLIENT_ID="fake" && \
    export GOOGLE_CLIENT_SECRET="fake" && \
    python manage.py collectstatic --noinput && \
-   cp -r staticfiles image_staticfiles
+   mv staticfiles image_staticfiles
 # Pass git commit SHA via build arg so dealer can report it
 # without needing the .git directory inside the image. Declared last: it
 # differs on every commit and would otherwise rebuild every layer below it.

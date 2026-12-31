@@ -1,14 +1,14 @@
-{% load poradnia_tags %}
-{% for user in object.get_users_with_perms.all %}
+{# Needs object (a case) and case_perms. #}{% load i18n %}
+{% for user in object.get_users_with_perm_names %}
     <i class="fas fa-shield-halved" data-bs-toggle="tooltip" data-placement="bottom"
-        title="{% user_obj_perms_list user object %}">
+        title="{{ user.perm_names }}">
     </i>
-    <a href="{{ user.get_absolute_url }}">{{ user }}</a>
+    <a href="{{ user.get_absolute_url }}" class="involved-link">{{ user }}</a>
     {% if 'can_assign' in case_perms %}
-        <a href="{% url 'cases:permission_update' username=user.username pk=object.pk %}">
+        <a href="{% url 'cases:permission_update' username=user.username pk=object.pk %}" class="involved-link"
+            aria-label="{% blocktrans with action_user=user %}Update permission of {{ action_user }}{% endblocktrans %}">
             <i class="fas fa-pencil fa-border"></i>
         </a>
-        </span>
         {% if not forloop.last %}
             <br>
         {% endif %}

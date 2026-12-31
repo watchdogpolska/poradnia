@@ -53,6 +53,10 @@ repos:
       - id: flake8
         args:
           - --config=./.flake8
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
   - repo: local
     hooks:
       - id: prettier

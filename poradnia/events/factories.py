@@ -17,11 +17,3 @@ class EventFactory(factory.django.DjangoModelFactory):
 
     class Meta:
         model = "events.Event"
-
-
-class ReminderFactory(factory.django.DjangoModelFactory):
-    user = factory.SubFactory(UserFactory)
-    event = factory.SubFactory(EventFactory)
-
-    class Meta:
-        model = "events.Reminder"
