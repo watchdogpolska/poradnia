@@ -5,6 +5,7 @@ from poradnia.letters.forms import PartialMixin
 from poradnia.users.models import User
 from poradnia.utils.action_views import AuthorMixin
 from poradnia.utils.crispy_forms_helpers import FormHorizontalMixin, SingleButtonMixin
+from poradnia.utils.widgets import DateTimePickerField
 
 from .models import Event
 
@@ -42,4 +43,4 @@ class EventForm(
         # Set this form to use the User model.
         model = Event
         fields = ("deadline", "completed", "public", "time", "text")
-        widgets = {"time": forms.DateTimeInput(attrs={"autocomplete": "off"})}
+        field_classes = {"time": DateTimePickerField}

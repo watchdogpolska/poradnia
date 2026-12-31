@@ -13,6 +13,7 @@ from poradnia.utils.crispy_forms_helpers import (
     SingleButtonMixin,
 )
 from poradnia.utils.view_mixins import UserKwargModelFormMixin
+from poradnia.utils.widgets import DateTimePickerField
 
 from .models import Advice, Scope
 
@@ -161,6 +162,7 @@ class AdviceForm(
             "for_knowledge_base",
             "jst",
         ]
+        field_classes = {"grant_on": DateTimePickerField}
         widgets = {
             "jst": autocomplete.ModelAlight(url="teryt:community-autocomplete"),
             "issues": autocomplete.ModelAlightMultiple(

@@ -51,6 +51,29 @@ class EventUpdateViewTestCase(PermissionStatusMixin, TestCase):
         self.permission_object = self.event.case
         self.url = reverse("events:edit", kwargs={"pk": self.event.pk})
 
+    def test_time_can_be_sent_back_as_shown(self):
+        self.login_permitted_user()
+        self.event.time = datetime.datetime(2017, 1, 20, 10, 30, tzinfo=datetime.UTC)
+        self.event.save()
+        value = "20.01.2017 11:30"
+
+        response = self.client.get(self.url)
+        self.assertContains(response, f'value="{value}"')
+
+        response = self.client.post(
+            self.url, {"event-time": value, "event-text": "Skarga"}
+        )
+        self.assertEqual(response.status_code, 302)
+        time = self.event.time
+        self.event.refresh_from_db()
+        self.assertEqual(self.event.time, time)
+
+    def test_calendar_is_loaded_with_the_form(self):
+        self.login_permitted_user()
+        response = self.client.get(self.url)
+        self.assertContains(response, "js/datetime_picker.js", count=1)
+        self.assertContains(response, "css/datetime_picker.css", count=1)
+
     def test_update_event(self):
         self.assertTrue(Event.objects.all().exists())
 

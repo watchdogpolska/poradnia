@@ -32,14 +32,42 @@ describe("advices", () => {
     cy.viewport(1920, 1080);
   });
 
+  it("date can be picked from the calendar and corrected by hand", () => {
+    const user = User.fromId("staff");
+    register(cy)(user);
+    addSuperUserPrivileges(cy)(user);
+    cy.closeDonatePopup();
+    cy.visit("/porady/nowa/");
+
+    cy.get('input[name="grant_on"]').as("field").clear();
+    cy.get("@field").type("05.03.2026 14:07");
+    // The calendar opens on the typed date, whatever the browser language.
+    cy.get(".vc[data-vc-input]").should("be.visible").contains("Marzec");
+    cy.get('.vc[data-vc-input] [aria-label="20 marca 2026"]').click();
+    cy.get("@field").should("have.value", "20.03.2026 14:07");
+    // The focus stays in the calendar, so a screen reader reads this instead.
+    cy.get(".datetime-picker [role=status]").as("status");
+    cy.get("@status").should("contain.text", ": 20.03.2026 14:07");
+    cy.get('.vc[data-vc-input] input[name="hour"]').clear().type("9{enter}");
+    cy.get("@field").should("have.value", "20.03.2026 09:07");
+
+    // Months have full Polish names, the same as a screen reader says.
+    cy.get('.vc[data-vc-input] [data-vc="month"]').click();
+    cy.get(".vc[data-vc-input]").contains("button", "Październik").click();
+    cy.get(".vc[data-vc-input]").contains("Październik");
+    cy.get("@status").should("have.text", "październik 2026");
+    cy.get('.vc[data-vc-input] [aria-label="20 października 2026"]').click();
+    cy.get("@field").should("have.value", "20.10.2026 09:07");
+
+    // Outside the calendar it closes, and the button opens it again.
+    cy.get('input[name="subject"]').click();
+    cy.get(".vc[data-vc-input]").should("not.be.visible");
+    cy.get('[aria-label="Otwórz kalendarz"]').click();
+    cy.focused().should("have.attr", "aria-label", "20 października 2026");
+  });
+
   it("staff can search for an advice", () => {
-    const datetime = {
-      year: 2020,
-      month: "January",
-      day: 1,
-      hour: 12,
-      minute: 30,
-    };
+    const datetime = "01.01.2020 12:30";
 
     // Teryt.
     const administrativeDivisionCategory = {

@@ -30,13 +30,7 @@ describe("cases", () => {
     // Create user accounts.
     const userRequester = User.fromId("requester");
     const userStaff = User.fromId("staff");
-    const datetime = {
-      year: 2020,
-      month: "January",
-      day: 1,
-      hour: 12,
-      minute: 30,
-    };
+    const datetime = "01.01.2020 12:30";
     // `case` is a reserved keyword.
     const case_ = { attachment: "text_file1.txt", ...Case.fromId("case") };
     const letter = {

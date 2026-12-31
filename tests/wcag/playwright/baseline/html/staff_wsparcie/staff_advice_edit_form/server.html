@@ -255,7 +255,9 @@
 
                     
 
-<form class="form-horizontal" method="post"> <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]"> <link href="/static/dal_alight/autocomplete-light.css" media="all" rel="stylesheet">
+<form class="form-horizontal" method="post"> <input name="csrfmiddlewaretoken" type="hidden" value="[CSRF]"> <link href="/static/css/datetime_picker.css" media="all" rel="stylesheet">
+<link href="/static/dal_alight/autocomplete-light.css" media="all" rel="stylesheet">
+<script src="/static/js/datetime_picker.js"></script>
 <script src="/static/dal_alight/autocomplete-light.js"></script>
 <script src="/static/advicer/advice_form.js"></script>
 <script src="/static/dal_alight/dal-django.js"></script> <fieldset  
@@ -303,7 +305,7 @@
                 Podsumowanie
             </label> <div class="col-lg-9"> <textarea class="textarea form-control" cols="40" id="id_summary" name="summary" rows="10">
 Udzielono porady dotyczącej zakresu informacji środowiskowej.</textarea> </div> </div> <div class="mb-3 row" id="div_id_grant_on"> <label class="col-form-label pt-0 col-lg-3 requiredField" for="id_grant_on">
-                Udzielona o<span class="asteriskField">*</span> </label> <div class="col-lg-9"> <input class="datetimeinput form-control" id="id_grant_on" name="grant_on" required type="text" value="[DATE] [TIME]"><input id="initial-id_grant_on" name="initial-grant_on" type="hidden" value="[DATETIME]"> </div> </div> <div class="mb-3 row" id="div_id_advicer"> <label class="col-form-label pt-0 col-lg-3 requiredField" for="id_advicer">
+                Udzielona o<span class="asteriskField">*</span> </label> <div class="col-lg-9"> <input aria-describedby="id_grant_on_helptext" autocomplete="off" class="datetimepickerinput form-control" data-datetime-picker="{&quot;min&quot;: &quot;[DATETIME]&quot;, &quot;max&quot;: &quot;[DATETIME]&quot;, &quot;open&quot;: &quot;Otwórz kalendarz&quot;, &quot;labels&quot;: {&quot;application&quot;: &quot;Kalendarz&quot;, &quot;navigation&quot;: &quot;Nawigacja kalendarza&quot;, &quot;arrowNext&quot;: {&quot;month&quot;: &quot;Następny miesiąc&quot;, &quot;year&quot;: &quot;Późniejsze lata&quot;}, &quot;arrowPrev&quot;: {&quot;month&quot;: &quot;Poprzedni miesiąc&quot;, &quot;year&quot;: &quot;Wcześniejsze lata&quot;}, &quot;month&quot;: &quot;Zmień miesiąc, teraz:&quot;, &quot;months&quot;: &quot;Lista miesięcy&quot;, &quot;year&quot;: &quot;Zmień rok, teraz:&quot;, &quot;years&quot;: &quot;Lista lat&quot;, &quot;week&quot;: &quot;Dni tygodnia&quot;, &quot;dates&quot;: &quot;Dni miesiąca&quot;, &quot;selectingTime&quot;: &quot;Godzina i minuty&quot;, &quot;inputHour&quot;: &quot;Godzina&quot;, &quot;inputMinute&quot;: &quot;Minuty&quot;, &quot;rangeHour&quot;: &quot;Suwak godziny&quot;, &quot;rangeMinute&quot;: &quot;Suwak minut&quot;}}" id="id_grant_on" name="grant_on" required type="text" value="[DATE] [TIME]"><input aria-describedby="id_grant_on_helptext" id="initial-id_grant_on" name="initial-grant_on" type="hidden" value="[DATETIME]"> <div class="form-text" id="id_grant_on_helptext">Format: DD.MM.RRRR GG:MM, np. [DATE] [TIME].</div> </div> </div> <div class="mb-3 row" id="div_id_advicer"> <label class="col-form-label pt-0 col-lg-3 requiredField" for="id_advicer">
                 Radzący<span class="asteriskField">*</span> </label> <div class="col-lg-9"> <select aria-describedby="id_advicer_helptext" class="select form-select" id="id_advicer" name="advicer" required> <option value="">---------</option> <option value="1">Anna Administrator (team)</option> <option value="2">Bartosz Kierownik (team)</option> <option selected value="3">Celina Wsparcie (team)</option> <option value="4">Dawid Obserwator (team)</option>
 
 </select> <div class="form-text" id="id_advicer_helptext">Osoba, która udzieliła porady</div> </div> </div> <div class="mb-3 row" id="div_id_comment"> <label class="col-form-label pt-0 col-lg-3" for="id_comment">
