@@ -1,6 +1,7 @@
 import itertools
 import logging
 import re
+from collections import defaultdict
 
 import requests
 from dateutil.relativedelta import relativedelta
@@ -464,6 +465,18 @@ class Case(models.Model):
 
     def get_users_with_perms(self, *args, **kwargs):
         return get_users_with_perms(self, with_group_users=False, *args, **kwargs)
+
+    def get_users_with_perm_names(self):
+        """People involved in the case, each with their permissions in perm_names."""
+        names = defaultdict(list)
+        for user_id, name in self.caseuserobjectpermission_set.values_list(
+            "user_id", "permission__name"
+        ):
+            names[user_id].append(gettext(name))
+        users = list(self.get_users_with_perms())
+        for user in users:
+            user.perm_names = ", ".join(sorted(names[user.pk]))
+        return users
 
     def __str__(self):
         return self.name
