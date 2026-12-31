@@ -15,7 +15,6 @@ from typing import Any
 from celery import Task, shared_task
 from celery.exceptions import SoftTimeLimitExceeded
 from celery.utils.log import get_task_logger
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.mail import mail_admins
@@ -56,7 +55,10 @@ def run_court_session_parser(
     Returns:
         A dict containing execution summary and any per-court errors.
     """
-    deadline = time.monotonic() + settings.CELERY_TASK_SOFT_TIME_LIMIT
+    # The same choice as in a Celery worker: the limit from the decorator of this
+    # task, or else the global one.
+    soft_time_limit = self.soft_time_limit or self.app.conf.task_soft_time_limit
+    deadline = time.monotonic() + soft_time_limit
     task_id = self.request.id
     normalized_court_ids = _normalize_court_ids(court_ids)
 
@@ -97,7 +99,10 @@ def run_court_session_parser(
         deadline=deadline,
     )
 
-    return _finalize_task_result(result)
+    result = _finalize_task_result(result)
+    if result["courts_skipped"]:
+        _mail_skipped_courts(result)
+    return result
 
 
 def _normalize_court_ids(
@@ -159,9 +164,10 @@ def _get_courts_to_process(
     Return the concrete list of courts to process.
 
     Courts are filtered by optional IDs and parser key, then restricted to those
-    with an active parser according to `court.parser_status`.
+    with an active parser according to `court.parser_status`. The order is random,
+    so that a slow website does not make us skip the same courts every day.
     """
-    qs = Court.objects.all()
+    qs = Court.objects.order_by("?")
 
     if court_ids:
         qs = qs.filter(id__in=court_ids)
@@ -195,7 +201,7 @@ def _process_all_courts(
     result: dict[str, Any],
     deadline: float,
 ) -> None:
-    """Process all selected courts and accumulate summary metrics."""
+    """Process the courts that fit in the time limit and record the skipped ones."""
     # Manager also logs each action via `logger` directly; these buffers just
     # satisfy its stdout/stderr file-like interface without duplicating that
     # logging (unlike a logger-backed writer would).
@@ -206,20 +212,49 @@ def _process_all_courts(
     )
 
     request_budget = max(sum(parser.TIMEOUT) for parser in parser_registry.values())
-    for index, court in enumerate(courts_list):
-        if deadline - time.monotonic() < request_budget + TIME_MARGIN_SECONDS:
-            result["skipped_courts"] = [
-                {"court_id": item.id, "court_name": str(item)}
-                for item in courts_list[index:]
-            ]
-            result["courts_skipped"] = len(result["skipped_courts"])
-            logger.warning(
-                "Court session parser task id=%s nearing soft time limit, skipping %s",
-                result["task_id"],
-                result["skipped_courts"],
-            )
-            break
-        _process_single_court(court=court, manager=manager, result=result)
+    try:
+        for court in courts_list:
+            if deadline - time.monotonic() < request_budget + TIME_MARGIN_SECONDS:
+                break
+            _process_single_court(court=court, manager=manager, result=result)
+    except SoftTimeLimitExceeded:
+        # A slow but steady download can take longer than its timeouts. Keep the
+        # summary: the interrupted court counts as skipped, like the rest.
+        logger.warning(
+            "Court session parser task id=%s exceeded its soft time limit",
+            result["task_id"],
+        )
+
+    processed = result["courts_succeeded"] + result["courts_failed"]
+    skipped = courts_list[processed:]
+    if skipped:
+        result["courts_skipped"] = len(skipped)
+        result["skipped_courts"] = [
+            {"court_id": court.id, "court_name": str(court)} for court in skipped
+        ]
+        logger.warning(
+            "Court session parser task id=%s ran out of time, skipped %s",
+            result["task_id"],
+            result["skipped_courts"],
+        )
+
+
+def _mail_skipped_courts(result: dict[str, Any]) -> None:
+    """Tell the administrators which courts were not updated in this run."""
+    names = "\n".join(
+        f"- {court['court_name']} (id={court['court_id']})"
+        for court in result["skipped_courts"]
+    )
+    mail_admins(
+        subject=(
+            f"Court session parser: {result['courts_skipped']} of "
+            f"{result['courts_total']} court(s) skipped"
+        ),
+        message=(
+            f"The task ran out of time (status: {result['status']}).\n"
+            f"These courts were not updated in this run:\n\n{names}\n"
+        ),
+    )
 
 
 def _process_single_court(
@@ -340,7 +375,7 @@ def _finalize_task_result(result: dict[str, Any]) -> dict[str, Any]:
             result["courts_succeeded"],
             result["total_sessions_created"],
         )
-    elif result["courts_succeeded"] or not result["courts_failed"]:
+    elif result["courts_succeeded"]:
         result["status"] = "completed_partial"
         logger.warning(
             "Court session parser completed partially "
@@ -351,6 +386,14 @@ def _finalize_task_result(result: dict[str, Any]) -> dict[str, Any]:
             result["courts_succeeded"],
             result["courts_failed"],
             result["courts_skipped"],
+        )
+    elif not result["courts_failed"]:
+        result["status"] = "skipped_all_courts"
+        logger.error(
+            "Court session parser had no time for any court "
+            "task_id=%s courts_total=%s",
+            result["task_id"],
+            result["courts_total"],
         )
     else:
         result["status"] = "failed_all_courts"
