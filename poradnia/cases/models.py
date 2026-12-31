@@ -213,11 +213,16 @@ class CaseQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
             ),
         )
 
-    def with_formatted_deadline(self):
-        return self.annotate(
-            # TODO add explicit datetime formatting with TZ for MySql
-            deadline_str=Cast("deadline__time", output_field=CharField())
-        )
+    def with_formatted_deadline(self, user):
+        # TODO add explicit datetime formatting with TZ for MySql
+        deadline = Cast("deadline__time", output_field=CharField())
+        if not user.is_staff:
+            # Null for an internal event, so the table cannot sort or search by it.
+            deadline = expressions.Case(
+                expressions.When(deadline__public=True, then=deadline),
+                output_field=CharField(),
+            )
+        return self.annotate(deadline_str=deadline)
 
     def area_filter(self, jst):
         return self.filter(
@@ -258,11 +263,14 @@ class CaseQuerySet(FormattedDatetimeMixin, UserPrettyNameMixin, QuerySet):
     def ajax_has_deadline_filter(self, request):
         # to provide empty queryset when none of the options is selected
         deadline_query = Q(deadline=0)
+        has_deadline = Q(deadline__isnull=False)
+        if not request.user.is_staff:
+            has_deadline &= Q(deadline__public=True)
         # build query for deadline according to user selection
-        for choice in [("yes", False), ("no", True)]:
+        for choice in [("yes", has_deadline), ("no", ~has_deadline)]:
             filter_name = "has_deadline_" + choice[0]
             if get_numeric_param(request, filter_name):
-                deadline_query |= Q(deadline__isnull=choice[1])
+                deadline_query |= choice[1]
         return self.filter(deadline_query)
 
     def ajax_has_tag_filter(self, request):

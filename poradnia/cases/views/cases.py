@@ -335,7 +335,7 @@ class CaseAjaxDatatableView(PermissionMixin, NoRowDetailsMixin, AjaxDatatableVie
             .with_involved_staff()
             .with_formatted_datetime("created_on", timezone.get_default_timezone())
             .with_formatted_datetime("last_action", timezone.get_default_timezone())
-            .with_formatted_deadline()
+            .with_formatted_deadline(self.request.user)
             .with_user_pretty_name_str("client")
         )
 

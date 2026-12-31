@@ -47,7 +47,7 @@ class EventUpdateViewTestCase(PermissionStatusMixin, TestCase):
     def setUp(self):
         super().setUp()
         self.user = UserFactory(username="john")
-        self.event = EventFactory()
+        self.event = EventFactory(public=True)
         self.permission_object = self.event.case
         self.url = reverse("events:edit", kwargs={"pk": self.event.pk})
 

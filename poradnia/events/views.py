@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -100,7 +101,10 @@ class EventUpdateView(
 
     @cached_property
     def _object(self):
-        return super().get_object()
+        event = super().get_object()
+        if not (event.public or self.request.user.is_staff):
+            raise PermissionDenied
+        return event
 
     def get_object(self, *args, **kwargs):
         return self._object
