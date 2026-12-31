@@ -4,7 +4,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 
 from poradnia.cases.factories import CaseFactory
-from poradnia.judgements.factories import CourtCaseFactory
+from poradnia.judgements.factories import CourtCaseFactory, CourtFactory
 from poradnia.judgements.models import CourtCase
 from poradnia.users.factories import UserFactory
 from poradnia.utils.tests.mixins import PermissionStatusMixin
@@ -19,6 +19,49 @@ class CaseCourtCreateViewTestCase(PermissionStatusMixin, TestCase):
         self.case = CaseFactory()
         self.permission_object = self.case
         self.url = reverse("judgements:create", kwargs={"case_pk": str(self.case.pk)})
+        self.wroclaw = CourtFactory(name="WSA Wrocław", parser_key="WSA_Wroclaw")
+        self.poznan = CourtFactory(name="WSA Poznań", parser_key="WSA_Poznan")
+
+    def _post(self, signature: str, court: object = "") -> object:
+        self.login_permitted_user()
+        court = getattr(court, "pk", court)
+        return self.client.post(self.url, {"signature": signature, "court": court})
+
+    def test_saves_the_signature_as_the_court_writes_it(self) -> None:
+        self._post(" iv  sab/wr708/2026", self.wroclaw)
+        court_case = CourtCase.objects.get()
+        self.assertEqual(court_case.signature, "IV SAB/Wr 708/26")
+        self.assertEqual(court_case.court, self.wroclaw)
+        self.assertEqual(court_case.case, self.case)
+
+    def test_chooses_the_court_from_the_signature(self) -> None:
+        self._post("IV SAB/Wr 708/26")
+        self.assertEqual(CourtCase.objects.get().court, self.wroclaw)
+
+    def test_rejects_the_court_that_does_not_match(self) -> None:
+        response = self._post("IV SAB/Wr 708/26", self.poznan)
+        self.assertEqual(
+            response.context["form"].errors,
+            {"court": ["Sygnatura wskazuje na inny sąd: WSA Wrocław."]},
+        )
+        self.assertFalse(CourtCase.objects.exists())
+
+    def test_same_signature_written_differently_is_a_duplicate(self) -> None:
+        self._post("IV SAB/Wr 708/26")
+        response = self._post("IV  SAB/WR 708/2026")
+        self.assertTrue(response.context["form"].errors)
+        self.assertEqual(CourtCase.objects.count(), 1)
+
+    def test_other_courts_are_not_checked(self) -> None:
+        district = CourtFactory(name="Sąd Rejonowy", parser_key="")
+        self._post("VIII Gz  12/26", district)
+        court_case = CourtCase.objects.get()
+        self.assertEqual(court_case.signature, "VIII Gz 12/26")
+        self.assertEqual(court_case.court, district)
+
+    def test_court_missing_from_the_database(self) -> None:
+        self._post("III OSK 907/26")
+        self.assertIsNone(CourtCase.objects.get().court)
 
 
 class CaseCourtUpdateViewTestCase(PermissionStatusMixin, TestCase):
