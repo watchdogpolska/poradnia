@@ -518,6 +518,12 @@ LETTER_RECEIVE_ALLOWED_IPS = [
     ip for ip in env.str("LETTER_RECEIVE_ALLOWED_IPS", "").split(",") if ip
 ]
 
+# An e-mail from a team member goes straight to the client only when its DKIM
+# signature proves the sender. Otherwise it is saved as an internal letter.
+LETTER_RECEIVE_VERIFY_STAFF_SENDER = env.bool(
+    "LETTER_RECEIVE_VERIFY_STAFF_SENDER", True
+)
+
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 TINYMCE_DEFAULT_CONFIG = {

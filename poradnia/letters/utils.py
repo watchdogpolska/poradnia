@@ -7,9 +7,11 @@ import re
 import string
 from email import policy
 from email.parser import BytesParser
+from email.utils import parseaddr
 from html import unescape
 from html.parser import HTMLParser
 
+import dkim
 import nh3
 from django.conf import settings
 from django.core.files.base import File
@@ -133,6 +135,45 @@ def get_bytes_from_file(file):
     except Exception as error:
         logger.error("Skipping %s due to eml decompression error: %s", file.name, error)
     return b""
+
+
+def is_sender_verified(eml, address, dnsfunc=dkim.get_txt):
+    """
+    Check that the DKIM signature of an e-mail proves it comes from the address.
+
+    The signature is checked here, with the key from DNS. The sender could add
+    Authentication-Results headers themselves.
+    """
+    try:
+        if eml.startswith(b"\x1f\x8b"):
+            eml = gzip.decompress(eml)
+        message = BytesParser(policy=policy.default).parsebytes(eml, headersonly=True)
+        senders = [parseaddr(str(x))[1].lower() for x in message.get_all("From", [])]
+        # With two From headers the signature could cover the other one.
+        if senders != [address.lower()]:
+            return False
+        domain = senders[0].rpartition("@")[2]
+        # A few are enough, as each one can wait for DNS.
+        for index in range(min(len(message.get_all("DKIM-Signature", [])), 5)):
+            signature = dkim.DKIM(eml, logger=logger)
+            try:
+                verified = signature.verify(index, dnsfunc=dnsfunc)
+            except dkim.DKIMException as error:
+                logger.info("Skipping DKIM signature %s: %s", index, error)
+                continue
+            signer = signature.domain.decode().lower() if verified else ""
+            if (
+                verified
+                and (domain == signer or domain.endswith(f".{signer}"))
+                and b"from" in signature.include_headers
+                # With a length, anyone can add text at the end of the message.
+                and b"l" not in signature.signature_fields
+            ):
+                return True
+    except Exception:
+        # The message comes from outside. Never lose a letter because of it.
+        logger.exception("Could not check the DKIM signature")
+    return False
 
 
 def get_html_from_eml_file(eml_file=None):
