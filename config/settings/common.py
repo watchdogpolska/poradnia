@@ -23,6 +23,10 @@ env = environ.Env()
 env.read_env(str(ROOT_DIR(".env")))
 APP_MODE = env.str("APP_MODE", "DEMO")
 
+# "main" or "alternative" shows always the same donate popup. Empty: it depends
+# on the date. The saved pages of the WCAG checks need one that never changes.
+DONATE_POPUP = env.str("DONATE_POPUP", "")
+
 # APP CONFIGURATION
 DJANGO_APPS = (
     # Default Django apps:

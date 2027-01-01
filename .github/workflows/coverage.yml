@@ -28,6 +28,8 @@ env:
 
 jobs:
   coverage:
+    # In a fork this would only repeat what web.yml does in the pull request.
+    if: github.repository == 'watchdogpolska/poradnia'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,8 +38,6 @@ jobs:
         with:
           targets: web,gulp
           save-cache: ${{ env.SAVE_CACHE }}
-      - name: Collect static files
-        run: docker compose run web python manage.py collectstatic --no-input
       - name: Run unit tests with coverage
         run: make coverage
       - name: Publish coverage report to job summary
@@ -59,7 +59,9 @@ jobs:
   # Saves what wcag_mode_checks in web.yml restores. Does nothing when the
   # caches for this Playwright version are already there.
   playwright_cache:
-    if: contains(fromJSON('["master", "dev", "mobile"]'), github.ref_name)
+    if: >-
+      github.repository == 'watchdogpolska/poradnia' &&
+      contains(fromJSON('["master", "dev", "mobile"]'), github.ref_name)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

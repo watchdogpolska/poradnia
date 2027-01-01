@@ -68,6 +68,29 @@ const RULES = [
     replacement: "$1[YEAR]",
   },
   {
+    // The dashboard has a column and an option for every year since 2018, so
+    // it grows every 1 January.
+    label: "Dashboard export button year (data-current-year)",
+    re: /(data-current-year=")\d{4}(?=")/g,
+    replacement: "$1[YEAR]",
+  },
+  {
+    label: "Dashboard year columns (`<th>2018</th>` and the next ones)",
+    re: /(?:<th>\d{4}<\/th>\s*)+/g,
+    replacement: "<th>[YEARS]</th>",
+  },
+  {
+    // All seeded cases are from the current year, so the earlier columns are 0.
+    label: "Dashboard cells of the years without cases (`<td>0</td>` in a row)",
+    re: /(?:<td>0<\/td>\s*){2,}/g,
+    replacement: "<td>[ZEROS]</td>",
+  },
+  {
+    label: "Dashboard year options (`<option>2026` and the next ones)",
+    re: /(?:<option(?: selected(?:="")?)? value="\d{4}">\d{4}<\/option>\s*)+/g,
+    replacement: "<option>[YEARS]</option>",
+  },
+  {
     // Django admin date_hierarchy query params on changelists; seed rows
     // are dated relative to "now", so these drift every day.
     label: "Django admin date_hierarchy params (field__day=/__month=/__year=)",

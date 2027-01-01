@@ -1,8 +1,5 @@
 FROM cypress/included:16.6.0
 
-RUN apt-get update && apt-get install -y --no-install-recommends wait-for-it \
- && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /e2e
 # Dependencies first, so editing a spec does not reinstall them. There is
 # no package-lock.json here, so "npm ci" after "npm install" only installed

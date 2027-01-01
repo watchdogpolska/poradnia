@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse, reverse_lazy
 from tinycontent.models import TinyContent
 
@@ -146,6 +146,18 @@ class DonatePopupTestCase(TestCase):
         self.assertNotContains(resp, self.main_popup_marker)
         self.assertContains(resp, self.alternative_popup_marker)
         self.assertContains(resp, self.script_marker, count=1)
+
+    @override_settings(DONATE_POPUP="alternative")
+    def test_setting_chooses_alternative_popup(self, mock_datetime):
+        resp = self._home(mock_datetime, datetime(2026, 3, 15))
+        self.assertNotContains(resp, self.main_popup_marker)
+        self.assertContains(resp, self.alternative_popup_marker)
+
+    @override_settings(DONATE_POPUP="main")
+    def test_setting_chooses_main_popup(self, mock_datetime):
+        resp = self._home(mock_datetime, datetime(2026, 9, 1))
+        self.assertContains(resp, self.main_popup_marker)
+        self.assertNotContains(resp, self.alternative_popup_marker)
 
     def test_staff_get_no_alternative_popup(self, mock_datetime):
         resp = self._home(mock_datetime, datetime(2026, 9, 1), user=StaffFactory())
