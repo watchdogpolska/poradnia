@@ -932,6 +932,17 @@ class ProtectedMediaViewTestCase(TestCase):
         self.assertEqual(resp.status_code, 200)
         self._content(resp)
 
+    def test_staff_without_second_factor_cannot_download(self):
+        user = self._login_with_case_access(is_staff=True)
+        session = self.client.session
+        session["account_authentication_methods"] = [{"method": "password"}]
+        session.save()
+        for url in (self.attachment_url, self.eml_url, user.picture.url):
+            resp = self.client.get(url)
+            self.assertRedirects(
+                resp, reverse("mfa_index"), fetch_redirect_response=False
+            )
+
     def test_user_without_case_access_gets_404(self):
         self.client.login(username=UserFactory().username, password="pass")
         self.assertEqual(self.client.get(self.attachment_url).status_code, 404)

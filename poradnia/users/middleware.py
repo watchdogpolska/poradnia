@@ -82,20 +82,18 @@ class EnforceStaffMfaOnPasswordLoginMiddleware:
         path = request.path_info
 
         static_url = getattr(settings, "STATIC_URL", "/static/")
-        media_url = getattr(settings, "MEDIA_URL", "/media/")
 
-        # Only treat STATIC_URL / MEDIA_URL as path prefixes when they look like paths
+        # Only treat STATIC_URL as a path prefix when it looks like a path
         static_prefix = static_url if static_url.startswith("/") else "/static/"
-        media_prefix = media_url if media_url.startswith("/") else "/media/"
 
         # Skip if user not authenticated
         # Only enforce for staff/superuser
-        # Exempt static/media and exempt url names
+        # Exempt static files and exempt url names. Not media: letters and
+        # attachments are there.
         if (
             (not user or not user.is_authenticated)
             or not (user.is_staff or user.is_superuser)
             or path.startswith(static_prefix)
-            or path.startswith(media_prefix)
             or path in ("/favicon.ico", "/robots.txt")
         ):
             return self.get_response(request)
