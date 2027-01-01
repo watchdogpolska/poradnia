@@ -8,6 +8,8 @@ graphviz==0.21
 factory-boy==3.3.3
 django-coverage-plugin==3.2.2
 django-test-plus==2.7.0
+# Shows the traceback of a test that failed in another process.
+tblib==3.2.2
 vcrpy==9.4.2
 ipdb==0.13.13
 

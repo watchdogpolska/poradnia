@@ -1,3 +1,4 @@
+import multiprocessing
 from unittest.mock import patch
 
 from django.db import transaction
@@ -20,6 +21,14 @@ class TestRunner(DiscoverRunner):
     """
 
     __test__ = False
+
+    def __init__(self, *args, **kwargs):
+        # Python 3.14 starts processes with "forkserver" by default. Django 5.2
+        # cannot run parallel tests in them: they have no connection to their
+        # copy of the database, nor the patch below.
+        if "fork" in multiprocessing.get_all_start_methods():
+            multiprocessing.set_start_method("fork", force=True)
+        super().__init__(*args, **kwargs)
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)

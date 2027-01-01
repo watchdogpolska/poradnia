@@ -31,9 +31,9 @@ test: wait_mysql
 	docker compose run web python manage.py test --keepdb --verbosity=2 --exclude-tag=live ${TEST}
 
 coverage: wait_mysql # same as test, but measured with coverage.py (see .coveragerc)
-	docker compose exec -t db mysql --user=root --password=password -e "DROP DATABASE IF EXISTS test_poradnia;"
-	docker compose run web coverage run manage.py test --keepdb --verbosity=2 --exclude-tag=live ${TEST}
-	docker compose run web coverage report
+	docker compose run --rm web coverage run manage.py test --parallel=4 --noinput --verbosity=2 --exclude-tag=live ${TEST}
+	docker compose run --rm web coverage combine
+	docker compose run --rm web coverage report
 
 e2e: wait_mysql
 	docker compose --file docker-compose.yml --file docker-compose.test.yml up --build --exit-code-from tests db web tests
