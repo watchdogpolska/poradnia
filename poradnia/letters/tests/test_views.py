@@ -611,6 +611,22 @@ class ReceiveEmailTestCase(TestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 405)
 
+    def test_refuse_wrong_secret(self):
+        for secret in ("", "wrong", "zażółć"):
+            with self.subTest(secret=secret):
+                response = self.client.post(
+                    self.url, self._get_body(), query_params={"secret": secret}
+                )
+                self.assertEqual(response.status_code, 403)
+        self.assertFalse(Letter.objects.exists())
+
+    @patch("poradnia.letters.views.cbv.LETTER_RECEIVE_SECRET", "")
+    def test_refuse_every_request_when_secret_is_not_set(self):
+        for url in (self.url, f"{self.url}?secret="):
+            response = self.client.post(url, self._get_body())
+            self.assertEqual(response.status_code, 403)
+        self.assertFalse(Letter.objects.exists())
+
     @override_settings(LETTER_RECEIVE_ALLOWED_IPS=["203.0.113.1"])
     def test_refuse_request_from_disallowed_ip(self):
         response = self.client.post(path=self.authenticated_url, data=self._get_body())
