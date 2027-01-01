@@ -808,12 +808,41 @@ class ReceiveEmailTestCase(TestCase):
         case = CaseFactory(handled=False)
         staff = UserFactory(is_staff=True)
         assign_perm("cases.can_send_to_client", staff, case)
+        with patch(
+            "poradnia.letters.views.cbv.is_sender_verified", return_value=True
+        ) as verify:
+            response = self.client.post(
+                path=self.authenticated_url,
+                data=self._get_body(case, from_=staff.email),
+            )
+        verify.assert_called_once_with(self.get_eml_content(), staff.email)
+        letter = Letter.objects.get(pk=response.json()["letter"])
+        self.assertEqual(letter.status, Letter.STATUS.done)
+        self.assertEqual(letter.eml.read(), self.get_eml_content())
+        self.assertTrue(Case.objects.get(pk=case.pk).handled)
+
+    def test_unverified_staff_sender_creates_internal_letter(self):
+        case = CaseFactory(handled=False, client__is_staff=False)
+        staff = UserFactory(is_staff=True)
+        assign_perm("cases.can_send_to_client", staff, case)
+        response = self.client.post(
+            path=self.authenticated_url, data=self._get_body(case, from_=staff.email)
+        )
+        letter = Letter.objects.get(pk=response.json()["letter"])
+        self.assertEqual(letter.status, Letter.STATUS.staff)
+        self.assertFalse(Case.objects.get(pk=case.pk).handled)
+        self.assertNotIn(case.client.email, [x.to[0] for x in mail.outbox])
+
+    @override_settings(LETTER_RECEIVE_VERIFY_STAFF_SENDER=False)
+    def test_staff_sender_verification_can_be_turned_off(self):
+        case = CaseFactory()
+        staff = UserFactory(is_staff=True)
+        assign_perm("cases.can_send_to_client", staff, case)
         response = self.client.post(
             path=self.authenticated_url, data=self._get_body(case, from_=staff.email)
         )
         letter = Letter.objects.get(pk=response.json()["letter"])
         self.assertEqual(letter.status, Letter.STATUS.done)
-        self.assertTrue(Case.objects.get(pk=case.pk).handled)
 
     @override_settings(SIMILAR_CASES_INDEX_ENABLED=False)
     def test_new_case_enqueues_new_case_pipeline(self):

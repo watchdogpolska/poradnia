@@ -38,7 +38,11 @@ from django_filters.views import FilterView
 
 from poradnia.cases.models import Case
 from poradnia.letters.settings import LETTER_RECEIVE_SECRET
-from poradnia.letters.utils import get_html_from_eml_file, sanitize_html
+from poradnia.letters.utils import (
+    get_html_from_eml_file,
+    is_sender_verified,
+    sanitize_html,
+)
 from poradnia.template_mail.delivery import set_requester_email
 from poradnia.template_mail.utils import TemplateKey, TemplateMailManager
 from poradnia.users.utils import PermissionMixin
@@ -509,7 +513,7 @@ class ReceiveEmailView(View):
             created_by_is_staff=actor.is_staff,
             case=case,
             genre=Letter.GENRE.mail,
-            status=self.get_letter_status(actor=actor, case=case),
+            status=self.get_letter_status(request, actor, case, manifest),
             text=manifest["text"]["content"],
             signature=manifest["text"]["quote"],
             eml=File(self.request.FILES["eml"]),
@@ -683,11 +687,23 @@ class ReceiveEmailView(View):
             )
         return case, created
 
-    def get_letter_status(self, actor, case):
-        if actor.is_staff and not actor.has_perm("cases.can_send_to_client", case):
-            return Letter.STATUS.staff
-        else:
+    def get_letter_status(self, request, actor, case, manifest):
+        if not actor.is_staff:
             return Letter.STATUS.done
+        if not actor.has_perm("cases.can_send_to_client", case):
+            return Letter.STATUS.staff
+        if settings.LETTER_RECEIVE_VERIFY_STAFF_SENDER:
+            eml = request.FILES["eml"]
+            eml.seek(0)
+            verified = is_sender_verified(eml.read(), manifest["headers"]["from"][0])
+            eml.seek(0)
+            if not verified:
+                logger.warning(
+                    "Letter from staff user %s saved as internal: sender not verified",
+                    actor.pk,
+                )
+                return Letter.STATUS.staff
+        return Letter.STATUS.done
 
 
 class AttachmentTextContentModalView(PermissionMixin, View):
