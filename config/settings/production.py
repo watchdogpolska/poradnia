@@ -40,6 +40,11 @@ CACHES = {"default": env.cache()}
 
 ALLOWED_HOSTS = env.str("DJANGO_ALLOWED_HOSTS", default="localhost,").split(",")
 
+SESSION_COOKIE_SECURE = env.bool("DJANGO_SESSION_COOKIE_SECURE", default=True)
+# Browsers remember for this long to use only HTTPS. Start with a short time and
+# raise it, e.g. to a year (31536000), when everything works. 0 turns it off.
+SECURE_HSTS_SECONDS = env.int("DJANGO_SECURE_HSTS_SECONDS", default=3600)
+
 CSRF_TRUSTED_ORIGINS = env.str(
     "DJANGO_CSRF_TRUSTED_ORIGINS", default="http://localhost,"
 ).split(",")
