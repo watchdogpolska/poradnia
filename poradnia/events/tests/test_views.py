@@ -41,6 +41,17 @@ class EventCreateViewTestCase(PermissionStatusMixin, TestCase):
         self.assertEqual(event.deadline, True)
 
 
+class CalendarItemTestCase(TestCase):
+    def test_escapes_event_text_and_case_name(self):
+        event = EventFactory(
+            case__name="<script>alert(1)</script>", text='" onmouseover="alert(2)'
+        )
+        html = event.render_calendar_item
+        self.assertNotIn("<script>", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+        self.assertIn('title="&quot; onmouseover=&quot;alert(2)"', html)
+
+
 class EventUpdateViewTestCase(PermissionStatusMixin, TestCase):
     permission = ["cases.can_add_record"]
 

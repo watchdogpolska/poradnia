@@ -194,14 +194,15 @@ class Event(AbstractRecord):
 
     @property
     def render_calendar_item(self):
-        title = self.text
+        # The calendar is inserted as HTML, and both texts are written by users.
+        title = escape(self.text)
         text = (
             self.render_court_session
             + self.render_deadline
             + self.render_completed
             + self.render_public
             + "<br> "
-            + str(self.case)
+            + escape(self.case)
         )
         url = self.get_absolute_url()
         return mark_safe(
