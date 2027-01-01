@@ -2,6 +2,13 @@
 # Repo-relative paths in coverage.xml, so Codecov maps them to the repo
 # without knowing about the container's /code mount.
 relative_files = True
+# Tests run in several processes, each with its own data file. Join them with
+# "coverage combine".
+concurrency = multiprocessing
+parallel = True
+# The default on Python 3.14, "sysmon", misses lines in processes that the tests
+# start: they inherit the lines already marked as seen.
+core = ctrace
 source = poradnia
 omit =
     */migrations/*

@@ -39,14 +39,9 @@ jobs:
           # falls back to the default token over HTTPS.
           ssh-key: ${{ env.IS_RENOVATE == 'true' &&
             secrets.FRONTEND_BOT_SSH_KEY || '' }}
-      - name: Align container user with runner UID/GID
-        # docker-compose.yml defaults UID/GID to 1000, which only matches the
-        # checked-out file ownership by coincidence on dev machines. Without
-        # this, containers can't write to the bind-mounted repo (logs/,
-        # staticfiles/, poradnia/static/).
-        run: |
-          echo "UID=$(id -u)" >> .env
-          echo "GID=$(id -g)" >> .env
+      - uses: ./.github/actions/setup-app
+        with:
+          targets: web,gulp
       - name: Collect statics
         run: docker compose run web python manage.py collectstatic --no-input
       - name: Build and run frontend

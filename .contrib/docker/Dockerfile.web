@@ -31,6 +31,9 @@ COPY requirements/*.txt ./requirements/
 # does not download all the others again.
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install -r requirements/dev.txt
+# The client refuses the self-signed certificate of the development database, and
+# "manage.py test --parallel" then gets empty copies of the test database.
+RUN printf '[client]\nskip-ssl-verify-server-cert\n' > /etc/mysql/conf.d/dev.cnf
 RUN groupadd -g ${GID} appuser \
  && useradd -u ${UID} -g ${GID} -m -s /bin/bash appuser
 USER appuser

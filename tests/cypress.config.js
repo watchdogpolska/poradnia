@@ -19,7 +19,8 @@ module.exports = defineConfig({
 
     // Make sure we use the new support entrypoint used by Cypress >=10
     supportFile: "cypress/support/e2e.js",
-    video: true,
+    // Nobody watched the recordings. Turn it on here to debug a test.
+    video: false,
     videosFolder: "cypress/videos",
     screenshotsFolder: "cypress/screenshots",
 

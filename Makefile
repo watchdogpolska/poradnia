@@ -31,12 +31,23 @@ test: wait_mysql
 	docker compose run web python manage.py test --keepdb --verbosity=2 --exclude-tag=live ${TEST}
 
 coverage: wait_mysql # same as test, but measured with coverage.py (see .coveragerc)
-	docker compose exec -t db mysql --user=root --password=password -e "DROP DATABASE IF EXISTS test_poradnia;"
-	docker compose run web coverage run manage.py test --keepdb --verbosity=2 --exclude-tag=live ${TEST}
-	docker compose run web coverage report
+	docker compose run --rm web coverage run manage.py test --parallel=4 --noinput --verbosity=2 --exclude-tag=live ${TEST}
+	docker compose run --rm web coverage combine
+	docker compose run --rm web coverage report
 
 e2e: wait_mysql
 	docker compose --file docker-compose.yml --file docker-compose.test.yml up --build --exit-code-from tests db web tests
+
+# Start the app with the sample data of the WCAG checks, in its own database.
+# Needs A11Y_SEED_PASSWORD, the password for the accounts it creates.
+wcag-app: wait_mysql
+	docker compose exec -T db mysql -uroot -ppassword -e \
+		"CREATE DATABASE IF NOT EXISTS poradnia_a11y CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;"
+	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
+		run --rm web python manage.py migrate
+	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
+		run --rm -e A11Y_SEED_PASSWORD web python tests/wcag/seed_a11y.py --reset
+	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml up -d web
 
 # Regenerate the committed WCAG normal-mode baseline (tests/wcag/playwright/baseline/)
 # before committing a PR that changes normal-mode output - see
@@ -46,21 +57,12 @@ e2e: wait_mysql
 # against it, rebuilds frontend assets, then runs the Playwright capture on
 # the host (Playwright needs a real Chromium, not the web container) before
 # switching the web container back to its normal (non-a11y) config.
-wcag-baseline: A11Y_SEED_PASSWORD := $(shell openssl rand -base64 24)
-wcag-baseline: wait_mysql
-	docker compose exec -T db mysql -uroot -ppassword -e \
-		"CREATE DATABASE IF NOT EXISTS poradnia_a11y CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;"
-	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
-		run --rm web python manage.py migrate
-	docker compose up -d --remove-orphans maildump
-	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
-		run --rm -e A11Y_SEED_PASSWORD="$(A11Y_SEED_PASSWORD)" \
-		web python tests/wcag/seed_a11y.py --reset
-	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml up -d web
+wcag-baseline: export A11Y_SEED_PASSWORD := $(shell openssl rand -base64 24)
+wcag-baseline: wcag-app
 	$(MAKE) gulp
 	$(MAKE) wcag-assets-sha
 	cd tests/wcag/playwright && npm install && npx playwright install chromium && \
-		A11Y_SEED_PASSWORD="$(A11Y_SEED_PASSWORD)" node baseline_capture.js
+		node baseline_capture.js
 	docker compose up -d web
 	@echo ""
 	@echo "Baseline regenerated. Review before committing:"
