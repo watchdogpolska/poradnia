@@ -462,9 +462,12 @@ class ReceiveEmailView(View):
         ):
             logger.error(f"Rejected webhook request from disallowed IP {client_ip}.")
             raise PermissionDenied
-        if not hmac.compare_digest(
-            request.GET.get("secret", ""), LETTER_RECEIVE_SECRET
-        ):
+        if not LETTER_RECEIVE_SECRET:
+            logger.error("Rejected webhook request: LETTER_RECEIVE_SECRET is not set.")
+            raise PermissionDenied
+        # As bytes: compare_digest() accepts only ASCII in strings.
+        secret = request.GET.get("secret", "")
+        if not hmac.compare_digest(secret.encode(), LETTER_RECEIVE_SECRET.encode()):
             raise PermissionDenied
 
     def create_user(self, manifest):
