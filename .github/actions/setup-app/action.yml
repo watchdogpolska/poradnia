@@ -41,7 +41,6 @@ runs:
         set: |
           web.tags=poradnia-web
           gulp.tags=poradnia-gulp
-          ngrok.tags=poradnia-ngrok
           tests.tags=poradnia-tests
           web.cache-from=type=gha,scope=web
           gulp.cache-from=type=gha,scope=gulp

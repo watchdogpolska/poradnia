@@ -236,7 +236,7 @@
                 
     <div class="dashboard-page-header">
         <h1 class="h3">Panel raportów</h1>
-        <button class="btn btn-default" data-current-year="2026" data-export-url="/dashboard/export/" id="dashboard-export-btn" type="button">
+        <button class="btn btn-default" data-current-year="[YEAR]" data-export-url="/dashboard/export/" id="dashboard-export-btn" type="button">
             <i aria-hidden="true" class="fas fa-file-excel"></i>
             Pobierz Excel
         </button>
@@ -282,25 +282,7 @@
                     
                         <th>Wskaźnik</th>
                     
-                        <th>2018</th>
-                    
-                        <th>2019</th>
-                    
-                        <th>2020</th>
-                    
-                        <th>2021</th>
-                    
-                        <th>2022</th>
-                    
-                        <th>2023</th>
-                    
-                        <th>2024</th>
-                    
-                        <th>2025</th>
-                    
-                        <th>2026</th>
-                    
-                        <th>suma</th>
+                        <th>[YEARS]</th><th>suma</th>
                     
                 </tr>
             </thead>
@@ -310,23 +292,7 @@
                         
                             <td>Nowe sprawy</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>65</td>
+                            <td>[ZEROS]</td><td>65</td>
                         
                             <td>65</td>
                         
@@ -336,23 +302,7 @@
                         
                             <td>Nowi użytkownicy ze sprawami</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>2</td>
+                            <td>[ZEROS]</td><td>2</td>
                         
                             <td>2</td>
                         
@@ -362,23 +312,7 @@
                         
                             <td>Listy utworzone przez zespół</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>20</td>
+                            <td>[ZEROS]</td><td>20</td>
                         
                             <td>20</td>
                         
@@ -388,23 +322,7 @@
                         
                             <td>Załączniki utworzone przez zespół</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>1</td>
+                            <td>[ZEROS]</td><td>1</td>
                         
                             <td>1</td>
                         
@@ -414,23 +332,7 @@
                         
                             <td>Sprawy sądowe</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>1</td>
+                            <td>[ZEROS]</td><td>1</td>
                         
                             <td>1</td>
                         
@@ -440,23 +342,7 @@
                         
                             <td>Rozprawy sądowe</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>1</td>
+                            <td>[ZEROS]</td><td>1</td>
                         
                             <td>1</td>
                         
@@ -466,23 +352,7 @@
                         
                             <td>Wydarzenia</td>
                         
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>0</td>
-                        
-                            <td>3</td>
+                            <td>[ZEROS]</td><td>3</td>
                         
                             <td>3</td>
                         
@@ -501,25 +371,7 @@
     <label for="cases-year">Rok</label>
     <select class="form-control" hx-get="/dashboard/cases/" hx-swap="innerHTML" hx-target="#cases-tables" hx-trigger="change" id="cases-year" name="year">
         
-            <option selected value="2026">2026</option>
-        
-            <option value="2025">2025</option>
-        
-            <option value="2024">2024</option>
-        
-            <option value="2023">2023</option>
-        
-            <option value="2022">2022</option>
-        
-            <option value="2021">2021</option>
-        
-            <option value="2020">2020</option>
-        
-            <option value="2019">2019</option>
-        
-            <option value="2018">2018</option>
-        
-    </select>
+            <option>[YEARS]</option></select>
 </div>
 
             <div id="cases-tables"></div>
@@ -531,25 +383,7 @@
     <label for="advices-year">Rok</label>
     <select class="form-control" hx-get="/dashboard/advices/" hx-swap="innerHTML" hx-target="#advices-tables" hx-trigger="change" id="advices-year" name="year">
         
-            <option selected value="2026">2026</option>
-        
-            <option value="2025">2025</option>
-        
-            <option value="2024">2024</option>
-        
-            <option value="2023">2023</option>
-        
-            <option value="2022">2022</option>
-        
-            <option value="2021">2021</option>
-        
-            <option value="2020">2020</option>
-        
-            <option value="2019">2019</option>
-        
-            <option value="2018">2018</option>
-        
-    </select>
+            <option>[YEARS]</option></select>
 </div>
 
             <div id="advices-tables"></div>

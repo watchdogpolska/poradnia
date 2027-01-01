@@ -28,6 +28,8 @@ env:
 
 jobs:
   coverage:
+    # In a fork this would only repeat what web.yml does in the pull request.
+    if: github.repository == 'watchdogpolska/poradnia'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,8 +38,6 @@ jobs:
         with:
           targets: web,gulp
           save-cache: ${{ env.SAVE_CACHE }}
-      - name: Collect static files
-        run: docker compose run web python manage.py collectstatic --no-input
       - name: Run unit tests with coverage
         run: make coverage
       - name: Publish coverage report to job summary
@@ -57,9 +57,11 @@ jobs:
           fail_ci_if_error: false
 
   # Saves what wcag_mode_checks in web.yml restores. Does nothing when the
-  # caches for this Playwright version are already there.
+  # cache for this Playwright version is already there.
   playwright_cache:
-    if: contains(fromJSON('["master", "dev", "mobile"]'), github.ref_name)
+    if: >-
+      github.repository == 'watchdogpolska/poradnia' &&
+      contains(fromJSON('["master", "dev", "mobile"]'), github.ref_name)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -69,15 +71,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('tests/wcag/playwright/package-lock.json') }}
-      - name: Cache apt packages
-        id: apt
-        uses: actions/cache@v6
-        with:
-          path: /var/cache/apt/archives/*.deb
-          key: ${{ runner.os }}-apt-playwright-chromium-${{ hashFiles('tests/wcag/playwright/package-lock.json') }}
       - name: Install Playwright
-        if: steps.browsers.outputs.cache-hit != 'true' || steps.apt.outputs.cache-hit != 'true'
+        if: steps.browsers.outputs.cache-hit != 'true'
         working-directory: tests/wcag/playwright
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install chromium

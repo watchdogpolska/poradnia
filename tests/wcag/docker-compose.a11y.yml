@@ -57,6 +57,11 @@ services:
       # would let the a11y app call the real n8n search.
       N8N_SIMILAR_CASES_WEBHOOK: ""
       N8N_SIMILAR_CASES_INDEX_WEBHOOK: ""
+      # The other popup, shown from 1 January to 2 May, covers the page and is
+      # not in the saved pages.
+      DONATE_POPUP: "alternative"
+      # Nobody reads the mail, so the app does not need maildump here.
+      DJANGO_EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
     command: >-
       bash -c "python manage.py collectstatic --no-input &&
                python manage.py migrate &&
