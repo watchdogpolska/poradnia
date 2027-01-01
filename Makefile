@@ -38,6 +38,17 @@ coverage: wait_mysql # same as test, but measured with coverage.py (see .coverag
 e2e: wait_mysql
 	docker compose --file docker-compose.yml --file docker-compose.test.yml up --build --exit-code-from tests db web tests
 
+# Start the app with the sample data of the WCAG checks, in its own database.
+# Needs A11Y_SEED_PASSWORD, the password for the accounts it creates.
+wcag-app: wait_mysql
+	docker compose exec -T db mysql -uroot -ppassword -e \
+		"CREATE DATABASE IF NOT EXISTS poradnia_a11y CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;"
+	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
+		run --rm web python manage.py migrate
+	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
+		run --rm -e A11Y_SEED_PASSWORD web python tests/wcag/seed_a11y.py --reset
+	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml up -d web
+
 # Regenerate the committed WCAG normal-mode baseline (tests/wcag/playwright/baseline/)
 # before committing a PR that changes normal-mode output - see
 # logs/wcag/README.md §4-5 for what gets committed (HTML + assets.sha256) vs
@@ -46,21 +57,12 @@ e2e: wait_mysql
 # against it, rebuilds frontend assets, then runs the Playwright capture on
 # the host (Playwright needs a real Chromium, not the web container) before
 # switching the web container back to its normal (non-a11y) config.
-wcag-baseline: A11Y_SEED_PASSWORD := $(shell openssl rand -base64 24)
-wcag-baseline: wait_mysql
-	docker compose exec -T db mysql -uroot -ppassword -e \
-		"CREATE DATABASE IF NOT EXISTS poradnia_a11y CHARACTER SET utf8mb4 COLLATE utf8mb4_polish_ci;"
-	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
-		run --rm web python manage.py migrate
-	docker compose up -d --remove-orphans maildump
-	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml \
-		run --rm -e A11Y_SEED_PASSWORD="$(A11Y_SEED_PASSWORD)" \
-		web python tests/wcag/seed_a11y.py --reset
-	docker compose -f docker-compose.yml -f tests/wcag/docker-compose.a11y.yml up -d web
+wcag-baseline: export A11Y_SEED_PASSWORD := $(shell openssl rand -base64 24)
+wcag-baseline: wcag-app
 	$(MAKE) gulp
 	$(MAKE) wcag-assets-sha
 	cd tests/wcag/playwright && npm install && npx playwright install chromium && \
-		A11Y_SEED_PASSWORD="$(A11Y_SEED_PASSWORD)" node baseline_capture.js
+		node baseline_capture.js
 	docker compose up -d web
 	@echo ""
 	@echo "Baseline regenerated. Review before committing:"
