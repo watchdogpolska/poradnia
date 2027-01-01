@@ -1,12 +1,23 @@
-name: Release Image Build and Push
+name: Docker Build and Push
 
-# Pre-release  -> staging image    (from any branch)
-# Full release -> production image (only from commits on master)
+# Builds the production image and sends it to Docker Hub.
+#
+# Push to dev     -> staging image
+# Push to master  -> production image
+# Pre-release     -> staging image    (from any branch)
+# Full release    -> production image (only from commits on master)
+#
+# A push, and not a closed pull request: pull requests from forks get no
+# secrets, so nothing was built after merging them.
 #
 # "prereleased" fires when a pre-release is published; "released" fires when a
 # full release is published or a pre-release is promoted to a full release.
 # Using these two instead of "published" avoids building twice for one release.
 on:
+  push:
+    branches:
+      - master
+      - dev
   release:
     types:
       - prereleased
@@ -15,42 +26,42 @@ on:
 permissions:
   contents: read
 
+env:
+  DEPLOYMENT: ${{ (github.event.release.prerelease || github.ref_name == 'dev') && 'staging' || 'prod' }}
+
+# Only the newest waiting run is kept, so a push must not replace a release.
 concurrency:
-  group: release-image-${{ github.event.release.prerelease && 'staging' || 'prod' }}
+  group: image-${{ github.event_name }}-${{ (github.event.release.prerelease || github.ref_name == 'dev') && 'staging' || 'prod' }}
   cancel-in-progress: false
 
 jobs:
   build-and-push:
+    # Forks have neither the secrets nor a reason to build it.
+    if: github.repository == 'watchdogpolska/poradnia'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout release tag
+      # On a release event this is the tag.
+      - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
           fetch-depth: 0
 
-      - name: Resolve deployment env
+      - name: Resolve version
         env:
-          PRERELEASE: ${{ github.event.release.prerelease }}
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
-          if [[ "$PRERELEASE" == "true" ]]; then
-            DEPLOYMENT="staging"
-          else
-            DEPLOYMENT="prod"
-          fi
-          if [[ ! "$TAG_NAME" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}$ ]]; then
-            echo "::error::Release tag '$TAG_NAME' is not a valid Docker image tag."
+          version=${TAG_NAME:-$(cd poradnia && python version.py)}
+          if [[ ! "$version" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,100}$ ]]; then
+            echo "::error::'$version' is not a valid Docker image tag."
             exit 1
           fi
           {
-            echo "deployment=$DEPLOYMENT"
-            echo "version=$TAG_NAME"
+            echo "version=$version"
             echo "sha=$(git rev-parse HEAD)"
           } >> "$GITHUB_ENV"
 
       - name: Ensure production release is on master
-        if: env.deployment == 'prod'
+        if: github.event_name == 'release' && env.DEPLOYMENT == 'prod'
         env:
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
@@ -76,11 +87,11 @@ jobs:
           file: .contrib/docker/Dockerfile.web.production
           push: true
           # Layer cache in the registry: GitHub's own cache written by
-          # pull_request and release events is not visible to later runs.
+          # release events is not visible to later runs.
           cache-from: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:buildcache
           cache-to: type=registry,ref=${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:buildcache,mode=max
           build-args: |
             GIT_SHA=${{ env.sha }}
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:latest-${{ env.deployment }}
-            ${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:${{ env.version }}-${{ env.deployment }}
+            ${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:latest-${{ env.DEPLOYMENT }}
+            ${{ secrets.DOCKER_USERNAME }}/${{ vars.REPO_NAME }}:${{ env.version }}-${{ env.DEPLOYMENT }}
