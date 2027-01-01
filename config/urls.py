@@ -1,3 +1,4 @@
+from allauth.account.decorators import secure_admin_login
 from django.conf import settings
 from django.contrib import admin
 from django.http import HttpResponseServerError
@@ -10,6 +11,8 @@ from poradnia.template_mail.views import email_catalog_view
 from poradnia.utils.views import messages_catalog_view, ui_mode_view
 
 admin.autodiscover()
+# One login page for everyone, with two-factor authentication and rate limits.
+admin.site.login = secure_admin_login(admin.site.login)
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),

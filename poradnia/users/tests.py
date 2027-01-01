@@ -1014,6 +1014,55 @@ class AllauthMfaPagesTestCase(TestCase):
         self.assertTemplateUsed(resp, "mfa/base_manage.html")
 
 
+class StaffLoginTestCase(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = StaffFactory(is_superuser=True)
+        EmailAddress.objects.create(
+            user=self.user, email=self.user.email, verified=True, primary=True
+        )
+
+    def test_admin_uses_the_common_login_page(self):
+        url = reverse("admin:login")
+        for method in (self.client.get, self.client.post):
+            resp = method(url, {"username": self.user.username, "password": "pass"})
+            self.assertEqual(resp.status_code, 302)
+            self.assertTrue(resp["Location"].startswith(reverse("account_login")))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_client_cannot_open_the_admin_login_page(self):
+        self.client.force_login(UserFactory())
+        self.assertEqual(self.client.get(reverse("admin:login")).status_code, 403)
+
+    def test_password_without_second_factor_does_not_open_the_admin(self):
+        self.client.post(
+            reverse("account_login"),
+            {"login": self.user.username, "password": "pass"},
+        )
+        resp = self.client.get(reverse("admin:index"))
+        self.assertRedirects(resp, reverse("mfa_index"), fetch_redirect_response=False)
+
+    def force_login_without_record(self, user):
+        self.client.force_login(user)
+        session = self.client.session
+        del session["account_authentication_methods"]
+        session.save()
+
+    def test_staff_session_without_login_method_is_closed(self):
+        self.force_login_without_record(self.user)
+        resp = self.client.get(reverse("admin:index"))
+        self.assertRedirects(
+            resp,
+            f"{reverse('account_login')}?next={reverse('admin:index')}",
+            fetch_redirect_response=False,
+        )
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_client_session_without_login_method_stays(self):
+        self.force_login_without_record(UserFactory())
+        self.assertEqual(self.client.get(reverse("cases:list")).status_code, 200)
+
+
 class DeleteSpamUsersCommandTestCase(TestCase):
     def call(self, answer="y", **options):
         out = StringIO()

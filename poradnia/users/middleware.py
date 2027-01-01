@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 
 from django.conf import settings
+from django.contrib.auth import logout
+from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import redirect
 from django.urls import resolve, reverse
 
@@ -34,6 +36,7 @@ class EnforceStaffMfaOnPasswordLoginMiddleware:
         require MFA completion (TOTP/recovery codes) before allowing access.
       - If user authenticated via social login only (e.g., Google),
         do NOT require allauth MFA.
+      - If the session does not say how the user logged in, they log in again.
 
     Notes:
       - Prevent redirect loops by exempting allauth account + mfa endpoints.
@@ -109,6 +112,12 @@ class EnforceStaffMfaOnPasswordLoginMiddleware:
         # allow access without allauth MFA.
         if "password" not in auth_method_types and "socialaccount" in auth_method_types:
             return self.get_response(request)
+
+        # allauth records every login. No record means another way in.
+        if not auth_method_types:
+            logger.warning("Staff session without a login method: user %s", user.pk)
+            logout(request)
+            return redirect_to_login(request.get_full_path())
 
         # If password was used, require MFA completion.
         # Depending on factors, session may record "totp" (and/or "recovery_codes").
